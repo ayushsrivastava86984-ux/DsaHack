@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { ScreenId, Problem, UserProfile } from '../types';
-import { INITIAL_PROBLEMS } from '../data/mockData';
 import { 
   Flame, 
   Clock, 
@@ -16,6 +15,7 @@ import {
 
 interface DailyChallengePageProps {
   user: UserProfile;
+  problems?: Problem[];
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
   isDailySolved: boolean;
@@ -24,12 +24,16 @@ interface DailyChallengePageProps {
 
 export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
   user,
+  problems = [],
   onNavigate,
   onSelectProblem,
   isDailySolved,
   onSolveDaily,
 }) => {
-  const dailyProblem = INITIAL_PROBLEMS[0]; // Two Sum
+  const dailyProblem =
+    problems.find((p) => p.contentType !== 'programming' && p.isPublished !== false) ||
+    problems[0] ||
+    null;
 
   // Simulated live countdown timer to midnight
   const [timeLeft, setTimeLeft] = useState({ hours: 7, minutes: 34, seconds: 12 });
@@ -82,36 +86,51 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
-              <span className="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#D8EEDC] text-emerald-950 neo-border-sm">
-                {dailyProblem.difficulty}
-              </span>
-              <span className="text-xs font-mono font-bold text-gray-500">
-                Problem #{dailyProblem.number}
-              </span>
-              <span className="text-xs text-gray-500">·</span>
-              <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
-                {dailyProblem.topic}
-              </span>
-            </div>
+            {dailyProblem ? (
+              <>
+                <div className="flex items-center gap-2 pt-2">
+                  <span className="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#D8EEDC] text-emerald-950 neo-border-sm">
+                    {dailyProblem.difficulty}
+                  </span>
+                  <span className="text-xs font-mono font-bold text-gray-500">
+                    {dailyProblem.problemId || `Problem #${dailyProblem.number}`}
+                  </span>
+                  <span className="text-xs text-gray-500">·</span>
+                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                    {dailyProblem.topic}
+                  </span>
+                </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#171717] dark:text-white tracking-tight">
-              {dailyProblem.title}
-            </h1>
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+                  {dailyProblem.title}
+                </h1>
 
-            <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">
-              {dailyProblem.description}
-            </p>
+                <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">
+                  {dailyProblem.description}
+                </p>
+              </>
+            ) : (
+              <div className="pt-4 space-y-2">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+                  Loading Today's Challenge from Supabase...
+                </h1>
+                <p className="text-sm text-gray-700 dark:text-gray-300 max-w-xl">
+                  Published challenges come directly from your Supabase <span className="font-mono">public.problems</span> table.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Action Row */}
           <div className="pt-4 flex flex-wrap items-center gap-4">
             <button
+              disabled={!dailyProblem}
               onClick={() => {
+                if (!dailyProblem) return;
                 onSelectProblem(dailyProblem);
                 onNavigate('problem_detail');
               }}
-              className="px-6 py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center gap-2"
+              className="px-6 py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center gap-2 disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{isDailySolved ? 'Review Solved Solution' : 'Solve Mission (+50 XP)'}</span>

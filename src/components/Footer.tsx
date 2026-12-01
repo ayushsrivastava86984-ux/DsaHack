@@ -105,6 +105,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 Personal Gotcha Notebook
               </button>
             </li>
+            <li>
+              <button onClick={() => onNavigate('visual_lab')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
+                Visual Code Lab
+              </button>
+            </li>
+            <li>
+              <button onClick={() => onNavigate('playground')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
+                Multi-Language Playground
+              </button>
+            </li>
           </ul>
         </div>
 
@@ -117,6 +127,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <li>
               <button onClick={() => onNavigate('dashboard')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
                 Student Dashboard
+              </button>
+            </li>
+            <li>
+              <button onClick={() => onNavigate('skill_map')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
+                Personal Skill Map
+              </button>
+            </li>
+            <li>
+              <button onClick={() => onNavigate('smart_revision')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
+                Smart Revision Queue
               </button>
             </li>
             <li>

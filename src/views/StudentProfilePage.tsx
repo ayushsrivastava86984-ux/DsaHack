@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScreenId, UserProfile, Problem } from '../types';
-import { INITIAL_PROBLEMS, ACHIEVEMENTS } from '../data/mockData';
+import { ACHIEVEMENTS } from '../data/mockData';
 import { 
   User, 
   Flame, 
@@ -18,6 +18,8 @@ import {
 
 interface StudentProfilePageProps {
   user: UserProfile;
+  problems?: Problem[];
+  bookmarkedIds?: string[];
   onUpdateUser: (updated: Partial<UserProfile>) => void;
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
@@ -25,10 +27,17 @@ interface StudentProfilePageProps {
 
 export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   user,
+  problems = [],
+  bookmarkedIds = [],
   onUpdateUser,
   onNavigate,
   onSelectProblem,
 }) => {
+  const bookmarkedProblems = problems.filter(
+    (p) => bookmarkedIds.includes(p.id) || user.bookmarkedProblemIds.includes(p.id)
+  );
+  const displaySavedProblems =
+    bookmarkedProblems.length > 0 ? bookmarkedProblems.slice(0, 3) : problems.slice(0, 3);
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [username, setUsername] = useState(user.username);
@@ -228,7 +237,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         <div className="lg:col-span-6 p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
-              Bookmarked Problems ({user.bookmarkedProblemIds.length})
+              Bookmarked Problems ({bookmarkedProblems.length})
             </h3>
             <button
               onClick={() => onNavigate('notes')}
@@ -239,26 +248,34 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           </div>
 
           <div className="space-y-2.5">
-            {INITIAL_PROBLEMS.slice(0, 3).map((prob) => (
-              <div 
-                key={prob.id}
-                onClick={() => {
-                  onSelectProblem(prob);
-                  onNavigate('problem_detail');
-                }}
-                className="p-3 rounded-xl neo-border-sm bg-gray-50 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 cursor-pointer flex items-center justify-between text-xs transition-colors"
-              >
-                <div>
-                  <span className="font-bold text-[#171717] dark:text-white">{prob.number}. {prob.title}</span>
-                  <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
-                    <span className="font-semibold text-amber-600">{prob.difficulty}</span>
-                    <span>·</span>
-                    <span>{prob.topic}</span>
+            {displaySavedProblems.length === 0 ? (
+              <p className="text-xs text-gray-500">
+                Bookmark questions while solving to save them here.
+              </p>
+            ) : (
+              displaySavedProblems.map((prob) => (
+                <div 
+                  key={prob.id}
+                  onClick={() => {
+                    onSelectProblem(prob);
+                    onNavigate('problem_detail');
+                  }}
+                  className="p-3 rounded-xl neo-border-sm bg-gray-50 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 cursor-pointer flex items-center justify-between text-xs transition-colors"
+                >
+                  <div>
+                    <span className="font-bold text-[#171717] dark:text-white">
+                      {prob.problemId || `#${prob.number}`}. {prob.title}
+                    </span>
+                    <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
+                      <span className="font-semibold text-amber-600">{prob.difficulty}</span>
+                      <span>·</span>
+                      <span>{prob.topic}</span>
+                    </div>
                   </div>
+                  <Bookmark className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
                 </div>
-                <Bookmark className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

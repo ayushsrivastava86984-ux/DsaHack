@@ -8,16 +8,13 @@ import {
   ProblemExample,
   TestCase,
 } from '../types';
-import { INITIAL_PROGRAMMING_PROBLEMS, inferProgrammingLevel } from '../data/programmingData';
+import { inferProgrammingLevel } from '../data/programmingData';
 
-const CUSTOM_PROBLEMS_STORAGE_KEY = 'dsahack_custom_problems_v1';
-const DELETED_PROBLEM_IDS_STORAGE_KEY = 'dsahack_deleted_problem_ids_v1';
-
-const PUBLIC_PROBLEMS_SELECT =
+const PUBLIC_PROBLEMS_BASE_SELECT =
   'id, problem_id, title, description, difficulty, topic, constraints, examples, hints, starter_code, is_published, created_at, updated_at';
 
-const PUBLIC_PROGRAMMING_PROBLEMS_SELECT =
-  'id, problem_id, language, topic, level, title, difficulty, description, input_format, output_format, constraints, examples, hints, starter_code, is_published, created_at';
+const PUBLIC_PROBLEMS_EXTENDED_SELECT =
+  'id, problem_id, title, description, difficulty, topic, section, language, constraints, examples, hints, starter_code, is_published, created_at, updated_at';
 
 export interface SupabaseProblemRow {
   id: string;
@@ -26,6 +23,7 @@ export interface SupabaseProblemRow {
   description: string;
   difficulty: string;
   topic: unknown;
+  section?: string | null;
   content_type?: string | null;
   language?: string | null;
   level?: string | null;
@@ -45,12 +43,12 @@ export const SUPPORTED_LANGUAGES: Language[] = ['java', 'python', 'javascript', 
 export const OFFICIAL_DSA_TOPICS = [
   'Arrays',
   'Strings',
+  'Hashing',
   'Two Pointers',
   'Sliding Window',
   'Linked Lists',
   'Stacks',
   'Queues',
-  'Hashing',
   'Binary Search',
   'Sorting',
   'Recursion',
@@ -99,42 +97,56 @@ export function resolveLanguage(val: unknown): Language | undefined {
   return undefined;
 }
 
+export function getLanguageQueryVariants(lang: Language): string[] {
+  switch (lang) {
+    case 'java':
+      return ['java', 'Java', 'JAVA'];
+    case 'python':
+      return ['python', 'Python', 'PYTHON', 'py', 'PY', 'python3'];
+    case 'c':
+      return ['c', 'C'];
+    case 'cpp':
+      return ['cpp', 'CPP', 'Cpp', 'c++', 'C++'];
+    case 'javascript':
+      return ['javascript', 'JavaScript', 'JAVASCRIPT', 'js', 'JS', 'node', 'nodejs'];
+  }
+}
+
 export function classifyProblemSection(
   row: SupabaseProblemRow,
-  parsedTopics: string[]
+  parsedTopics?: string[]
 ): {
   contentType: ContentType;
   language?: Language;
 } {
-  const pid = String(row.problem_id || '').toUpperCase().trim();
+  const safeTopics = Array.isArray(parsedTopics) ? parsedTopics : parseTopics(row.topic);
 
-  // 1. Explicit DSA prefixes always stay strictly in DSA
-  if (DSA_PREFIXES.some((pfx) => pid.startsWith(pfx))) {
-    return { contentType: 'dsa' };
-  }
-
-  // 2. Explicit Programming prefixes
-  if (pid.startsWith('JAVA-')) return { contentType: 'programming', language: 'java' };
-  if (pid.startsWith('PY-') || pid.startsWith('PYTHON-')) {
-    return { contentType: 'programming', language: 'python' };
-  }
-  if (pid.startsWith('JS-') || pid.startsWith('JAVASCRIPT-')) {
-    return { contentType: 'programming', language: 'javascript' };
-  }
-  if (pid.startsWith('CPP-') || pid.startsWith('CPLUSPLUS-')) {
-    return { contentType: 'programming', language: 'cpp' };
-  }
-  if (pid.startsWith('C-') && !pid.startsWith('CYC-')) {
-    return { contentType: 'programming', language: 'c' };
+  // 1. Explicit `section` column on public.problems takes highest precedence
+  if (row.section) {
+    const rawSection = String(row.section).toLowerCase().trim();
+    if (rawSection === 'programming') {
+      const resolved =
+        resolveLanguage(row.language) ||
+        inferProgrammingLanguageFromId(row.problem_id) ||
+        safeTopics.map(resolveLanguage).find((l): l is Language => Boolean(l));
+      return {
+        contentType: 'programming',
+        language: resolved || 'java',
+      };
+    }
+    if (rawSection === 'dsa') {
+      return { contentType: 'dsa' };
+    }
   }
 
-  // 3. Explicit content_type column
+  // 2. Explicit legacy `content_type` column if present
   if (row.content_type) {
     const rawType = String(row.content_type).toLowerCase().trim();
     if (rawType === 'programming' || rawType === 'language' || rawType === 'programming_language') {
       const resolved =
         resolveLanguage(row.language) ||
-        parsedTopics.map(resolveLanguage).find((l): l is Language => Boolean(l));
+        inferProgrammingLanguageFromId(row.problem_id) ||
+        safeTopics.map(resolveLanguage).find((l): l is Language => Boolean(l));
       return {
         contentType: 'programming',
         language: resolved || 'java',
@@ -145,7 +157,7 @@ export function classifyProblemSection(
     }
   }
 
-  // 4. Direct language column
+  // 3. Explicit `language` column on public.problems
   const resolvedFromLangCol = resolveLanguage(row.language);
   if (resolvedFromLangCol) {
     return {
@@ -154,8 +166,23 @@ export function classifyProblemSection(
     };
   }
 
-  // 5. Explicit language tag in topics
-  for (const t of parsedTopics) {
+  // 4. Explicit Programming problem_id prefix
+  const langFromPid = inferProgrammingLanguageFromId(row.problem_id);
+  if (langFromPid) {
+    return {
+      contentType: 'programming',
+      language: langFromPid,
+    };
+  }
+
+  // 5. Explicit DSA problem_id prefixes
+  const pid = String(row.problem_id || '').toUpperCase().trim();
+  if (DSA_PREFIXES.some((pfx) => pid.startsWith(pfx) || pid.startsWith(pfx.replace(/-$/, '_')))) {
+    return { contentType: 'dsa' };
+  }
+
+  // 6. Explicit language tag in topic metadata
+  for (const t of safeTopics) {
     const lang = resolveLanguage(t);
     if (lang) {
       return {
@@ -166,6 +193,16 @@ export function classifyProblemSection(
   }
 
   return { contentType: 'dsa' };
+}
+
+function inferProgrammingLanguageFromId(problemId: string | number): Language | undefined {
+  const pid = String(problemId || '').toUpperCase().trim();
+  if (pid.startsWith('JAVA-') || pid.startsWith('JAVA_')) return 'java';
+  if (pid.startsWith('PY-') || pid.startsWith('PY_') || pid.startsWith('PYTHON-') || pid.startsWith('PYTHON_')) return 'python';
+  if (pid.startsWith('JS-') || pid.startsWith('JS_') || pid.startsWith('JAVASCRIPT-') || pid.startsWith('JAVASCRIPT_')) return 'javascript';
+  if (pid.startsWith('CPP-') || pid.startsWith('CPP_') || pid.startsWith('CPLUSPLUS-') || pid.startsWith('CPLUSPLUS_')) return 'cpp';
+  if ((pid.startsWith('C-') || pid.startsWith('C_')) && !pid.startsWith('CYC-') && !pid.startsWith('CYC_')) return 'c';
+  return undefined;
 }
 
 export function generateDefaultDsaStarterCode(title: string, slug: string): Record<Language, string> {
@@ -304,7 +341,7 @@ export function parseConstraints(raw: unknown): string[] {
   return [];
 }
 
-export function parseExamples(raw: unknown, title: string): ProblemExample[] {
+export function parseExamples(raw: unknown): ProblemExample[] {
   let list: unknown[] = [];
   if (Array.isArray(raw)) {
     list = raw;
@@ -334,15 +371,7 @@ export function parseExamples(raw: unknown, title: string): ProblemExample[] {
   }
 
   if (examples.length === 0) {
-    if (title.toLowerCase().includes('two sum')) {
-      examples.push({
-        input: 'nums = [2,7,11,15], target = 9',
-        output: '[0,1]',
-        explanation: 'Because nums[0] + nums[1] == 9, we return [0, 1].',
-      });
-    } else {
-      examples.push({ input: 'Sample input', output: 'Sample output' });
-    }
+    examples.push({ input: 'Sample input', output: 'Sample output' });
   }
   return examples;
 }
@@ -352,7 +381,7 @@ export function parseHints(raw: unknown): string[] {
   if (Array.isArray(raw)) {
     return raw
       .map((h) =>
-        typeof h === 'string' ? h : String((h as any)?.text || (h as any)?.hint || JSON.stringify(h))
+        typeof h === 'string' ? h : String((h as Record<string, unknown>)?.text || (h as Record<string, unknown>)?.hint || JSON.stringify(h))
       )
       .filter(Boolean);
   }
@@ -401,6 +430,39 @@ export function mapSupabaseProblemToModel(
   const number = !isNaN(numericId) && numericId > 0 ? numericId : fallbackIndex + 1;
 
   // Build starterCode: programming questions use the target language's starter; DSA uses all 5
+  let parsedStarterObj: Partial<Record<Language, string>> | null = null;
+  let rawStarterText = '';
+
+  if (typeof row.starter_code === 'string' && row.starter_code.trim()) {
+    const trimmedStarter = row.starter_code.trim();
+    if (trimmedStarter.startsWith('{') && trimmedStarter.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(trimmedStarter);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          parsedStarterObj = {};
+          for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+            const normLang = resolveLanguage(k);
+            if (normLang && typeof v === 'string' && v.trim()) {
+              parsedStarterObj[normLang] = v;
+            }
+          }
+        }
+      } catch {
+        rawStarterText = row.starter_code;
+      }
+    } else {
+      rawStarterText = row.starter_code;
+    }
+  } else if (row.starter_code && typeof row.starter_code === 'object' && !Array.isArray(row.starter_code)) {
+    parsedStarterObj = {};
+    for (const [k, v] of Object.entries(row.starter_code as Record<string, unknown>)) {
+      const normLang = resolveLanguage(k);
+      if (normLang && typeof v === 'string' && v.trim()) {
+        parsedStarterObj[normLang] = v;
+      }
+    }
+  }
+
   let starterCode: Record<Language, string>;
   if (contentType === 'programming' && language) {
     starterCode = {
@@ -410,31 +472,27 @@ export function mapSupabaseProblemToModel(
       cpp: '',
       javascript: '',
     };
-    if (typeof row.starter_code === 'string' && row.starter_code.trim()) {
-      starterCode[language] = row.starter_code;
-    } else if (row.starter_code && typeof row.starter_code === 'object') {
-      const rawStarters = row.starter_code as Record<string, string>;
-      starterCode[language] =
-        rawStarters[language] && rawStarters[language].trim()
-          ? rawStarters[language]
-          : generateDefaultProgrammingStarter(title, language);
-    } else {
-      starterCode[language] = generateDefaultProgrammingStarter(title, language);
-    }
+    const langStarter = parsedStarterObj?.[language] || rawStarterText;
+    starterCode[language] =
+      langStarter && langStarter.trim()
+        ? langStarter
+        : generateDefaultProgrammingStarter(title, language);
   } else {
     const defaultStarters = generateDefaultDsaStarterCode(title, slug);
     starterCode = { ...defaultStarters };
-    if (row.starter_code && typeof row.starter_code === 'object') {
-      const rawStarters = row.starter_code as Record<string, string>;
+    if (parsedStarterObj) {
       (['python', 'java', 'cpp', 'c', 'javascript'] as Language[]).forEach((lang) => {
-        if (rawStarters[lang] && typeof rawStarters[lang] === 'string' && rawStarters[lang].trim()) {
-          starterCode[lang] = rawStarters[lang];
+        const codeForLang = parsedStarterObj?.[lang];
+        if (codeForLang && codeForLang.trim()) {
+          starterCode[lang] = codeForLang;
         }
       });
+    } else if (rawStarterText.trim()) {
+      starterCode.python = rawStarterText;
     }
   }
 
-  const examples = parseExamples(row.examples, title);
+  const examples = parseExamples(row.examples);
   const constraints = parseConstraints(row.constraints);
   const hints = parseHints(row.hints);
 
@@ -499,347 +557,12 @@ export function mapSupabaseProblemToModel(
     hints,
     starterCode,
     testCases,
-    companyTags: contentType === 'programming' ? [`${(language || 'core').toUpperCase()} Core`] : ['Google', 'Meta', 'Amazon'],
-    isPublished: row.is_published !== false,
+    companyTags:
+      contentType === 'programming'
+        ? [`${(language || 'core').toUpperCase()} Core`]
+        : ['Google', 'Meta', 'Amazon'],
+    isPublished: row.is_published === true,
   };
-}
-
-// ==================== LOCAL ADMIN OVERLAY STORE ====================
-
-function readCustomProblemsStore(): Problem[] {
-  try {
-    const raw = localStorage.getItem(CUSTOM_PROBLEMS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Problem[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCustomProblemsStore(list: Problem[]): void {
-  try {
-    localStorage.setItem(CUSTOM_PROBLEMS_STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function readDeletedIds(): string[] {
-  try {
-    const raw = localStorage.getItem(DELETED_PROBLEM_IDS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeDeletedIds(ids: string[]): void {
-  try {
-    localStorage.setItem(DELETED_PROBLEM_IDS_STORAGE_KEY, JSON.stringify(ids));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function saveProblemToLocalAdminStore(problem: Problem): void {
-  const current = readCustomProblemsStore();
-  const idx = current.findIndex(
-    (p) => p.id === problem.id || (problem.problemId && p.problemId === problem.problemId)
-  );
-  if (idx >= 0) {
-    current[idx] = problem;
-  } else {
-    current.unshift(problem);
-  }
-  writeCustomProblemsStore(current);
-
-  const deleted = readDeletedIds().filter((d) => d !== problem.id && d !== problem.problemId);
-  writeDeletedIds(deleted);
-}
-
-export async function deleteProblemInAdminStore(problem: Problem): Promise<{ supabaseDeleted: boolean }> {
-  const current = readCustomProblemsStore().filter(
-    (p) => p.id !== problem.id && p.problemId !== problem.problemId
-  );
-  writeCustomProblemsStore(current);
-
-  const deleted = new Set(readDeletedIds());
-  deleted.add(problem.id);
-  if (problem.problemId) deleted.add(problem.problemId);
-  writeDeletedIds(Array.from(deleted));
-
-  let supabaseDeleted = false;
-  try {
-    if (problem.contentType === 'programming') {
-      const { error } = await supabase.from('programming_problems').delete().eq('id', problem.id);
-      if (!error) supabaseDeleted = true;
-    } else {
-      const { error } = await supabase.from('problems').delete().eq('id', problem.id);
-      if (!error) supabaseDeleted = true;
-    }
-  } catch {
-    // Graceful fallback: hidden locally
-  }
-  return { supabaseDeleted };
-}
-
-export interface CreateProblemInput {
-  contentType: 'dsa' | 'programming';
-  dsaTopic?: string;
-  language?: Language;
-  programmingTopic?: string;
-  level?: ProgrammingLevel;
-  problemId: string;
-  title: string;
-  difficulty: Difficulty;
-  description: string;
-  inputFormat?: string;
-  outputFormat?: string;
-  constraints: string[];
-  examples: ProblemExample[];
-  hiddenTestCases?: TestCase[];
-  hints: string[];
-  starterCode?: Partial<Record<Language, string>>;
-  isPublished?: boolean;
-}
-
-export async function insertProblemToSupabase(input: CreateProblemInput): Promise<{
-  success: boolean;
-  problem?: Problem;
-  error?: string;
-  sqlSnippet?: string;
-  jsonRow?: string;
-  rlsBlocked?: boolean;
-}> {
-  const isProgramming = input.contentType === 'programming';
-  const targetLang: Language = input.language || 'java';
-  const primaryTopic = isProgramming
-    ? input.programmingTopic || 'Basics'
-    : input.dsaTopic || 'Arrays';
-
-  const slug =
-    input.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '') || 'custom-problem';
-
-  const starterCode: Record<Language, string> = isProgramming
-    ? {
-        java: '',
-        python: '',
-        c: '',
-        cpp: '',
-        javascript: '',
-        [targetLang]:
-          input.starterCode?.[targetLang]?.trim() ||
-          generateDefaultProgrammingStarter(input.title, targetLang),
-      }
-    : {
-        ...generateDefaultDsaStarterCode(input.title, slug),
-        ...(input.starterCode || {}),
-      };
-
-  const level: ProgrammingLevel | undefined = isProgramming
-    ? input.level || inferProgrammingLevel(primaryTopic, targetLang)
-    : undefined;
-
-  const localModel: Problem = {
-    id: `local-${isProgramming ? targetLang : 'dsa'}-${Date.now()}`,
-    problemId: input.problemId.trim(),
-    contentType: isProgramming ? 'programming' : 'dsa',
-    language: isProgramming ? targetLang : undefined,
-    level,
-    number: parseInt(input.problemId.replace(/\D+/g, ''), 10) || 999,
-    title: input.title.trim(),
-    slug,
-    difficulty: input.difficulty,
-    topic: primaryTopic,
-    topics: [primaryTopic],
-    languageTags: isProgramming ? [targetLang] : ['java', 'python', 'c', 'cpp', 'javascript'],
-    acceptance: '100%',
-    description: input.description.trim(),
-    inputFormat: input.inputFormat?.trim() || undefined,
-    outputFormat: input.outputFormat?.trim() || undefined,
-    examples: input.examples,
-    constraints: input.constraints,
-    hints: input.hints,
-    starterCode,
-    testCases: input.examples.map((ex) => ({ input: ex.input, expectedOutput: ex.output })),
-    companyTags: isProgramming ? [`${targetLang.toUpperCase()} Core`] : ['DsaHack Community'],
-    isPublished: input.isPublished !== false,
-  };
-
-  if (isProgramming) {
-    const progRow = {
-      problem_id: input.problemId.trim(),
-      language: targetLang,
-      topic: primaryTopic,
-      level: level || 'Basic',
-      title: input.title.trim(),
-      difficulty: input.difficulty,
-      description: input.description.trim(),
-      input_format: input.inputFormat?.trim() || null,
-      output_format: input.outputFormat?.trim() || null,
-      constraints: input.constraints,
-      examples: input.examples,
-      hints: input.hints,
-      starter_code: starterCode[targetLang],
-      hidden_test_cases: input.hiddenTestCases || [],
-      is_published: input.isPublished !== false,
-    };
-
-    const sqlInsert = `INSERT INTO public.programming_problems (problem_id, language, topic, level, title, difficulty, description, input_format, output_format, constraints, examples, hints, starter_code, hidden_test_cases, is_published)
-VALUES (
-  '${progRow.problem_id.replace(/'/g, "''")}',
-  '${targetLang}',
-  '${primaryTopic.replace(/'/g, "''")}',
-  '${progRow.level}',
-  '${progRow.title.replace(/'/g, "''")}',
-  '${progRow.difficulty}',
-  '${progRow.description.replace(/'/g, "''")}',
-  ${progRow.input_format ? `'${progRow.input_format.replace(/'/g, "''")}'` : 'NULL'},
-  ${progRow.output_format ? `'${progRow.output_format.replace(/'/g, "''")}'` : 'NULL'},
-  '${JSON.stringify(progRow.constraints).replace(/'/g, "''")}'::jsonb,
-  '${JSON.stringify(progRow.examples).replace(/'/g, "''")}'::jsonb,
-  '${JSON.stringify(progRow.hints).replace(/'/g, "''")}'::jsonb,
-  '${progRow.starter_code.replace(/'/g, "''")}',
-  '${JSON.stringify(progRow.hidden_test_cases).replace(/'/g, "''")}'::jsonb,
-  ${progRow.is_published ? 'true' : 'false'}
-);`;
-
-    const jsonRow = JSON.stringify(progRow, null, 2);
-
-    try {
-      const { data, error } = await supabase
-        .from('programming_problems')
-        .insert([progRow])
-        .select(PUBLIC_PROGRAMMING_PROBLEMS_SELECT);
-
-      if (!error && data && data.length > 0) {
-        const mapped = mapSupabaseProblemToModel({
-          ...(data[0] as unknown as SupabaseProblemRow),
-          content_type: 'programming',
-        });
-        saveProblemToLocalAdminStore(mapped);
-        return { success: true, problem: mapped, sqlSnippet: sqlInsert, jsonRow };
-      }
-
-      // Fallback: save locally so admin sees it immediately & offer SQL
-      saveProblemToLocalAdminStore(localModel);
-      return {
-        success: false,
-        rlsBlocked: true,
-        problem: localModel,
-        error: error?.message || 'Saved locally (programming_problems table/RLS pending).',
-        sqlSnippet: sqlInsert,
-        jsonRow,
-      };
-    } catch {
-      saveProblemToLocalAdminStore(localModel);
-      return {
-        success: false,
-        rlsBlocked: true,
-        problem: localModel,
-        sqlSnippet: sqlInsert,
-        jsonRow,
-      };
-    }
-  }
-
-  // DSA problem insertion into public.problems
-  const payload: Record<string, unknown> = {
-    problem_id: input.problemId.trim(),
-    title: input.title.trim(),
-    description: input.description.trim(),
-    difficulty: input.difficulty,
-    topic: JSON.stringify([primaryTopic]),
-    constraints: JSON.stringify(input.constraints),
-    examples: input.examples,
-    hints: input.hints,
-    starter_code: starterCode,
-    is_published: input.isPublished !== false,
-  };
-
-  const jsonForTableEditor = JSON.stringify(payload, null, 2);
-  const sqlInsert = `INSERT INTO public.problems (problem_id, title, description, difficulty, topic, constraints, examples, hints, starter_code, is_published)
-VALUES (
-  '${input.problemId.replace(/'/g, "''")}',
-  '${input.title.replace(/'/g, "''")}',
-  '${input.description.replace(/'/g, "''")}',
-  '${input.difficulty}',
-  '${JSON.stringify([primaryTopic]).replace(/'/g, "''")}',
-  '${JSON.stringify(input.constraints).replace(/'/g, "''")}',
-  '${JSON.stringify(input.examples).replace(/'/g, "''")}'::jsonb,
-  '${JSON.stringify(input.hints).replace(/'/g, "''")}'::jsonb,
-  '${JSON.stringify(starterCode).replace(/'/g, "''")}'::jsonb,
-  ${input.isPublished !== false ? 'true' : 'false'}
-);`;
-
-  try {
-    const insertResult = await supabase
-      .from('problems')
-      .insert([payload])
-      .select(PUBLIC_PROBLEMS_SELECT);
-
-    if (insertResult.error) {
-      saveProblemToLocalAdminStore(localModel);
-      return {
-        success: false,
-        error: insertResult.error.message,
-        rlsBlocked: true,
-        problem: localModel,
-        sqlSnippet: sqlInsert,
-        jsonRow: jsonForTableEditor,
-      };
-    }
-
-    if (insertResult.data && insertResult.data.length > 0) {
-      const created = mapSupabaseProblemToModel(insertResult.data[0] as SupabaseProblemRow);
-      if (input.hiddenTestCases && input.hiddenTestCases.length > 0) {
-        try {
-          await supabase.from('problem_hidden_tests').insert(
-            input.hiddenTestCases.map((tc) => ({
-              problem_id: created.id,
-              input: tc.input,
-              expected_output: tc.expectedOutput,
-            }))
-          );
-        } catch {
-          // ignore if RLS blocks hidden tests insert
-        }
-      }
-      saveProblemToLocalAdminStore(created);
-      return {
-        success: true,
-        problem: created,
-        sqlSnippet: sqlInsert,
-        jsonRow: jsonForTableEditor,
-      };
-    }
-
-    saveProblemToLocalAdminStore(localModel);
-    return {
-      success: false,
-      rlsBlocked: true,
-      problem: localModel,
-      sqlSnippet: sqlInsert,
-      jsonRow: jsonForTableEditor,
-    };
-  } catch (err) {
-    saveProblemToLocalAdminStore(localModel);
-    const msg = err instanceof Error ? err.message : String(err);
-    return {
-      success: false,
-      rlsBlocked: true,
-      problem: localModel,
-      error: msg,
-      sqlSnippet: sqlInsert,
-      jsonRow: jsonForTableEditor,
-    };
-  }
 }
 
 function isNetworkFetchError(err: unknown): boolean {
@@ -852,115 +575,323 @@ function isNetworkFetchError(err: unknown): boolean {
   return /failed to fetch|networkerror|load failed|fetch failed|enotfound/i.test(msg);
 }
 
+function isMissingColumnError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = String((err as { code?: unknown }).code ?? '');
+  const msg = String((err as { message?: unknown }).message ?? '');
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    /column .* does not exist|could not find the .* column/i.test(msg)
+  );
+}
+
+function sanitizePostgrestValue(val: string): string {
+  return val.replace(/[,()*%]/g, ' ').trim();
+}
+
+export function buildTopicFilterPatterns(topic: string): string[] {
+  const clean = sanitizePostgrestValue(topic);
+  if (!clean) return [];
+  const patterns = new Set<string>([clean]);
+  if (clean.endsWith('s') && clean.length > 3) {
+    patterns.add(clean.slice(0, -1));
+  }
+  const lower = clean.toLowerCase();
+  if (lower.includes('greedy')) patterns.add('Greedy');
+  if (lower === 'binary search trees' || lower === 'bst') {
+    patterns.add('Binary Search Tree');
+    patterns.add('BST');
+  }
+  if (lower === 'dynamic programming') {
+    patterns.add('DP');
+  }
+  return Array.from(patterns).filter(Boolean);
+}
+
+function sortProblemsDeterministic(list: Problem[]): Problem[] {
+  return list.slice().sort((a, b) => {
+    if (a.problemId && b.problemId && a.problemId !== b.problemId) {
+      return a.problemId.localeCompare(b.problemId, undefined, { numeric: true, sensitivity: 'base' });
+    }
+    return a.number - b.number;
+  });
+}
+
+/**
+ * Fetch all published Programming + DSA problems from Supabase `public.problems`.
+ * Single source of truth: no local cache, no mock fallback, no duplicate table.
+ */
+async function fetchAllPagedRows(
+  buildPageQuery: (from: number, to: number) => any
+): Promise<{ data: SupabaseProblemRow[]; error: any }> {
+  const pageSize = 1000;
+  const allRows: SupabaseProblemRow[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await buildPageQuery(offset, offset + pageSize - 1);
+    if (error) {
+      return { data: [], error };
+    }
+    const batch = Array.isArray(data) ? (data as unknown as SupabaseProblemRow[]) : [];
+    allRows.push(...batch);
+    if (batch.length < pageSize) {
+      break;
+    }
+    offset += pageSize;
+  }
+
+  return { data: allRows, error: null };
+}
+
 export async function fetchPublishedProblems(): Promise<{
   problems: Problem[];
   error: Error | null;
+  schemaUpgradeNeeded?: boolean;
 }> {
-  const runDsaQuery = () =>
-    supabase
-      .from('problems')
-      .select(PUBLIC_PROBLEMS_SELECT)
-      .eq('is_published', true)
-      .range(0, 999);
+  const runExtended = () =>
+    fetchAllPagedRows((from, to) =>
+      supabase
+        .from('problems')
+        .select(PUBLIC_PROBLEMS_EXTENDED_SELECT)
+        .eq('is_published', true)
+        .order('problem_id', { ascending: true })
+        .range(from, to)
+    );
+
+  const runBase = () =>
+    fetchAllPagedRows((from, to) =>
+      supabase
+        .from('problems')
+        .select(PUBLIC_PROBLEMS_BASE_SELECT)
+        .eq('is_published', true)
+        .order('problem_id', { ascending: true })
+        .range(from, to)
+    );
 
   try {
-    let { data, error } = await runDsaQuery();
+    let schemaUpgradeNeeded = false;
+    let { data, error } = await runExtended();
+
+    if (error && isMissingColumnError(error)) {
+      schemaUpgradeNeeded = true;
+      const baseRes = await runBase();
+      data = baseRes.data;
+      error = baseRes.error;
+    }
 
     if (error && isNetworkFetchError(error)) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retryRes = await runDsaQuery();
+      const retryRes = schemaUpgradeNeeded ? await runBase() : await runExtended();
       data = retryRes.data;
       error = retryRes.error;
     }
 
     if (error) {
-      if (isNetworkFetchError(error)) {
-        return {
-          problems: mergeProblemsWithLocal([]),
-          error: new Error(
-            'Unable to connect to Supabase right now. Please check your internet connection or Supabase project status and click Retry.'
-          ),
-        };
-      }
-      return { problems: mergeProblemsWithLocal([]), error: new Error(error.message || 'Database query error') };
-    }
-
-    const dsaMapped = Array.isArray(data)
-      ? (data as SupabaseProblemRow[]).map((row, idx) => mapSupabaseProblemToModel(row, idx))
-      : [];
-
-    // Best-effort fetch from dedicated programming_problems table if created
-    let progMapped: Problem[] = [];
-    try {
-      const progRes = await supabase
-        .from('programming_problems')
-        .select(PUBLIC_PROGRAMMING_PROBLEMS_SELECT)
-        .eq('is_published', true)
-        .range(0, 999);
-
-      if (!progRes.error && Array.isArray(progRes.data)) {
-        progMapped = (progRes.data as unknown as SupabaseProblemRow[]).map((row, idx) =>
-          mapSupabaseProblemToModel({ ...row, content_type: 'programming' }, idx)
-        );
-      }
-    } catch {
-      // Table optional; fallback to INITIAL_PROGRAMMING_PROBLEMS + local admin store
-    }
-
-    const merged = mergeProblemsWithLocal([...dsaMapped, ...progMapped]);
-
-    merged.sort((a, b) => {
-      if (a.problemId && b.problemId && a.problemId !== b.problemId) {
-        return a.problemId.localeCompare(b.problemId, undefined, { numeric: true, sensitivity: 'base' });
-      }
-      return a.number - b.number;
-    });
-
-    return { problems: merged, error: null };
-  } catch (err) {
-    const fallback = mergeProblemsWithLocal([]);
-    if (isNetworkFetchError(err)) {
       return {
-        problems: fallback,
+        problems: [],
         error: new Error(
-          'Unable to connect to Supabase right now. Please check your internet connection or Supabase project status and click Retry.'
+          isNetworkFetchError(error)
+            ? 'Unable to connect to Supabase right now. Please check your internet connection or Supabase project status and click Retry.'
+            : error.message || 'Database query error'
         ),
+        schemaUpgradeNeeded,
       };
     }
+
+    const mapped = data
+      .filter((row) => row.is_published === true)
+      .map((row, idx) => mapSupabaseProblemToModel(row, idx));
+
+    return {
+      problems: sortProblemsDeterministic(mapped),
+      error: null,
+      schemaUpgradeNeeded,
+    };
+  } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    return { problems: fallback, error: new Error(message) };
+    return {
+      problems: [],
+      error: new Error(
+        isNetworkFetchError(err)
+          ? 'Unable to connect to Supabase right now. Please check your internet connection or Supabase project status and click Retry.'
+          : message
+      ),
+    };
   }
 }
 
-function mergeProblemsWithLocal(remoteProblems: Problem[]): Problem[] {
-  const deletedSet = new Set(readDeletedIds());
-  const byKey = new Map<string, Problem>();
+/**
+ * Fetch published Programming problems directly from `public.problems` filtered by
+ * section = 'programming', language, and is_published = true.
+ */
+export async function fetchProgrammingProblems(options: {
+  language: Language;
+  topic?: string;
+  difficulty?: Difficulty | 'All';
+  level?: ProgrammingLevel | 'All';
+}): Promise<{
+  problems: Problem[];
+  error: Error | null;
+  schemaUpgradeNeeded?: boolean;
+}> {
+  const normalizedLang = resolveLanguage(options.language) || options.language;
+  const langVariants = getLanguageQueryVariants(normalizedLang);
+  const topicFilter = options.topic && options.topic !== 'All' ? options.topic : undefined;
+  const diffFilter = options.difficulty && options.difficulty !== 'All' ? options.difficulty : undefined;
+  const levelFilter = options.level && options.level !== 'All' ? options.level : undefined;
 
-  // 1. Seed built-in Programming problems (all 5 languages)
-  for (const p of INITIAL_PROGRAMMING_PROBLEMS) {
-    const key = p.problemId || p.id;
-    if (!deletedSet.has(p.id) && !deletedSet.has(key)) {
-      byKey.set(key, p);
+  const buildQuery = (useExtended: boolean, from: number, to: number) => {
+    let q = supabase
+      .from('problems')
+      .select(useExtended ? PUBLIC_PROBLEMS_EXTENDED_SELECT : PUBLIC_PROBLEMS_BASE_SELECT)
+      .eq('is_published', true);
+
+    if (useExtended) {
+      q = q.ilike('section', 'programming').in('language', langVariants);
     }
-  }
 
-  // 2. Overlay remote Supabase problems (DSA + optional programming_problems)
-  for (const p of remoteProblems) {
-    const key = p.problemId || p.id;
-    if (!deletedSet.has(p.id) && !deletedSet.has(key)) {
-      byKey.set(key, p);
+    if (diffFilter) {
+      q = q.ilike('difficulty', diffFilter);
     }
-  }
 
-  // 3. Overlay local admin additions / edits
-  for (const p of readCustomProblemsStore()) {
-    const key = p.problemId || p.id;
-    if (!deletedSet.has(p.id) && !deletedSet.has(key) && p.isPublished !== false) {
-      byKey.set(key, p);
+    if (topicFilter) {
+      const patterns = buildTopicFilterPatterns(topicFilter);
+      if (patterns.length > 0) {
+        q = q.or(patterns.map((p) => `topic.ilike.%${p}%`).join(','));
+      }
     }
-  }
 
-  return Array.from(byKey.values());
+    return q.order('problem_id', { ascending: true }).range(from, to);
+  };
+
+  try {
+    let schemaUpgradeNeeded = false;
+    let { data, error } = await fetchAllPagedRows((from, to) => buildQuery(true, from, to));
+
+    if (error && isMissingColumnError(error)) {
+      schemaUpgradeNeeded = true;
+      const baseRes = await fetchAllPagedRows((from, to) => buildQuery(false, from, to));
+      data = baseRes.data;
+      error = baseRes.error;
+    }
+
+    if (error) {
+      return {
+        problems: [],
+        error: new Error(error.message || 'Failed to fetch Programming problems from Supabase'),
+        schemaUpgradeNeeded,
+      };
+    }
+
+    const mapped = data
+      .filter((row) => row.is_published === true)
+      .map((row, idx) => mapSupabaseProblemToModel(row, idx))
+      .filter((p) => {
+        if (p.contentType !== 'programming' || p.language !== normalizedLang) return false;
+        if (topicFilter && !matchesTopic(p.topics || [p.topic], topicFilter)) return false;
+        if (diffFilter && p.difficulty !== diffFilter) return false;
+        if (levelFilter && p.level && p.level !== levelFilter) return false;
+        return true;
+      });
+
+    return {
+      problems: sortProblemsDeterministic(mapped),
+      error: null,
+      schemaUpgradeNeeded,
+    };
+  } catch (err) {
+    return {
+      problems: [],
+      error: new Error(err instanceof Error ? err.message : String(err)),
+    };
+  }
+}
+
+/**
+ * Fetch published DSA problems directly from `public.problems` filtered by
+ * section = 'dsa' AND is_published = true (plus optional topic / difficulty).
+ */
+export async function fetchDsaProblems(options?: {
+  topic?: string;
+  difficulty?: Difficulty | 'All';
+}): Promise<{
+  problems: Problem[];
+  error: Error | null;
+  schemaUpgradeNeeded?: boolean;
+}> {
+  const topicFilter =
+    options?.topic && options.topic !== 'All' && options.topic !== 'All Problems'
+      ? options.topic
+      : undefined;
+  const diffFilter =
+    options?.difficulty && options.difficulty !== 'All' ? options.difficulty : undefined;
+
+  const buildQuery = (useExtended: boolean, from: number, to: number) => {
+    let q = supabase
+      .from('problems')
+      .select(useExtended ? PUBLIC_PROBLEMS_EXTENDED_SELECT : PUBLIC_PROBLEMS_BASE_SELECT)
+      .eq('is_published', true);
+
+    if (useExtended) {
+      q = q.ilike('section', 'dsa');
+    }
+
+    if (diffFilter) {
+      q = q.ilike('difficulty', diffFilter);
+    }
+
+    if (topicFilter) {
+      const patterns = buildTopicFilterPatterns(topicFilter);
+      if (patterns.length > 0) {
+        q = q.or(patterns.map((p) => `topic.ilike.%${p}%`).join(','));
+      }
+    }
+
+    return q.order('problem_id', { ascending: true }).range(from, to);
+  };
+
+  try {
+    let schemaUpgradeNeeded = false;
+    let { data, error } = await fetchAllPagedRows((from, to) => buildQuery(true, from, to));
+
+    if (error && isMissingColumnError(error)) {
+      schemaUpgradeNeeded = true;
+      const baseRes = await fetchAllPagedRows((from, to) => buildQuery(false, from, to));
+      data = baseRes.data;
+      error = baseRes.error;
+    }
+
+    if (error) {
+      return {
+        problems: [],
+        error: new Error(error.message || 'Failed to fetch DSA problems from Supabase'),
+        schemaUpgradeNeeded,
+      };
+    }
+
+    const mapped = data
+      .filter((row) => row.is_published === true)
+      .map((row, idx) => mapSupabaseProblemToModel(row, idx))
+      .filter((p) => {
+        if (p.contentType !== 'dsa') return false;
+        if (topicFilter && !matchesTopic(p.topics || [p.topic], topicFilter)) return false;
+        if (diffFilter && p.difficulty !== diffFilter) return false;
+        return true;
+      });
+
+    return {
+      problems: sortProblemsDeterministic(mapped),
+      error: null,
+      schemaUpgradeNeeded,
+    };
+  } catch (err) {
+    return {
+      problems: [],
+      error: new Error(err instanceof Error ? err.message : String(err)),
+    };
+  }
 }
 
 export async function fetchProblemByIdOrSlug(idOrProblemId: string): Promise<{
@@ -968,27 +899,30 @@ export async function fetchProblemByIdOrSlug(idOrProblemId: string): Promise<{
   error: Error | null;
 }> {
   const key = idOrProblemId.trim();
+  if (!key) return { problem: null, error: null };
 
-  // Check local admin store & INITIAL_PROGRAMMING_PROBLEMS first if it's a programming problem
-  const localHit =
-    readCustomProblemsStore().find((p) => p.id === key || p.problemId === key || p.slug === key) ||
-    INITIAL_PROGRAMMING_PROBLEMS.find((p) => p.id === key || p.problemId === key || p.slug === key);
-
-  if (localHit) {
-    return { problem: localHit, error: null };
-  }
+  const buildQuery = (useExtended: boolean) => {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
+    const q = supabase
+      .from('problems')
+      .select(useExtended ? PUBLIC_PROBLEMS_EXTENDED_SELECT : PUBLIC_PROBLEMS_BASE_SELECT)
+      .eq('is_published', true);
+    return (isUuid ? q.eq('id', key) : q.eq('problem_id', key)).limit(1);
+  };
 
   try {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
-    let query = supabase.from('problems').select(PUBLIC_PROBLEMS_SELECT).eq('is_published', true);
-    query = isUuid ? query.eq('id', key) : query.eq('problem_id', key);
+    let { data, error } = await buildQuery(true);
+    if (error && isMissingColumnError(error)) {
+      const baseRes = await buildQuery(false);
+      data = baseRes.data as unknown as typeof data;
+      error = baseRes.error;
+    }
 
-    const { data, error } = await query.limit(1);
     if (error) {
       return { problem: null, error: new Error(error.message) };
     }
     if (data && data.length > 0) {
-      return { problem: mapSupabaseProblemToModel(data[0] as SupabaseProblemRow), error: null };
+      return { problem: mapSupabaseProblemToModel(data[0] as unknown as SupabaseProblemRow), error: null };
     }
     return { problem: null, error: null };
   } catch (err) {

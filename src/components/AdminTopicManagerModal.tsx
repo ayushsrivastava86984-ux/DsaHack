@@ -262,7 +262,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
           <div className="p-3.5 rounded-xl bg-[#171717] text-gray-200 space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-bold text-[#FFF0B3]">
-                Optional Supabase Tables (programming_topics &amp; programming_problems)
+                Supabase Schema (public.problems &amp; programming_topics)
               </span>
               <button
                 type="button"

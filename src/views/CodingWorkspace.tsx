@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Problem, Language, ScreenId, Submission } from '../types';
+import { Problem, Language, ScreenId, Submission, HelpLevel, MistakeAnalysis } from '../types';
 import { UniversalCodeEditor } from '../components/UniversalCodeEditor';
 import { getSavedCodeDraft, saveCodeDraft, clearCodeDraft } from '../services/draftsService';
 import { executeCodeWithJudge0, ExecutionResponse } from '../services/judge0Service';
+import { requestMistakeDetective } from '../services/aiMentorService';
 import {
   ExtendedSubmission,
   getSubmissionsForProblem,
@@ -97,6 +98,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResponse | null>(null);
+  const [detectiveLevel, setDetectiveLevel] = useState<HelpLevel>(1);
+  const [detectiveLoading, setDetectiveLoading] = useState<boolean>(false);
+  const [detectiveAnalysis, setDetectiveAnalysis] = useState<MistakeAnalysis | null>(null);
+  const [detectiveError, setDetectiveError] = useState<string | null>(null);
   const [submissionHistory, setSubmissionHistory] = useState<ExtendedSubmission[]>(() =>
     getSubmissionsForProblem(userId, problem.id, problemKey)
   );
@@ -121,6 +126,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
       setDraftStatus('starter');
     }
     setExecutionResult(null);
+    setDetectiveAnalysis(null);
+    setDetectiveError(null);
   }, [userId, problemKey, selectedLanguage, problem]);
 
   // Reset problem-specific UI state when navigating to a different problem
@@ -156,12 +163,40 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     setCode(starter);
     setDraftStatus('starter');
     setExecutionResult(null);
+    setDetectiveAnalysis(null);
+    setDetectiveError(null);
+  };
+
+  const handleRunMistakeDetective = async (overrideLevel?: HelpLevel) => {
+    if (!executionResult) return;
+    const lvl = overrideLevel ?? detectiveLevel;
+    if (overrideLevel) setDetectiveLevel(overrideLevel);
+    setDetectiveLoading(true);
+    setDetectiveError(null);
+    const res = await requestMistakeDetective({
+      problem,
+      userCode: code,
+      language: selectedLanguage,
+      executionResult,
+      helpLevel: lvl,
+    });
+    setDetectiveLoading(false);
+    if (!res.ok || !res.analysis) {
+      setDetectiveAnalysis(null);
+      setDetectiveError(
+        res.error || 'Mistake Detective is unavailable until GEMINI_API_KEY is configured.'
+      );
+      return;
+    }
+    setDetectiveAnalysis(res.analysis);
   };
 
   const handleRunCode = async () => {
     saveCodeDraft(userId, problemKey, selectedLanguage, code);
     setIsRunning(true);
     setExecutionResult(null);
+    setDetectiveAnalysis(null);
+    setDetectiveError(null);
     setConsoleView('result');
     setMobileView('console');
 
@@ -184,6 +219,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     saveCodeDraft(userId, problemKey, selectedLanguage, code);
     setIsSubmitting(true);
     setExecutionResult(null);
+    setDetectiveAnalysis(null);
+    setDetectiveError(null);
     setConsoleView('result');
     setMobileView('console');
 
@@ -986,6 +1023,76 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                               Evaluation stopped at private test case #{executionResult.failedCaseNumber}.
                             </p>
                           ) : null}
+                        </div>
+                      )}
+
+                      {/* MISTAKE DETECTIVE PANEL ON FAILED RUN/SUBMIT */}
+                      {(executionResult.verdict === 'Wrong Answer' ||
+                        executionResult.verdict === 'Compilation Error' ||
+                        executionResult.verdict === 'Runtime Error' ||
+                        executionResult.verdict === 'Time Limit Exceeded') && (
+                        <div className="p-3 rounded-xl bg-[#212121] border border-[#F4A6C1]/50 space-y-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 font-extrabold text-[#F4A6C1]">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>Mistake Detective</span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1">
+                              {([1, 2, 3, 4] as HelpLevel[]).map((lvl) => (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  onClick={() => handleRunMistakeDetective(lvl)}
+                                  disabled={detectiveLoading}
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                    detectiveLevel === lvl && detectiveAnalysis
+                                      ? 'bg-[#F4A6C1] text-[#171717] border-[#F4A6C1]'
+                                      : 'bg-[#141414] text-gray-300 border-[#383838] hover:border-[#F4A6C1]'
+                                  }`}
+                                >
+                                  L{lvl}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                onClick={() => handleRunMistakeDetective()}
+                                disabled={detectiveLoading}
+                                className="px-2.5 py-1 rounded bg-[#FFF0B3] text-[#171717] font-extrabold text-[10px] flex items-center gap-1"
+                              >
+                                {detectiveLoading ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Sparkles className="w-3 h-3" />
+                                )}
+                                <span>{detectiveLoading ? 'Analyzing...' : 'Diagnose Error'}</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {detectiveError && (
+                            <div className="p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-200 text-[11px]">
+                              {detectiveError}
+                            </div>
+                          )}
+
+                          {detectiveAnalysis && (
+                            <div className="p-3 rounded-lg bg-[#141414] border border-[#2d2d2d] space-y-1.5 text-[11px] font-sans text-gray-200 leading-relaxed">
+                              <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-[#2d2d2d]">
+                                <span className="px-2 py-0.5 rounded bg-[#D8EEDC] text-[#171717] font-extrabold text-[10px]">
+                                  Concept: {detectiveAnalysis.conceptInvolved}
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-[#FFF0B3] text-[#171717] font-bold text-[10px]">
+                                  Help Level {detectiveAnalysis.helpLevel}
+                                </span>
+                              </div>
+                              <p><strong className="text-[#F4A6C1]">Error:</strong> {detectiveAnalysis.errorExplanation}</p>
+                              <p><strong className="text-[#FFF0B3]">Likely Cause:</strong> {detectiveAnalysis.likelyReason}</p>
+                              <p><strong className="text-amber-300">Edge Case:</strong> {detectiveAnalysis.edgeCaseMissed}</p>
+                              <p><strong className="text-emerald-300">Hint:</strong> {detectiveAnalysis.progressiveHint}</p>
+                              <p><strong className="text-sky-300">Revision:</strong> {detectiveAnalysis.recommendedRevision}</p>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

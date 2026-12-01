@@ -185,4 +185,199 @@ export type ScreenId =
   | 'profile'
   | 'achievements'
   | 'notes'
-  | 'settings';
+  | 'settings'
+  | 'visual_lab'
+  | 'playground'
+  | 'skill_map'
+  | 'smart_revision';
+
+// ==================== LEARN -> PRACTISE -> MASTER ====================
+
+export interface KnowledgeCheck {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  conceptTag?: string;
+}
+
+export interface LessonCodeExample {
+  title: string;
+  code: string;
+  output: string;
+  walkthrough: string[];
+}
+
+export interface TopicLesson {
+  id: string;
+  section: 'programming' | 'dsa';
+  language?: Language;
+  topic: string;
+  level?: ProgrammingLevel;
+  title: string;
+  summary: string;
+  explanation: string;
+  syntaxRules: string[];
+  codeExamples: LessonCodeExample[];
+  analogy: string;
+  commonMistakes: string[];
+  knowledgeChecks: KnowledgeCheck[];
+  isPublished?: boolean;
+}
+
+export interface TopicAssessment {
+  id: string;
+  section: 'programming' | 'dsa';
+  language?: Language;
+  topic: string;
+  title: string;
+  masteryThreshold: number;
+  questions: KnowledgeCheck[];
+  isPublished?: boolean;
+}
+
+export interface TopicLearningProgress {
+  progressKey: string;
+  section: 'programming' | 'dsa';
+  language?: Language;
+  topic: string;
+  learnCompleted: boolean;
+  completedCheckIds: string[];
+  masterBestScore: number;
+  masterPassed: boolean;
+  lastPracticedAt: string;
+}
+
+export interface AssessmentAttempt {
+  id: string;
+  assessmentId: string;
+  section: 'programming' | 'dsa';
+  language?: Language;
+  topic: string;
+  scorePct: number;
+  correctCount: number;
+  totalCount: number;
+  passed: boolean;
+  weakConcepts: string[];
+  timestamp: string;
+}
+
+// ==================== VISUAL CODE LAB ====================
+
+export type VisualConceptCategory =
+  | 'variables'
+  | 'conditionals'
+  | 'loops'
+  | 'arrays'
+  | 'sorting'
+  | 'searching'
+  | 'recursion'
+  | 'stack'
+  | 'queue';
+
+export interface VisualCallFrame {
+  fnName: string;
+  args: Record<string, string>;
+  depth: number;
+  returnVal?: string;
+}
+
+export interface VisualTraceStep {
+  stepNumber: number;
+  lineNumber: number;
+  lineText: string;
+  explanation: string;
+  status: 'Running' | 'Comparing' | 'Swapping' | 'Returning' | 'Complete';
+  variables: Record<string, string>;
+  changedVars: string[];
+  arrayState?: {
+    name: string;
+    values: (number | string)[];
+    activeIndices: number[];
+    compareIndices?: number[];
+    swappedIndices?: number[];
+    sortedIndices?: number[];
+    pointers?: Record<string, number>;
+  };
+  stackState?: (number | string)[];
+  queueState?: (number | string)[];
+  callStack: VisualCallFrame[];
+  stdout: string;
+}
+
+export interface VisualLabPreset {
+  id: string;
+  category: VisualConceptCategory;
+  title: string;
+  subtitle: string;
+  language: Language;
+  code: string;
+  defaultParams: Record<string, string>;
+  paramLabels: Record<string, string>;
+  isPublished?: boolean;
+}
+
+// ==================== MULTI-LANGUAGE PLAYGROUND ====================
+
+export interface PlaygroundConcept {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  sampleInput: string;
+  expectedOutput: string;
+  codes: Record<Language, string>;
+  differenceNotes: Record<Language, string>;
+  isPublished?: boolean;
+}
+
+// ==================== MISTAKE DETECTIVE ====================
+
+export type HelpLevel = 1 | 2 | 3 | 4;
+
+export interface MistakeAnalysis {
+  helpLevel: HelpLevel;
+  errorExplanation: string;
+  likelyReason: string;
+  conceptInvolved: string;
+  edgeCaseMissed: string;
+  progressiveHint: string;
+  recommendedRevision: string;
+  similarPracticeTopic: string;
+}
+
+// ==================== SMART REVISION SYSTEM ====================
+
+export type RevisionReasonType =
+  | 'wrong_answer'
+  | 'repeated_mistake'
+  | 'weak_topic'
+  | 'stale_topic'
+  | 'below_mastery';
+
+export type RevisionActionType =
+  | 'revise_concept'
+  | 'retry_question'
+  | 'take_quiz'
+  | 'solve_similar';
+
+export interface SmartRevisionItem {
+  id: string;
+  itemKey: string;
+  section: 'programming' | 'dsa';
+  language?: Language;
+  topic: string;
+  problemId?: string;
+  problemTitle?: string;
+  reasonType: RevisionReasonType;
+  reasonDetail: string;
+  recommendedAction: RevisionActionType;
+  priority: 'high' | 'medium' | 'low';
+  status: 'pending' | 'resolved';
+  preAccuracy?: number;
+  postAccuracy?: number;
+  resolvedAt?: string;
+  flaggedAt: string;
+}
+

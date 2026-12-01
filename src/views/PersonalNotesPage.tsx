@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScreenId, PersonalNote, Problem, TopicName } from '../types';
-import { PERSONAL_NOTES, INITIAL_PROBLEMS } from '../data/mockData';
+import { PERSONAL_NOTES } from '../data/mockData';
 import { 
   BookOpen, 
   Bookmark, 
@@ -16,11 +16,15 @@ import {
 } from 'lucide-react';
 
 interface PersonalNotesPageProps {
+  problems?: Problem[];
+  bookmarkedIds?: string[];
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
 }
 
 export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
+  problems = [],
+  bookmarkedIds = [],
   onNavigate,
   onSelectProblem,
 }) => {
@@ -196,9 +200,16 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
               <div className="pt-3 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between">
                 <button
                   onClick={() => {
-                    const prob = INITIAL_PROBLEMS.find((p) => p.title.toLowerCase().includes(note.problemTitle.toLowerCase())) || INITIAL_PROBLEMS[0];
-                    onSelectProblem(prob);
-                    onNavigate('problem_detail');
+                    const prob =
+                      problems.find((p) =>
+                        p.title.toLowerCase().includes(note.problemTitle.toLowerCase())
+                      ) || problems[0];
+                    if (prob) {
+                      onSelectProblem(prob);
+                      onNavigate('problem_detail');
+                    } else {
+                      onNavigate('dsa_questions');
+                    }
                   }}
                   className="px-3 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold neo-btn flex items-center gap-1.5"
                 >
@@ -223,35 +234,47 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
       {/* SAVED & REVISION VIEW */}
       {(activeTab === 'saved' || activeTab === 'revision') && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {INITIAL_PROBLEMS.slice(0, 4).map((prob) => (
-            <div
-              key={prob.id}
-              className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex items-center justify-between"
-            >
-              <div>
-                <span className="text-sm font-bold text-[#171717] dark:text-white">
-                  {prob.number}. {prob.title}
-                </span>
-                <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
-                  <span className="font-semibold text-amber-600">{prob.difficulty}</span>
-                  <span>·</span>
-                  <span>{prob.topic}</span>
-                  <span>·</span>
-                  <span>Scheduled for 3-Day Spaced Repetition</span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => {
-                  onSelectProblem(prob);
-                  onNavigate('problem_detail');
-                }}
-                className="px-3.5 py-1.5 rounded-lg bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn"
-              >
-                Launch
-              </button>
+          {(activeTab === 'saved' && bookmarkedIds.length > 0
+            ? problems.filter((p) => bookmarkedIds.includes(p.id))
+            : problems.slice(0, 4)
+          ).length === 0 ? (
+            <div className="md:col-span-2 p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border text-xs text-gray-500 text-center">
+              No saved questions yet. Bookmark questions in Programming or DSA tracks to review them here.
             </div>
-          ))}
+          ) : (
+            (activeTab === 'saved' && bookmarkedIds.length > 0
+              ? problems.filter((p) => bookmarkedIds.includes(p.id))
+              : problems.slice(0, 4)
+            ).map((prob) => (
+              <div
+                key={prob.id}
+                className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex items-center justify-between"
+              >
+                <div>
+                  <span className="text-sm font-bold text-[#171717] dark:text-white">
+                    {prob.problemId || `#${prob.number}`}. {prob.title}
+                  </span>
+                  <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                    <span className="font-semibold text-amber-600">{prob.difficulty}</span>
+                    <span>·</span>
+                    <span>{prob.topic}</span>
+                    <span>·</span>
+                    <span>Scheduled for 3-Day Spaced Repetition</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    onSelectProblem(prob);
+                    onNavigate('problem_detail');
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn"
+                >
+                  Launch
+                </button>
+              </div>
+            ))
+          )}
         </div>
       )}
 

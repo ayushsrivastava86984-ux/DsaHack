@@ -1,25 +1,29 @@
-import React, { useState } from 'react';
-import { ScreenId, Problem, Language } from '../types';
-import { INITIAL_PROBLEMS } from '../data/mockData';
-import { 
-  Sparkles, 
-  Send, 
-  Brain, 
-  HelpCircle, 
-  Clock, 
-  Zap, 
-  Code2, 
-  Lightbulb, 
+import React, { useState, useMemo, useEffect } from 'react';
+import { ScreenId, Problem, Language, HelpLevel, MistakeAnalysis } from '../types';
+import { requestMentorChat, requestMistakeDetective } from '../services/aiMentorService';
+import {
+  Sparkles,
+  Send,
+  Brain,
+  Clock,
+  Zap,
+  Code2,
+  Lightbulb,
   ArrowRight,
-  RotateCcw,
-  Bot
+  Bot,
+  AlertTriangle,
+  Search,
+  ShieldAlert,
 } from 'lucide-react';
 
 interface AiMentorPageProps {
   onNavigate: (screen: ScreenId) => void;
+  problems?: Problem[];
   contextProblem?: Problem;
   contextCode?: string;
   contextLanguage?: Language;
+  contextVerdict?: string;
+  contextErrorOutput?: string;
 }
 
 interface ChatMessage {
@@ -28,29 +32,58 @@ interface ChatMessage {
   text: string;
   timestamp: string;
   mode?: string;
+  isError?: boolean;
 }
+
+const HELP_LEVEL_META: { level: HelpLevel; label: string; desc: string }[] = [
+  { level: 1, label: 'Level 1: Small Hint', desc: 'Gentle nudge, zero spoilers' },
+  { level: 2, label: 'Level 2: Concept', desc: 'Explain underlying invariant' },
+  { level: 3, label: 'Level 3: Debug Guide', desc: 'Trace failing inputs step-by-step' },
+  { level: 4, label: 'Level 4: Full Walkthrough', desc: 'Complete fix & complexity' },
+];
 
 export const AiMentorPage: React.FC<AiMentorPageProps> = ({
   onNavigate,
-  contextProblem = INITIAL_PROBLEMS[0],
+  problems = [],
+  contextProblem,
   contextCode = '',
   contextLanguage = 'python',
+  contextVerdict = '',
+  contextErrorOutput = '',
 }) => {
+  const availableProblems = useMemo(() => problems, [problems]);
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'msg-0',
       sender: 'mentor',
-      text: `Hello! I'm your **DsaHack AI Mentor**. 🤖\n\nI can help you build rock-solid intuition without immediately spoiling solutions. I can provide:\n- 💡 **Progressive Hints** (Intuition → Data Structure → Pseudocode)\n- ⏱️ **Time & Space Complexity** Big-O verification\n- 📝 **Line-by-line Code Walkthroughs**\n- ⚡ **Algorithmic Optimizations**\n- 🎯 **Follow-up Interview Challenges**\n\nWhat would you like to explore today?`,
+      text: `Hello! I'm your **DsaHack AI Mentor & Mistake Detective**. 🤖\n\nChoose your **Help Level (1–4)** below:\n- 💡 **Level 1 (Small Hint):** Conceptual nudge without spoiling code\n- 🧠 **Level 2 (Explain Concept):** Core programming or DSA invariant\n- 🔍 **Level 3 (Guide Debugging):** Step-by-step trace guidance\n- 📘 **Level 4 (Detailed Explanation):** Complete breakdown & complexity\n\nWhat would you like to work through today?`,
       timestamp: 'Just now',
     },
   ]);
 
   const [inputPrompt, setInputPrompt] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [activeProblem, setActiveProblem] = useState<Problem>(contextProblem);
-  const [userCodeInput, setUserCodeInput] = useState(
-    contextCode || contextProblem.starterCode[contextLanguage] || ''
+  const [helpLevel, setHelpLevel] = useState<HelpLevel>(1);
+  const [activeProblem, setActiveProblem] = useState<Problem | undefined>(
+    contextProblem || availableProblems[0]
   );
+  const [userCodeInput, setUserCodeInput] = useState(
+    contextCode || contextProblem?.starterCode[contextLanguage] || ''
+  );
+
+  useEffect(() => {
+    if (!activeProblem && (contextProblem || availableProblems[0])) {
+      const next = contextProblem || availableProblems[0];
+      setActiveProblem(next);
+      if (!userCodeInput && next) {
+        setUserCodeInput(next.starterCode[next.language || contextLanguage] || '');
+      }
+    }
+  }, [activeProblem, contextProblem, availableProblems, contextLanguage, userCodeInput]);
+  const [detectiveResult, setDetectiveResult] = useState<MistakeAnalysis | null>(null);
+  const [detectiveError, setDetectiveError] = useState<string | null>(null);
+  const [isRunningDetective, setIsRunningDetective] = useState(false);
 
   const sendMessageToApi = async (promptText: string, mode: string = 'general_chat') => {
     if (!promptText.trim()) return;
@@ -58,7 +91,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
     const userMsg: ChatMessage = {
       id: `msg-${Date.now()}-user`,
       sender: 'user',
-      text: promptText,
+      text: `[Level ${helpLevel}] ${promptText}`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       mode,
     };
@@ -67,64 +100,91 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
     setInputPrompt('');
     setIsLoading(true);
 
-    try {
-      const response = await fetch('/api/gemini/mentor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: promptText,
-          mode,
-          problemTitle: activeProblem.title,
-          problemDescription: activeProblem.description,
-          userCode: userCodeInput,
-          language: contextLanguage,
-        }),
-      });
+    const res = await requestMentorChat({
+      prompt: promptText,
+      mode,
+      problem: activeProblem,
+      userCode: userCodeInput,
+      language: contextLanguage,
+      helpLevel,
+    });
 
-      if (!response.ok) {
-        throw new Error(`Server returned ${response.status}`);
-      }
-      const data = await response.json();
-      const replyText = data.text || "I'm ready for our next algorithmic challenge! Let's conquer it.";
+    setIsLoading(false);
 
+    if (!res.ok) {
       setMessages((prev) => [
         ...prev,
         {
-          id: `msg-${Date.now()}-mentor`,
+          id: `msg-${Date.now()}-error`,
           sender: 'mentor',
-          text: replyText,
+          text:
+            res.error ||
+            'AI Mentor is currently unavailable because GEMINI_API_KEY is not configured on the server.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
         },
       ]);
-    } catch (err) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `msg-${Date.now()}-fallback`,
-          sender: 'mentor',
-          text: `### Progressive Hint for ${activeProblem.title}:\n\n1. **High Level Intuition:** Notice what data structure gives you $O(1)$ constant time lookup for complements.\n2. **Invariant:** Check if \`target - nums[i]\` has been previously visited in a single forward pass.\n3. **Optimization:** This brings the naive $O(N^2)$ brute-force down to $O(N)$ linear time!`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
+      return;
     }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `msg-${Date.now()}-mentor`,
+        sender: 'mentor',
+        text: res.text || '',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+  };
+
+  const handleRunMistakeDetective = async () => {
+    setIsRunningDetective(true);
+    setDetectiveError(null);
+    const res = await requestMistakeDetective({
+      problem: activeProblem,
+      userCode: userCodeInput,
+      language: contextLanguage,
+      helpLevel,
+      executionResult: {
+        mode: 'run',
+        verdict:
+          contextVerdict === 'Compilation Error' ||
+          contextVerdict === 'Runtime Error' ||
+          contextVerdict === 'Time Limit Exceeded'
+            ? contextVerdict
+            : 'Wrong Answer',
+        compileOutput: contextErrorOutput || undefined,
+      },
+    });
+    setIsRunningDetective(false);
+    if (!res.ok || !res.analysis) {
+      setDetectiveResult(null);
+      setDetectiveError(
+        res.error ||
+          'Mistake Detective is unavailable until GEMINI_API_KEY is configured on the server.'
+      );
+      return;
+    }
+    setDetectiveResult(res.analysis);
   };
 
   const handleQuickAction = (actionType: string) => {
+    const probTitle = activeProblem?.title || 'this problem';
+    const probTopic = activeProblem?.topic || 'Algorithms';
     let prompt = '';
     if (actionType === 'hint') {
-      prompt = `Give me a progressive Level 1 hint for "${activeProblem.title}" without spoiling the code.`;
+      prompt = `Give me Level ${helpLevel} hint guidance for "${probTitle}".`;
     } else if (actionType === 'explain') {
-      prompt = `Can you explain the problem statement and edge cases of "${activeProblem.title}" simply?`;
+      prompt = `Explain the problem statement and edge cases of "${probTitle}" simply.`;
     } else if (actionType === 'complexity') {
-      prompt = `Analyze the time complexity and space complexity of my current solution for "${activeProblem.title}".`;
+      prompt = `Analyze Time and Space Complexity of my ${contextLanguage} code for "${probTitle}".`;
     } else if (actionType === 'line_by_line') {
       prompt = `Explain my ${contextLanguage} code line by line with clear reasoning.`;
     } else if (actionType === 'optimize') {
-      prompt = `How can I optimize this algorithm further to achieve better runtime and less memory?`;
+      prompt = `How can I optimize my solution for "${probTitle}"?`;
     } else if (actionType === 'generate_practice') {
-      prompt = `Generate a follow-up interview question similar to ${activeProblem.topic}.`;
+      prompt = `Generate a follow-up practice problem similar to ${probTopic}.`;
     }
 
     sendMessageToApi(prompt, actionType);
@@ -132,14 +192,12 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
 
   return (
     <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
-      
       {/* Top Header Card */}
       <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col md:flex-row items-center justify-between gap-6">
-        
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-2xl neo-border overflow-hidden bg-[#D8EEDC] shrink-0 shadow-[2px_2px_0px_0px_#171717]">
-            <img 
-              src="/images/dsa_ai_mentor_avatar_1793517788524.jpg" 
+            <img
+              src="/images/dsa_ai_mentor_avatar_1793517788524.jpg"
               alt="DsaHack AI Mentor Mascot"
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
@@ -147,78 +205,167 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
           </div>
 
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-extrabold text-[#171717] dark:text-white">
-                DsaHack AI Mentor
+                DsaHack AI Mentor &amp; Mistake Detective
               </h1>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-[#171717]">
-                Online & Ready
+                4-Level Progressive Help
               </span>
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              Your 24/7 personal algorithmic thinking coach. Deep explanations, progressive hints, and zero blind spoilers.
+              Analyze failing submissions, uncover edge cases, and build real intuition from Level 1 Hints up to Level 4 Walkthroughs.
             </p>
           </div>
         </div>
 
-        {/* Current Working Problem Picker */}
+        {/* Current Working Problem Picker (supports full Programming + DSA pool from Supabase) */}
         <div className="flex items-center gap-2 w-full md:w-auto">
           <span className="text-xs font-bold text-gray-500 whitespace-nowrap">Focus Problem:</span>
           <select
-            value={activeProblem.id}
+            value={activeProblem?.id || ''}
             onChange={(e) => {
-              const found = INITIAL_PROBLEMS.find((p) => p.id === e.target.value) || INITIAL_PROBLEMS[0];
+              const found =
+                availableProblems.find((p) => p.id === e.target.value) || availableProblems[0];
               setActiveProblem(found);
-              setUserCodeInput(found.starterCode[contextLanguage] || '');
+              if (found) {
+                setUserCodeInput(
+                  found.starterCode[found.language || contextLanguage] ||
+                    found.starterCode[contextLanguage] ||
+                    ''
+                );
+              }
+              setDetectiveResult(null);
             }}
-            className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none w-full md:w-60"
+            className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none w-full md:w-72"
           >
-            {INITIAL_PROBLEMS.map((p) => (
-              <option key={p.id} value={p.id}>
-                #{p.number} {p.title} ({p.difficulty})
-              </option>
-            ))}
+            {availableProblems.length === 0 ? (
+              <option value="">Loading problems from Supabase...</option>
+            ) : (
+              availableProblems.slice(0, 100).map((p) => (
+                <option key={p.id} value={p.id}>
+                  [{p.contentType === 'programming' ? (p.language || 'PROG').toUpperCase() : 'DSA'}] {p.title} ({p.difficulty})
+                </option>
+              ))
+            )}
           </select>
         </div>
+      </div>
 
+      {/* 4 Progressive Help Level Selector */}
+      <div className="p-4 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow space-y-2">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+          Select Progressive Help Level
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {HELP_LEVEL_META.map((item) => {
+            const active = helpLevel === item.level;
+            return (
+              <button
+                key={item.level}
+                type="button"
+                onClick={() => setHelpLevel(item.level)}
+                className={`p-3 rounded-xl neo-border-sm text-left transition-all ${
+                  active
+                    ? 'bg-[#F4A6C1] text-[#171717] neo-shadow-sm font-extrabold'
+                    : 'bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-white hover:bg-[#FFF0B3]/50'
+                }`}
+              >
+                <div className="text-xs font-extrabold">{item.label}</div>
+                <div className="text-[11px] opacity-80 mt-0.5">{item.desc}</div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Main Split Layout: Left Context/Shortcuts | Right Chat Interface */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px]">
-        
-        {/* Left Column: Quick Action Cards & Active Problem Context (4 Cols) */}
+        {/* Left Column */}
         <div className="lg:col-span-4 space-y-4">
-          
-          {/* Active Problem Card */}
           <div className="p-4 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow space-y-3">
             <div className="flex justify-between items-center text-xs font-bold">
               <span className="text-gray-500">Problem In Context</span>
               <span className="px-2 py-0.5 rounded text-[10px] bg-[#D8EEDC] text-[#171717]">
-                {activeProblem.topic}
+                {activeProblem?.topic || 'General'}
               </span>
             </div>
 
             <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
-              {activeProblem.number}. {activeProblem.title}
+              {activeProblem?.title || 'Code & Algorithm Mentor'}
             </h3>
 
             <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-3 leading-relaxed">
-              {activeProblem.description}
+              {activeProblem?.description || 'Paste your code below or choose a published problem from Supabase.'}
             </p>
 
-            <button
-              onClick={() => onNavigate('problem_detail')}
-              className="text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1 hover:underline"
-            >
-              <span>Open in Full Coding Workspace</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                Your Code Context ({contextLanguage})
+              </label>
+              <textarea
+                value={userCodeInput}
+                onChange={(e) => setUserCodeInput(e.target.value)}
+                rows={5}
+                placeholder="Paste your code here for Mistake Detective or Complexity review..."
+                className="w-full p-2.5 rounded-xl bg-[#171717] text-gray-200 font-mono text-[11px] border border-[#383838] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleRunMistakeDetective}
+                disabled={isRunningDetective}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-black neo-btn flex items-center justify-center gap-1.5"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>{isRunningDetective ? 'Inspecting...' : 'Run Mistake Detective'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('problem_detail')}
+                className="py-2 px-3 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm text-xs font-bold flex items-center gap-1"
+              >
+                <span>Workspace</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
-          {/* Quick Guidance Prompts (Buttons in Brand Pink & Black) */}
+          {detectiveError && (
+            <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 text-xs space-y-1">
+              <div className="font-extrabold flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                <span>Mistake Detective Unavailable</span>
+              </div>
+              <p>{detectiveError}</p>
+            </div>
+          )}
+
+          {detectiveResult && (
+            <div className="p-4 rounded-2xl bg-[#D8EEDC] text-[#171717] neo-border neo-shadow space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-black uppercase tracking-wider">
+                  Mistake Detective (Level {detectiveResult.helpLevel})
+                </span>
+                <span className="px-2 py-0.5 rounded bg-white neo-border-sm text-[10px] font-bold">
+                  {detectiveResult.conceptInvolved}
+                </span>
+              </div>
+              <p><strong>Error:</strong> {detectiveResult.errorExplanation}</p>
+              <p><strong>Likely Cause:</strong> {detectiveResult.likelyReason}</p>
+              <p><strong>Edge Case:</strong> {detectiveResult.edgeCaseMissed}</p>
+              <p><strong>Hint:</strong> {detectiveResult.progressiveHint}</p>
+              <p><strong>Revision Tip:</strong> {detectiveResult.recommendedRevision}</p>
+            </div>
+          )}
+
+          {/* Quick Guidance Prompts */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Guided Prompts
+              Guided Prompts (Uses Level {helpLevel})
             </h4>
 
             <div className="space-y-2">
@@ -227,7 +374,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 className="w-full p-2.5 rounded-xl bg-[#FFF0B3] hover:bg-[#ffe58f] text-[#171717] neo-border-sm text-xs font-bold text-left flex items-center gap-2 transition-all"
               >
                 <Lightbulb className="w-4 h-4 text-amber-800 shrink-0" />
-                <span>💡 Progressive Hint (No Spoilers)</span>
+                <span>Progressive Hint (Level {helpLevel})</span>
               </button>
 
               <button
@@ -235,7 +382,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 className="w-full p-2.5 rounded-xl bg-[#D8EEDC] hover:bg-[#c6e6cb] text-[#171717] neo-border-sm text-xs font-bold text-left flex items-center gap-2 transition-all"
               >
                 <Brain className="w-4 h-4 text-emerald-800 shrink-0" />
-                <span>🧩 Explain Problem & Edge Cases</span>
+                <span>Explain Problem &amp; Edge Cases</span>
               </button>
 
               <button
@@ -243,7 +390,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 className="w-full p-2.5 rounded-xl bg-[#F4A6C1] hover:bg-[#f293b2] text-[#171717] neo-border-sm text-xs font-bold text-left flex items-center gap-2 transition-all"
               >
                 <Clock className="w-4 h-4 text-rose-900 shrink-0" />
-                <span>⏱️ Analyze Time & Space Complexity</span>
+                <span>Analyze Time &amp; Space Complexity</span>
               </button>
 
               <button
@@ -251,7 +398,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 className="w-full p-2.5 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] hover:bg-gray-200 text-[#171717] dark:text-white neo-border-sm text-xs font-bold text-left flex items-center gap-2 transition-all"
               >
                 <Code2 className="w-4 h-4 text-gray-600 shrink-0" />
-                <span>📝 Line-by-Line Code Breakdown</span>
+                <span>Line-by-Line Code Breakdown</span>
               </button>
 
               <button
@@ -259,7 +406,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 className="w-full p-2.5 rounded-xl bg-[#FFF4E6] dark:bg-[#282828] text-[#171717] dark:text-white neo-border-sm text-xs font-bold text-left flex items-center gap-2 transition-all"
               >
                 <Zap className="w-4 h-4 text-orange-600 shrink-0" />
-                <span>⚡ Suggest Algorithmic Optimizations</span>
+                <span>Suggest Algorithmic Optimizations</span>
               </button>
 
               <button
@@ -267,44 +414,50 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 className="w-full p-2.5 rounded-xl bg-white dark:bg-[#1e1e1e] text-[#171717] dark:text-white neo-border-sm text-xs font-bold text-left flex items-center gap-2 transition-all"
               >
                 <Sparkles className="w-4 h-4 text-purple-600 shrink-0" />
-                <span>🎯 Generate Follow-Up Interview Question</span>
+                <span>Generate Similar Practice Problem</span>
               </button>
             </div>
           </div>
-
         </div>
 
-        {/* Right Column: Chat Stream & Message Input (8 Cols) */}
+        {/* Right Column: Chat Stream & Message Input */}
         <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col h-full overflow-hidden">
-          
-          {/* Chat Header */}
           <div className="p-4 bg-[#FFF4E6] dark:bg-[#1e1e1e] border-b-2 border-[#171717] dark:border-[#383838] flex items-center justify-between text-xs font-bold">
             <div className="flex items-center gap-2">
               <Bot className="w-4 h-4 text-[#F4A6C1]" />
               <span className="text-[#171717] dark:text-white">Interactive Session</span>
             </div>
             <span className="text-gray-500 font-mono text-[11px]">
-              Target: Intuitive Comprehension
+              Active Help Mode: Level {helpLevel}
             </span>
           </div>
 
-          {/* Messages Container */}
           <div className="flex-1 p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
             {messages.map((msg) => (
-              <div 
+              <div
                 key={msg.id}
                 className={`flex gap-3 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.sender === 'mentor' && (
-                  <div className="w-8 h-8 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[#171717] shrink-0">
-                    <Sparkles className="w-4 h-4 text-emerald-800" />
+                  <div
+                    className={`w-8 h-8 rounded-lg neo-border-sm flex items-center justify-center font-bold text-[#171717] shrink-0 ${
+                      msg.isError ? 'bg-rose-200' : 'bg-[#D8EEDC]'
+                    }`}
+                  >
+                    {msg.isError ? (
+                      <AlertTriangle className="w-4 h-4 text-rose-800" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 text-emerald-800" />
+                    )}
                   </div>
                 )}
 
-                <div 
+                <div
                   className={`max-w-xl p-4 rounded-2xl neo-border-sm leading-relaxed ${
                     msg.sender === 'user'
                       ? 'bg-[#F4A6C1] text-[#171717] shadow-[2px_2px_0px_0px_#171717]'
+                      : msg.isError
+                      ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 border-rose-500'
                       : 'bg-[#FFF4E6]/60 dark:bg-[#282828] text-[#171717] dark:text-gray-100'
                   }`}
                 >
@@ -324,13 +477,12 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                   <Sparkles className="w-4 h-4 text-emerald-800 animate-spin" />
                 </div>
                 <div className="px-4 py-2.5 rounded-2xl bg-[#FFF4E6] dark:bg-[#282828] text-xs font-bold text-gray-600 dark:text-gray-300">
-                  AI Mentor is crafting a progressive hint...
+                  AI Mentor is analyzing at Help Level {helpLevel}...
                 </div>
               </div>
             )}
           </div>
 
-          {/* Input Form */}
           <div className="p-4 bg-[#FFF4E6]/30 dark:bg-[#1a1a1a] border-t-2 border-[#171717] dark:border-[#383838]">
             <form
               onSubmit={(e) => {
@@ -343,7 +495,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 type="text"
                 value={inputPrompt}
                 onChange={(e) => setInputPrompt(e.target.value)}
-                placeholder="Ask about this problem, request a Level 1 hint, or paste code..."
+                placeholder={`Ask at Help Level ${helpLevel} or paste code/errors...`}
                 className="flex-1 px-4 py-3 rounded-xl neo-border-sm bg-white dark:bg-[#262626] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
               />
 
@@ -357,11 +509,8 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
               </button>
             </form>
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 };

@@ -14,7 +14,12 @@ import {
   LayoutDashboard,
   Settings,
   Trophy,
-  BookOpen
+  BookOpen,
+  ChevronDown,
+  FlaskConical,
+  GitCompare,
+  BarChart3,
+  Sparkles,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -32,6 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [labsMenuOpen, setLabsMenuOpen] = useState(false);
 
   const navLinks: { label: string; screen: ScreenId }[] = [
     { label: 'Home', screen: 'landing' },
@@ -44,9 +50,23 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Daily Mission', screen: 'daily_challenge' },
   ];
 
+  const labLinks: { label: string; desc: string; screen: ScreenId; icon: React.ComponentType<{ className?: string }> }[] = [
+    { label: 'Visual Code Lab', desc: 'Step-by-step memory & trace', screen: 'visual_lab', icon: FlaskConical },
+    { label: 'Multi-Lang Playground', desc: 'Compare all 5 languages', screen: 'playground', icon: GitCompare },
+    { label: 'Personal Skill Map', desc: 'Real accuracy & mastery', screen: 'skill_map', icon: BarChart3 },
+    { label: 'Smart Revision', desc: 'Targeted mistake recovery', screen: 'smart_revision', icon: Sparkles },
+  ];
+
+  const isLabsActive =
+    currentScreen === 'visual_lab' ||
+    currentScreen === 'playground' ||
+    currentScreen === 'skill_map' ||
+    currentScreen === 'smart_revision';
+
   const handleMobileNav = (screen: ScreenId) => {
     onNavigate(screen);
     setMobileMenuOpen(false);
+    setLabsMenuOpen(false);
   };
 
   return (
@@ -78,7 +98,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Zone 2: Navigation Links for Desktop */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold text-[#171717] dark:text-[#FFFFFF]/90">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-sm font-semibold text-[#171717] dark:text-[#FFFFFF]/90">
           {navLinks.map((link) => {
             const isActive =
               currentScreen === link.screen ||
@@ -87,7 +107,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             return (
               <button
                 key={link.screen}
-                onClick={() => onNavigate(link.screen)}
+                onClick={() => {
+                  setLabsMenuOpen(false);
+                  onNavigate(link.screen);
+                }}
                 className={`whitespace-nowrap transition-colors py-1 relative ${
                   isActive 
                     ? 'text-[#171717] dark:text-[#F4A6C1] font-bold border-b-2 border-[#F4A6C1]' 
@@ -98,6 +121,58 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             );
           })}
+
+          {/* Learning Labs Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setLabsMenuOpen((o) => !o)}
+              aria-expanded={labsMenuOpen}
+              className={`whitespace-nowrap px-2.5 py-1 rounded-lg neo-border-sm text-xs font-extrabold flex items-center gap-1 transition-colors ${
+                isLabsActive
+                  ? 'bg-[#F4A6C1] text-[#171717]'
+                  : 'bg-[#FFF0B3] text-[#171717] hover:bg-[#ffe58f]'
+              }`}
+            >
+              <span>Labs</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+
+            {labsMenuOpen && (
+              <div
+                onMouseLeave={() => setLabsMenuOpen(false)}
+                className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow p-2 space-y-1 z-50"
+              >
+                {labLinks.map((lab) => {
+                  const Icon = lab.icon;
+                  const active = currentScreen === lab.screen;
+                  return (
+                    <button
+                      key={lab.screen}
+                      type="button"
+                      onClick={() => {
+                        setLabsMenuOpen(false);
+                        onNavigate(lab.screen);
+                      }}
+                      className={`w-full p-2.5 rounded-xl text-left flex items-start gap-2.5 transition-colors ${
+                        active
+                          ? 'bg-[#F4A6C1] text-[#171717]'
+                          : 'hover:bg-[#FFF4E6] dark:hover:bg-[#2a2a2a] text-[#171717] dark:text-white'
+                      }`}
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-[#FFF0B3] text-[#171717] neo-border-sm flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-extrabold leading-tight">{lab.label}</div>
+                        <div className="text-[10px] opacity-75">{lab.desc}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </nav>
 
         {/* Zone 3: Actions - Theme Switcher & Auth State */}
@@ -223,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Quick Learning Links Grid */}
           <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-            {navLinks.map((link) => {
+            {[...navLinks, ...labLinks.map((l) => ({ label: l.label, screen: l.screen }))].map((link) => {
               const isActive =
                 currentScreen === link.screen ||
                 (link.screen === 'languages' &&

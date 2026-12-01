@@ -1,25 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Difficulty, Language, Problem, ProgrammingLevel, ScreenId } from '../types';
 import { LANGUAGE_METADATA } from '../data/programmingData';
 import { getLanguageTopics } from '../services/topicsService';
-import { matchesTopic } from '../services/problemsService';
+import { fetchProgrammingProblems, matchesTopic } from '../services/problemsService';
+import { TopicLearningHub, LearningStage } from '../components/TopicLearningHub';
 import {
   ArrowLeft,
   Bookmark,
   CheckCircle2,
   FolderCog,
   Loader2,
-  Pencil,
   Play,
-  Plus,
   RefreshCw,
   RotateCcw,
   Search,
-  Trash2,
   AlertTriangle,
 } from 'lucide-react';
 
 interface LanguagePracticePageProps {
+  userId?: string;
   selectedLanguage: Language;
   onSelectLanguage: (lang: Language) => void;
   onNavigate: (screen: ScreenId) => void;
@@ -32,15 +31,13 @@ interface LanguagePracticePageProps {
   error?: string | null;
   onRetry?: () => void;
   topicsRefreshKey?: number;
-  onOpenAddQuestion?: (lang: Language, topic?: string, level?: ProgrammingLevel) => void;
-  onOpenEditQuestion?: (problem: Problem) => void;
-  onDeleteQuestion?: (problem: Problem) => void;
   onOpenManageTopics?: (mode: 'programming' | 'dsa', lang: Language) => void;
 }
 
 const LANGUAGE_ORDER: Language[] = ['java', 'python', 'c', 'cpp', 'javascript'];
 
 export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
+  userId = 'guest',
   selectedLanguage,
   onSelectLanguage,
   onNavigate,
@@ -53,11 +50,9 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
   error = null,
   onRetry,
   topicsRefreshKey = 0,
-  onOpenAddQuestion,
-  onOpenEditQuestion,
-  onDeleteQuestion,
   onOpenManageTopics,
 }) => {
+  const [learningStage, setLearningStage] = useState<LearningStage>('practise');
   const [selectedLevel, setSelectedLevel] = useState<'All' | ProgrammingLevel>('All');
   const [selectedTopic, setSelectedTopic] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,19 +60,64 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'solved' | 'unsolved' | 'bookmarked'>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const [remoteLangProblems, setRemoteLangProblems] = useState<Problem[] | null>(null);
+  const [remoteFilteredProblems, setRemoteFilteredProblems] = useState<Problem[] | null>(null);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [schemaUpgradeNeeded, setSchemaUpgradeNeeded] = useState(false);
+  const reqSeqRef = useRef(0);
+
   const meta = LANGUAGE_METADATA[selectedLanguage];
 
-  // Strictly ONLY questions belonging to Programming AND this specific language
-  const languageProblems = useMemo(
-    () =>
-      problems.filter(
-        (p) =>
-          p.contentType === 'programming' &&
-          p.language === selectedLanguage &&
-          p.isPublished !== false
-      ),
-    [problems, selectedLanguage]
-  );
+  const loadFromSupabase = useCallback(async () => {
+    const seq = ++reqSeqRef.current;
+    setRemoteLoading(true);
+    setRemoteError(null);
+    const [allForLangRes, filteredRes] = await Promise.all([
+      fetchProgrammingProblems({ language: selectedLanguage }),
+      selectedTopic === 'All' && difficultyFilter === 'All' && selectedLevel === 'All'
+        ? Promise.resolve(null)
+        : fetchProgrammingProblems({
+            language: selectedLanguage,
+            topic: selectedTopic,
+            difficulty: difficultyFilter,
+            level: selectedLevel,
+          }),
+    ]);
+
+    if (seq !== reqSeqRef.current) return;
+
+    setSchemaUpgradeNeeded(
+      Boolean(allForLangRes.schemaUpgradeNeeded || filteredRes?.schemaUpgradeNeeded)
+    );
+    if (allForLangRes.error) {
+      setRemoteError(allForLangRes.error.message);
+    } else {
+      setRemoteLangProblems(allForLangRes.problems);
+      setRemoteFilteredProblems(filteredRes && !filteredRes.error ? filteredRes.problems : null);
+    }
+    setRemoteLoading(false);
+  }, [selectedLanguage, selectedTopic, difficultyFilter, selectedLevel]);
+
+  useEffect(() => {
+    setRemoteLangProblems(null);
+    setRemoteFilteredProblems(null);
+  }, [selectedLanguage]);
+
+  useEffect(() => {
+    loadFromSupabase();
+  }, [loadFromSupabase]);
+
+  // Strictly ONLY questions belonging to Programming AND this specific language from Supabase
+  const languageProblems = useMemo(() => {
+    if (remoteLangProblems !== null) return remoteLangProblems;
+    return problems.filter(
+      (p) =>
+        p.contentType === 'programming' &&
+        p.language === selectedLanguage &&
+        p.isPublished !== false
+    );
+  }, [remoteLangProblems, problems, selectedLanguage]);
 
   // Topics belonging exclusively to this language
   const languageTopics = useMemo(() => {
@@ -124,12 +164,13 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
   const overallPct =
     languageProblems.length > 0 ? Math.round((overallSolved / languageProblems.length) * 100) : 0;
 
-  const filteredProblems = languageProblems.filter((p) => {
+  const baseFilteredSource = remoteFilteredProblems ?? languageProblems;
+
+  const filteredProblems = baseFilteredSource.filter((p) => {
     const pTopics = getProblemTopics(p);
     const pLevel = getProblemLevel(p);
 
     if (selectedLevel !== 'All' && pLevel !== selectedLevel) {
-      // Also allow if topic belongs to selected level
       const tierTopics = languageTopics.filter((t) => t.level === selectedLevel);
       const matchesTierTopic = tierTopics.some((t) => matchesTopic(pTopics, t.name));
       if (!matchesTierTopic) return false;
@@ -163,12 +204,13 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
     return true;
   });
 
+  const combinedLoading = isLoading || remoteLoading;
+  const combinedError = remoteError || error;
+
   const handleRefresh = async () => {
-    if (onRetry) {
-      setIsRefreshing(true);
-      await onRetry();
-      setTimeout(() => setIsRefreshing(false), 500);
-    }
+    setIsRefreshing(true);
+    await Promise.all([loadFromSupabase(), onRetry ? onRetry() : Promise.resolve()]);
+    setTimeout(() => setIsRefreshing(false), 300);
   };
 
   const handleSwitchLanguage = (lang: Language) => {
@@ -217,7 +259,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             </div>
           </div>
 
-          {/* Admin & Sync Toolbar */}
+          {/* Topic Manager & Supabase Sync Toolbar */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {onOpenManageTopics && (
               <button
@@ -229,34 +271,16 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               </button>
             )}
 
-            {onOpenAddQuestion && (
-              <button
-                onClick={() =>
-                  onOpenAddQuestion(
-                    selectedLanguage,
-                    selectedTopic !== 'All' ? selectedTopic : languageTopics[0]?.name,
-                    selectedLevel !== 'All' ? selectedLevel : 'Basic'
-                  )
-                }
-                className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-[#171717] text-xs font-black flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add {meta.name} Question</span>
-              </button>
-            )}
-
-            {onRetry && (
-              <button
-                onClick={handleRefresh}
-                disabled={isLoading || isRefreshing}
-                className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
-                />
-                <span className="hidden sm:inline">Sync</span>
-              </button>
-            )}
+            <button
+              onClick={handleRefresh}
+              disabled={combinedLoading || isRefreshing}
+              className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${combinedLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
+              />
+              <span className="hidden sm:inline">Sync</span>
+            </button>
           </div>
         </div>
 
@@ -476,29 +500,43 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
       </div>
 
       {/* Error Alert */}
-      {error && (
+      {combinedError && (
         <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
             <div>
               <p className="text-xs font-bold">Database connection notice</p>
-              <p className="text-[11px] opacity-80 mt-0.5">{error}</p>
+              <p className="text-[11px] opacity-80 mt-0.5">{combinedError}</p>
             </div>
           </div>
-          {onRetry && (
-            <button
-              onClick={handleRefresh}
-              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry</span>
-            </button>
-          )}
+          <button
+            onClick={handleRefresh}
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
         </div>
       )}
 
-      {/* Question List */}
-      <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
+      {/* LEARN -> PRACTISE -> MASTER Guided Stage Hub */}
+      <TopicLearningHub
+        userId={userId}
+        section="programming"
+        language={selectedLanguage}
+        topic={selectedTopic !== 'All' ? selectedTopic : languageTopics[0]?.name || `${meta.name} Basics`}
+        topicProblems={
+          selectedTopic !== 'All'
+            ? languageProblems.filter((p) => matchesTopic(getProblemTopics(p), selectedTopic))
+            : languageProblems
+        }
+        solvedIds={solvedIds}
+        activeStage={learningStage}
+        onStageChange={setLearningStage}
+        onNavigate={onNavigate}
+        onSelectProblem={onSelectProblem}
+        practiseContent={
+          <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
         <div className="p-4 bg-[#FFF4E6] dark:bg-[#1a1a1a] border-b-2 border-[#171717] dark:border-[#383838] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
           <span className="text-[#171717] dark:text-white">
             {selectedTopic === 'All'
@@ -510,21 +548,23 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
           </span>
         </div>
 
-        {isLoading && languageProblems.length === 0 ? (
+        {combinedLoading && languageProblems.length === 0 ? (
           <div className="py-16 px-4 text-center space-y-3">
             <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" />
             <p className="text-sm font-bold text-[#171717] dark:text-white">
-              Loading {meta.name} practice library...
+              Loading {meta.name} practice library from Supabase...
             </p>
           </div>
         ) : filteredProblems.length === 0 ? (
           <div className="py-16 px-4 text-center space-y-3">
             <p className="text-base font-extrabold text-[#171717] dark:text-white">
-              No {meta.name} questions match this topic or filter yet
+              No {meta.name} questions published for{' '}
+              {selectedTopic !== 'All' ? selectedTopic : 'this filter'} yet
             </p>
             <p className="text-xs text-gray-500 max-w-md mx-auto">
-              You can clear filters or publish a new {meta.name} question directly to{' '}
-              <strong>{selectedTopic !== 'All' ? selectedTopic : 'this language track'}</strong>.
+              {schemaUpgradeNeeded && languageProblems.length === 0
+                ? `Run the classification migration on public.problems and insert ${meta.name} questions with section = 'programming', language = '${selectedLanguage}', and is_published = true in Supabase Table Editor.`
+                : `Published ${meta.name} questions added in Supabase Table Editor (public.problems) will appear here automatically.`}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               {(searchQuery ||
@@ -546,23 +586,13 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                 </button>
               )}
 
-              {onOpenAddQuestion && (
-                <button
-                  onClick={() =>
-                    onOpenAddQuestion(
-                      selectedLanguage,
-                      selectedTopic !== 'All' ? selectedTopic : languageTopics[0]?.name,
-                      selectedLevel !== 'All' ? selectedLevel : 'Basic'
-                    )
-                  }
-                  className="px-3 py-1.5 rounded-xl bg-[#F4A6C1] text-[#171717] text-xs font-extrabold neo-border-sm flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>
-                    Add {meta.name} {selectedTopic !== 'All' ? selectedTopic : ''} Question
-                  </span>
-                </button>
-              )}
+              <button
+                onClick={handleRefresh}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1a1a1a] text-xs font-bold neo-border-sm flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh from Supabase</span>
+              </button>
             </div>
           </div>
         ) : (
@@ -646,24 +676,6 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        {onOpenEditQuestion && (
-                          <button
-                            onClick={() => onOpenEditQuestion(p)}
-                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-gray-600 dark:text-gray-300"
-                            title="Edit Question"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {onDeleteQuestion && (
-                          <button
-                            onClick={() => onDeleteQuestion(p)}
-                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-rose-600"
-                            title="Delete Question"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
                         <button
                           onClick={() => {
                             onSelectProblem(p);
@@ -788,24 +800,6 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
 
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {onOpenEditQuestion && (
-                              <button
-                                onClick={() => onOpenEditQuestion(p)}
-                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-gray-600 dark:text-gray-300 hover:bg-[#FFF0B3] hover:text-[#171717]"
-                                title="Edit Question"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                            {onDeleteQuestion && (
-                              <button
-                                onClick={() => onDeleteQuestion(p)}
-                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-rose-600 hover:bg-rose-50"
-                                title="Delete Question"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
                             <button
                               onClick={() => {
                                 onSelectProblem(p);
@@ -826,7 +820,9 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             </div>
           </>
         )}
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 };

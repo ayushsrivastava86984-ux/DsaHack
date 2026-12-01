@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Code2,
   FolderCog,
-  Plus,
   Sparkles,
   CheckCircle2,
   BookOpen,
@@ -18,7 +17,6 @@ interface LanguageSelectionPageProps {
   problems?: Problem[];
   solvedIds?: string[];
   topicsRefreshKey?: number;
-  onOpenAddQuestion?: (lang?: Language) => void;
   onOpenManageTopics?: (mode: 'programming' | 'dsa', lang?: Language) => void;
 }
 
@@ -30,7 +28,6 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
   problems = [],
   solvedIds = [],
   topicsRefreshKey = 0,
-  onOpenAddQuestion,
   onOpenManageTopics,
 }) => {
   const programmingProblems = problems.filter(
@@ -69,16 +66,6 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
             >
               <FolderCog className="w-4 h-4" />
               <span>Manage Topics</span>
-            </button>
-          )}
-
-          {onOpenAddQuestion && (
-            <button
-              onClick={() => onOpenAddQuestion('java')}
-              className="px-4 py-2.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-black flex items-center gap-1.5 shadow-[2px_2px_0px_0px_#171717]"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Programming Question</span>
             </button>
           )}
 

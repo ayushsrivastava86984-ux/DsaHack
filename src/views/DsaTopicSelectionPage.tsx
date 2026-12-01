@@ -8,7 +8,6 @@ import {
   Search,
   Sparkles,
   FolderCog,
-  Plus,
 } from 'lucide-react';
 
 interface DsaTopicSelectionPageProps {
@@ -18,7 +17,6 @@ interface DsaTopicSelectionPageProps {
   solvedIds?: string[];
   topicsRefreshKey?: number;
   onOpenManageTopics?: (mode: 'programming' | 'dsa', lang?: Language) => void;
-  onOpenAddQuestion?: (topic?: string) => void;
 }
 
 export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
@@ -28,7 +26,6 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
   solvedIds = [],
   topicsRefreshKey = 0,
   onOpenManageTopics,
-  onOpenAddQuestion,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'high_yield'>('all');
@@ -45,25 +42,16 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
   }, [topicsRefreshKey]);
 
   const getTopicStats = (topicName: string) => {
-    const legacyMeta = DSA_TOPICS.find((t) => t.name.toLowerCase() === topicName.toLowerCase());
+    void DSA_TOPICS;
     const matching = dsaProblems.filter((p) => matchesTopic(p.topics || [p.topic], topicName));
-
-    if (matching.length > 0) {
-      const easy = matching.filter((p) => p.difficulty === 'Easy').length;
-      const medium = matching.filter((p) => p.difficulty === 'Medium').length;
-      const hard = matching.filter((p) => p.difficulty === 'Hard').length;
-      const solved = matching.filter((p) => solvedIds.includes(p.id)).length;
-      return {
-        totalQuestions: matching.length,
-        solvedCount: solved,
-        split: { easy, medium, hard },
-      };
-    }
-
+    const easy = matching.filter((p) => p.difficulty === 'Easy').length;
+    const medium = matching.filter((p) => p.difficulty === 'Medium').length;
+    const hard = matching.filter((p) => p.difficulty === 'Hard').length;
+    const solved = matching.filter((p) => solvedIds.includes(p.id)).length;
     return {
-      totalQuestions: legacyMeta?.totalQuestions ?? 0,
-      solvedCount: legacyMeta?.solvedCount ?? 0,
-      split: legacyMeta?.difficultySplit ?? { easy: 0, medium: 0, hard: 0 },
+      totalQuestions: matching.length,
+      solvedCount: solved,
+      split: { easy, medium, hard },
     };
   };
 
@@ -119,15 +107,6 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
               >
                 <FolderCog className="w-3.5 h-3.5" />
                 <span>Manage DSA Topics</span>
-              </button>
-            )}
-            {onOpenAddQuestion && (
-              <button
-                onClick={() => onOpenAddQuestion('Arrays')}
-                className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-xs font-black text-[#171717] flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add DSA Question</span>
               </button>
             )}
           </div>

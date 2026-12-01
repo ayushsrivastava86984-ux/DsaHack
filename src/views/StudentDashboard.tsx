@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScreenId, UserProfile, Problem } from '../types';
-import { INITIAL_PROBLEMS, ACHIEVEMENTS, DSA_TOPICS } from '../data/mockData';
+import { ACHIEVEMENTS, DSA_TOPICS } from '../data/mockData';
 import { getAllUserSubmissions, ExtendedSubmission } from '../services/submissionsService';
 import { 
   Flame, 
@@ -15,7 +15,11 @@ import {
   Sparkles,
   BookOpen,
   Zap,
-  BarChart2
+  BarChart2,
+  FlaskConical,
+  GitCompare,
+  BarChart3,
+  Layers,
 } from 'lucide-react';
 
 interface StudentDashboardProps {
@@ -24,6 +28,7 @@ interface StudentDashboardProps {
   onSelectProblem: (problem: Problem) => void;
   problems?: Problem[];
   recentSubmissions?: ExtendedSubmission[];
+  onOpenContentStudio?: () => void;
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
@@ -32,11 +37,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onSelectProblem,
   problems = [],
   recentSubmissions,
+  onOpenContentStudio,
 }) => {
-  const activePool = problems.length > 0 ? problems : INITIAL_PROBLEMS;
+  const activePool = problems;
   const dsaPool = activePool.filter((p) => p.contentType !== 'programming');
-  const dailyProblem = dsaPool[0] || INITIAL_PROBLEMS[0];
-  const continueProblem = dsaPool[3] || dsaPool[0] || INITIAL_PROBLEMS[3];
+  const dailyProblem = dsaPool[0] || activePool[0] || null;
+  const continueProblem = dsaPool[3] || dsaPool[0] || activePool[0] || null;
   const userSubmissions = recentSubmissions || getAllUserSubmissions(user.id);
 
   const weeklyActivity = [
@@ -80,6 +86,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          {user.role === 'admin' && onOpenContentStudio && (
+            <button
+              onClick={onOpenContentStudio}
+              className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] dark:shadow-[1.5px_1.5px_0px_0px_#383838]"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Content Studio</span>
+            </button>
+          )}
+
           <button
             onClick={() => onNavigate('daily_challenge')}
             className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm font-bold text-xs neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] dark:shadow-[1.5px_1.5px_0px_0px_#383838]"
@@ -97,6 +113,65 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </button>
         </div>
 
+      </div>
+
+      {/* INTERACTIVE LEARNING SUITE: Quick-Access Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate('visual_lab')}
+          className="p-4 rounded-2xl bg-[#FFF0B3] text-[#171717] neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
+        >
+          <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center shrink-0">
+            <FlaskConical className="w-5 h-5 text-amber-800" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-black">Visual Code Lab</div>
+            <div className="text-[11px] text-amber-950/80 truncate">Step-by-step memory &amp; trace</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('playground')}
+          className="p-4 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] text-[#171717] dark:text-white neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm flex items-center justify-center shrink-0">
+            <GitCompare className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-black">Multi-Lang Playground</div>
+            <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">Compare all 5 languages live</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('skill_map')}
+          className="p-4 rounded-2xl bg-[#D8EEDC] text-[#171717] neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
+        >
+          <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center shrink-0">
+            <BarChart3 className="w-5 h-5 text-emerald-800" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-black">Personal Skill Map</div>
+            <div className="text-[11px] text-emerald-950/80 truncate">Real accuracy &amp; weak topics</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('smart_revision')}
+          className="p-4 rounded-2xl bg-[#F4A6C1] text-[#171717] neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
+        >
+          <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-rose-800" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-black">Smart Revision</div>
+            <div className="text-[11px] text-rose-950/80 truncate">Targeted mistake recovery</div>
+          </div>
+        </button>
       </div>
 
       {/* BENTO GRID: 6 Core Information Cards */}
@@ -242,37 +317,51 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </span>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#F4A6C1] neo-border-sm">
-                {dailyProblem.difficulty}
-              </span>
-              <span className="text-xs font-mono font-bold text-gray-700">
-                #{dailyProblem.number}
-              </span>
+          {dailyProblem ? (
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#F4A6C1] neo-border-sm">
+                    {dailyProblem.difficulty}
+                  </span>
+                  <span className="text-xs font-mono font-bold text-gray-700">
+                    {dailyProblem.problemId || `#${dailyProblem.number}`}
+                  </span>
+                </div>
+
+                <h3 className="text-xl font-extrabold tracking-tight">
+                  {dailyProblem.title}
+                </h3>
+
+                <p className="text-xs text-gray-800 line-clamp-2 leading-relaxed">
+                  {dailyProblem.description}
+                </p>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={() => {
+                    onSelectProblem(dailyProblem);
+                    onNavigate('problem_detail');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#171717]"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>Start Solving Now</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-3 py-4">
+              <p className="text-xs text-gray-700">Loading daily mission from Supabase...</p>
+              <button
+                onClick={() => onNavigate('dsa_questions')}
+                className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn"
+              >
+                Browse Problem Bank
+              </button>
             </div>
-
-            <h3 className="text-xl font-extrabold tracking-tight">
-              {dailyProblem.title}
-            </h3>
-
-            <p className="text-xs text-gray-800 line-clamp-2 leading-relaxed">
-              {dailyProblem.description}
-            </p>
-          </div>
-
-          <div className="pt-2">
-            <button
-              onClick={() => {
-                onSelectProblem(dailyProblem);
-                onNavigate('problem_detail');
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#171717]"
-            >
-              <Play className="w-3.5 h-3.5 fill-white" />
-              <span>Start Solving Now</span>
-            </button>
-          </div>
+          )}
         </div>
 
         {/* CARD 4: Learning Progress by Topic */}
@@ -327,35 +416,49 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </span>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] neo-border-sm">
-                {continueProblem.difficulty}
-              </span>
-              <span className="text-xs font-mono font-bold text-gray-700">
-                #{continueProblem.number}
-              </span>
+          {continueProblem ? (
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] neo-border-sm">
+                    {continueProblem.difficulty}
+                  </span>
+                  <span className="text-xs font-mono font-bold text-gray-700">
+                    {continueProblem.problemId || `#${continueProblem.number}`}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-bold">
+                  {continueProblem.title}
+                </h3>
+
+                <p className="text-xs text-gray-800 line-clamp-2">
+                  {continueProblem.topic} · Published in Supabase problem library.
+                </p>
+              </div>
+
+              <button
+                onClick={() => {
+                  onSelectProblem(continueProblem);
+                  onNavigate('problem_detail');
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-2"
+              >
+                <span>Resume Solving</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </>
+          ) : (
+            <div className="space-y-3 py-4">
+              <p className="text-xs text-gray-800">Select a topic to start coding.</p>
+              <button
+                onClick={() => onNavigate('languages')}
+                className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn"
+              >
+                Open Programming Tracks
+              </button>
             </div>
-
-            <h3 className="text-lg font-bold">
-              {continueProblem.title}
-            </h3>
-
-            <p className="text-xs text-gray-800 line-clamp-2">
-              Sliding Window & Hash table approach. 2 test cases passed previously.
-            </p>
-          </div>
-
-          <button
-            onClick={() => {
-              onSelectProblem(continueProblem);
-              onNavigate('problem_detail');
-            }}
-            className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-2"
-          >
-            <span>Resume Solving</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          )}
         </div>
 
         {/* CARD 6: Achievement Collection & XP Level */}
@@ -467,11 +570,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <button
                         onClick={() => {
                           const p =
-                            activePool.find((pr) => pr.id === sub.id || pr.title === sub.title) ||
-                            INITIAL_PROBLEMS.find((pr) => pr.id === sub.id) ||
-                            activePool[0];
-                          onSelectProblem(p);
-                          onNavigate('problem_detail');
+                            activePool.find(
+                              (pr) => pr.id === sub.id || pr.problemId === sub.id || pr.title === sub.title
+                            ) || activePool[0];
+                          if (p) {
+                            onSelectProblem(p);
+                            onNavigate('problem_detail');
+                          } else {
+                            onNavigate('dsa_questions');
+                          }
                         }}
                         className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
                       >
@@ -495,28 +602,34 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="space-y-3">
-            {INITIAL_PROBLEMS.slice(3, 7).map((prob) => (
-              <div 
-                key={prob.id}
-                onClick={() => {
-                  onSelectProblem(prob);
-                  onNavigate('problem_detail');
-                }}
-                className="p-3 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 dark:hover:bg-[#2c2c2c] transition-colors cursor-pointer flex items-center justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-[#171717] dark:text-white">{prob.title}</span>
+            {dsaPool.length === 0 ? (
+              <p className="text-xs text-gray-500">
+                Loading recommended problems from Supabase...
+              </p>
+            ) : (
+              dsaPool.slice(0, 4).map((prob) => (
+                <div 
+                  key={prob.id}
+                  onClick={() => {
+                    onSelectProblem(prob);
+                    onNavigate('problem_detail');
+                  }}
+                  className="p-3 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 dark:hover:bg-[#2c2c2c] transition-colors cursor-pointer flex items-center justify-between"
+                >
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-[#171717] dark:text-white">{prob.title}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-500">
+                      <span className="font-semibold text-amber-700 dark:text-amber-400">{prob.difficulty}</span>
+                      <span>·</span>
+                      <span>{prob.topic}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-500">
-                    <span className="font-semibold text-amber-700 dark:text-amber-400">{prob.difficulty}</span>
-                    <span>·</span>
-                    <span>{prob.topic}</span>
-                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
                 </div>
-                <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
           <button

@@ -335,7 +335,7 @@ export function deleteDsaTopic(topicId: string): DsaTopicMeta[] {
   return filtered;
 }
 
-export const SUPABASE_PROGRAMMING_SCHEMA_SQL = `-- Optional Supabase schema for persistent Programming Topics & Language Questions
+export const SUPABASE_PROGRAMMING_SCHEMA_SQL = `-- Supabase schema for Programming Topics & Classification on public.problems
 CREATE TABLE IF NOT EXISTS public.programming_topics (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   language text NOT NULL CHECK (language IN ('java','python','c','cpp','javascript')),
@@ -346,22 +346,14 @@ CREATE TABLE IF NOT EXISTS public.programming_topics (
   created_at timestamptz DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS public.programming_problems (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  problem_id text NOT NULL UNIQUE,
-  language text NOT NULL CHECK (language IN ('java','python','c','cpp','javascript')),
-  topic text NOT NULL,
-  level text NOT NULL CHECK (level IN ('Basic','Intermediate','Advanced')),
-  title text NOT NULL,
-  difficulty text NOT NULL CHECK (difficulty IN ('Easy','Medium','Hard')),
-  description text NOT NULL,
-  input_format text,
-  output_format text,
-  constraints jsonb DEFAULT '[]'::jsonb,
-  examples jsonb DEFAULT '[]'::jsonb,
-  hints jsonb DEFAULT '[]'::jsonb,
-  starter_code text NOT NULL DEFAULT '',
-  hidden_test_cases jsonb DEFAULT '[]'::jsonb,
-  is_published boolean NOT NULL DEFAULT true,
-  created_at timestamptz DEFAULT now()
-);`;
+-- Single source of truth for all Programming & DSA questions: public.problems
+ALTER TABLE public.problems
+  ADD COLUMN IF NOT EXISTS section text NOT NULL DEFAULT 'dsa'
+    CHECK (section IN ('dsa', 'programming'));
+
+ALTER TABLE public.problems
+  ADD COLUMN IF NOT EXISTS language text
+    CHECK (language IS NULL OR language IN ('java', 'python', 'c', 'cpp', 'javascript'));
+
+CREATE INDEX IF NOT EXISTS idx_problems_published_section_lang
+  ON public.problems (is_published, section, language);`;

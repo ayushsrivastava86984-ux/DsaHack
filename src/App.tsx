@@ -2,11 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { ScreenId, Language, TopicName, Problem, UserProfile, ProgrammingLevel } from './types';
+import { ScreenId, Language, TopicName, Problem, UserProfile } from './types';
 import {
   fetchPublishedProblems,
   fetchProblemByIdOrSlug,
-  deleteProblemInAdminStore,
 } from './services/problemsService';
 import { syncLanguageTopicsFromSupabase } from './services/topicsService';
 
@@ -27,69 +26,35 @@ import { StudentProfilePage } from './views/StudentProfilePage';
 import { AchievementsPage } from './views/AchievementsPage';
 import { PersonalNotesPage } from './views/PersonalNotesPage';
 import { SettingsPage } from './views/SettingsPage';
-import { AdminAddQuestionModal } from './components/AdminAddQuestionModal';
 import { AdminTopicManagerModal } from './components/AdminTopicManagerModal';
+import { AdminContentStudioModal } from './components/AdminContentStudioModal';
+import { VisualCodeLabPage } from './views/VisualCodeLabPage';
+import { MultiLanguagePlaygroundPage } from './views/MultiLanguagePlaygroundPage';
+import { SkillMapPage } from './views/SkillMapPage';
+import { SmartRevisionPage } from './views/SmartRevisionPage';
 import { getAllUserSubmissions, ExtendedSubmission } from './services/submissionsService';
+import { touchTopicPracticed } from './services/learningProgressService';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('landing');
   const [workspaceReturnScreen, setWorkspaceReturnScreen] = useState<ScreenId>('dsa_questions');
 
-  // Admin Question & Topic Manager Modal State
-  const [isAddQuestionOpen, setIsAddQuestionOpen] = useState(false);
-  const [addQuestionCategory, setAddQuestionCategory] = useState<'dsa' | 'programming'>('programming');
-  const [addQuestionLanguage, setAddQuestionLanguage] = useState<Language>('java');
-  const [addQuestionTopic, setAddQuestionTopic] = useState<string>('Arrays');
-  const [addQuestionLevel, setAddQuestionLevel] = useState<ProgrammingLevel>('Basic');
-  const [editingProblem, setEditingProblem] = useState<Problem | null>(null);
-
+  // Topic Manager & Content Studio Modal State
   const [isTopicManagerOpen, setIsTopicManagerOpen] = useState(false);
   const [topicManagerMode, setTopicManagerMode] = useState<'programming' | 'dsa'>('programming');
   const [topicManagerLang, setTopicManagerLang] = useState<Language>('java');
   const [topicsRefreshKey, setTopicsRefreshKey] = useState(0);
 
-  const handleOpenAddQuestion = (
-    category: 'dsa' | 'programming',
-    lang?: Language,
-    topic?: string,
-    level?: ProgrammingLevel
-  ) => {
-    setEditingProblem(null);
-    setAddQuestionCategory(category);
-    if (lang) setAddQuestionLanguage(lang);
-    setAddQuestionTopic(topic || (category === 'dsa' ? 'Arrays' : ''));
-    if (level) setAddQuestionLevel(level);
-    setIsAddQuestionOpen(true);
-  };
-
-  const handleOpenEditQuestion = (problem: Problem) => {
-    setEditingProblem(problem);
-    setAddQuestionCategory(problem.contentType === 'programming' ? 'programming' : 'dsa');
-    if (problem.language) setAddQuestionLanguage(problem.language);
-    setAddQuestionTopic(problem.topic || '');
-    if (problem.level) setAddQuestionLevel(problem.level);
-    setIsAddQuestionOpen(true);
-  };
-
-  const handleDeleteQuestion = async (problem: Problem) => {
-    setProblems((prev) => prev.filter((p) => p.id !== problem.id));
-    await deleteProblemInAdminStore(problem);
-  };
+  const [isContentStudioOpen, setIsContentStudioOpen] = useState(false);
+  const [contentStudioTab, setContentStudioTab] = useState<
+    'lessons' | 'assessments' | 'visual_lab' | 'playground'
+  >('lessons');
+  const [studioRefreshKey, setStudioRefreshKey] = useState(0);
 
   const handleOpenManageTopics = (mode: 'programming' | 'dsa', lang?: Language) => {
     setTopicManagerMode(mode);
     if (lang) setTopicManagerLang(lang);
     setIsTopicManagerOpen(true);
-  };
-
-  const handleProblemAdded = (newProblem: Problem) => {
-    setProblems((prev) => {
-      const exists = prev.some((p) => p.id === newProblem.id || p.problemId === newProblem.problemId);
-      if (exists) {
-        return prev.map((p) => (p.id === newProblem.id || p.problemId === newProblem.problemId ? newProblem : p));
-      }
-      return [newProblem, ...prev];
-    });
   };
 
   // Supabase problems repository: fetched from public.problems where is_published = true
@@ -142,48 +107,7 @@ export default function App() {
 
   const [selectedLanguage, setSelectedLanguage] = useState<Language>('python');
   const [selectedTopic, setSelectedTopic] = useState<TopicName | 'All'>('All');
-  const [selectedProblem, setSelectedProblem] = useState<Problem>(() => ({
-    id: 'fc7b2713-445e-4afb-8664-2d74db0624d9',
-    problemId: 'TWO_SUM',
-    contentType: 'dsa',
-    number: 1,
-    title: 'Two Sum',
-    slug: 'two-sum',
-    difficulty: 'Easy',
-    topic: 'Arrays',
-    languageTags: ['python', 'java', 'cpp', 'c', 'javascript'],
-    acceptance: '53.8%',
-    description:
-      'Given an array of integers nums and an integer target, return the indices of the two numbers whose sum is equal to the target. You may assume that exactly one valid answer exists. You cannot use the same element twice.',
-    examples: [
-      {
-        input: 'nums = [2,7,11,15], target = 9',
-        output: '[0,1]',
-        explanation: 'Because nums[0] + nums[1] == 9, we return [0, 1].',
-      },
-    ],
-    constraints: [
-      '2 <= nums.length <= 10000',
-      '-1000000000 <= nums[i] <= 1000000000',
-      '-1000000000 <= target <= 1000000000',
-    ],
-    hints: ['A brute force approach searches all pairs. Can you use a hash map for O(n)?'],
-    starterCode: {
-      python: '# Two Sum\nclass Solution:\n    def twoSum(self, nums: list[int], target: int) -> list[int]:\n        # Write your code here\n        pass\n',
-      java: '// Two Sum\nimport java.util.*;\n\nclass Solution {\n    public int[] twoSum(int[] nums, int target) {\n        // Write your code here\n        return new int[]{};\n    }\n}',
-      cpp: '// Two Sum\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        // Write your code here\n        return {};\n    }\n};',
-      c: '// Two Sum\n#include <stdio.h>\n#include <stdlib.h>\n\nint* twoSum(int* nums, int numsSize, int target, int* returnSize) {\n    *returnSize = 0;\n    return NULL;\n}',
-      javascript: '/**\n * Two Sum\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nvar twoSum = function(nums, target) {\n    // Write your code here\n};',
-    },
-    testCases: [
-      {
-        input: 'nums = [2,7,11,15], target = 9',
-        expectedOutput: '[0,1]',
-      },
-    ],
-    companyTags: ['Google', 'Meta', 'Amazon'],
-    isPublished: true,
-  }));
+  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
   const [isDailySolved, setIsDailySolved] = useState<boolean>(false);
@@ -230,6 +154,8 @@ export default function App() {
     'contests',
     'leaderboard',
     'achievements',
+    'skill_map',
+    'smart_revision',
   ];
 
   // Centralized navigation handler with auth guarding
@@ -256,6 +182,10 @@ export default function App() {
         notice = '⚡ Please sign up or log in to view achievements, unlock badges, and earn XP!';
       } else if (screen === 'notes') {
         notice = '⚡ Please sign up or log in to access your personal notebook and revision notes!';
+      } else if (screen === 'skill_map') {
+        notice = '⚡ Please sign up or log in to view your Personal Skill Map and mastery analytics!';
+      } else if (screen === 'smart_revision') {
+        notice = '⚡ Please sign up or log in to access your Smart Revision Queue!';
       }
 
       const targetScreen: ScreenId = screen === 'programming' ? 'languages' : screen;
@@ -330,7 +260,8 @@ export default function App() {
         problems.find(
           (p) => p.id === problemOrId || p.problemId === problemOrId || p.slug === problemOrId
         ) ||
-        (selectedProblem.id === problemOrId || selectedProblem.problemId === problemOrId
+        (selectedProblem &&
+        (selectedProblem.id === problemOrId || selectedProblem.problemId === problemOrId)
           ? selectedProblem
           : undefined);
     } else {
@@ -439,7 +370,10 @@ export default function App() {
 
   const handleSolveDaily = () => {
     setIsDailySolved(true);
-    handleProblemSolved(problems[0]?.id || selectedProblem.id);
+    const targetId = problems[0]?.id || selectedProblem?.id;
+    if (targetId) {
+      handleProblemSolved(targetId);
+    }
     if (user) {
       const updated = {
         ...user,
@@ -516,6 +450,10 @@ export default function App() {
                 onSelectProblem={handleSelectProblem}
                 problems={problems}
                 recentSubmissions={recentSubmissions}
+                onOpenContentStudio={() => {
+                  setContentStudioTab('lessons');
+                  setIsContentStudioOpen(true);
+                }}
               />
             ) : (
               <AuthPage
@@ -535,7 +473,6 @@ export default function App() {
               solvedIds={solvedIds}
               topicsRefreshKey={topicsRefreshKey}
               onOpenManageTopics={handleOpenManageTopics}
-              onOpenAddQuestion={(topic) => handleOpenAddQuestion('dsa', undefined, topic || 'Arrays')}
             />
           )}
 
@@ -546,13 +483,14 @@ export default function App() {
               problems={problems}
               solvedIds={solvedIds}
               topicsRefreshKey={topicsRefreshKey}
-              onOpenAddQuestion={(lang) => handleOpenAddQuestion('programming', lang || 'java')}
               onOpenManageTopics={handleOpenManageTopics}
             />
           )}
 
           {currentScreen === 'language_practice' && (
             <LanguagePracticePage
+              key={`lang-${studioRefreshKey}`}
+              userId={user?.id || 'guest'}
               selectedLanguage={selectedLanguage}
               onSelectLanguage={setSelectedLanguage}
               onNavigate={handleNavigate}
@@ -565,17 +503,14 @@ export default function App() {
               error={problemsError}
               onRetry={loadPublishedProblems}
               topicsRefreshKey={topicsRefreshKey}
-              onOpenAddQuestion={(lang, topic, level) =>
-                handleOpenAddQuestion('programming', lang, topic, level)
-              }
-              onOpenEditQuestion={handleOpenEditQuestion}
-              onDeleteQuestion={handleDeleteQuestion}
               onOpenManageTopics={handleOpenManageTopics}
             />
           )}
 
           {currentScreen === 'dsa_questions' && (
             <DsaQuestionListingPage
+              key={`dsa-${studioRefreshKey}`}
+              userId={user?.id || 'guest'}
               selectedTopic={selectedTopic}
               onSelectTopic={handleSelectTopic}
               onNavigate={handleNavigate}
@@ -588,45 +523,140 @@ export default function App() {
               error={problemsError}
               onRetry={loadPublishedProblems}
               topicsRefreshKey={topicsRefreshKey}
-              onOpenAddQuestion={() =>
-                handleOpenAddQuestion('dsa', undefined, selectedTopic !== 'All' ? selectedTopic : 'Arrays')
-              }
-              onOpenEditQuestion={handleOpenEditQuestion}
-              onDeleteQuestion={handleDeleteQuestion}
             />
           )}
 
           {currentScreen === 'problem_detail' && (
-            <CodingWorkspace
-              problem={selectedProblem}
-              workspaceMode={selectedProblem.contentType === 'programming' ? 'programming' : 'dsa'}
-              userId={user?.id || 'guest'}
-              initialLanguage={
-                selectedProblem.contentType === 'programming' && selectedProblem.language
-                  ? selectedProblem.language
-                  : selectedLanguage
-              }
-              onLanguageChange={setSelectedLanguage}
-              onNavigate={handleNavigate}
-              backScreen={workspaceReturnScreen}
-              isBookmarked={bookmarkedIds.includes(selectedProblem.id)}
-              isSolved={solvedIds.includes(selectedProblem.id)}
-              onToggleBookmark={handleToggleBookmark}
-              onProblemSolved={handleProblemSolved}
-              onSubmissionRecorded={(sub) => {
-                setRecentSubmissions((prev) => [sub, ...prev]);
-              }}
-              onOpenAiMentorWithContext={handleOpenAiMentorWithContext}
-            />
+            selectedProblem ? (
+              <CodingWorkspace
+                problem={selectedProblem}
+                workspaceMode={selectedProblem.contentType === 'programming' ? 'programming' : 'dsa'}
+                userId={user?.id || 'guest'}
+                initialLanguage={
+                  selectedProblem.contentType === 'programming' && selectedProblem.language
+                    ? selectedProblem.language
+                    : selectedLanguage
+                }
+                onLanguageChange={setSelectedLanguage}
+                onNavigate={handleNavigate}
+                backScreen={workspaceReturnScreen}
+                isBookmarked={bookmarkedIds.includes(selectedProblem.id)}
+                isSolved={solvedIds.includes(selectedProblem.id)}
+                onToggleBookmark={handleToggleBookmark}
+                onProblemSolved={handleProblemSolved}
+                onSubmissionRecorded={(sub) => {
+                  setRecentSubmissions((prev) => [sub, ...prev]);
+                  const section = selectedProblem.contentType === 'programming' ? 'programming' : 'dsa';
+                  touchTopicPracticed(
+                    user?.id || 'guest',
+                    section,
+                    selectedProblem.topic,
+                    section === 'programming' ? (selectedProblem.language || selectedLanguage) : undefined
+                  );
+                }}
+                onOpenAiMentorWithContext={handleOpenAiMentorWithContext}
+              />
+            ) : (
+              <div className="max-w-3xl mx-auto my-12 p-8 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow text-center space-y-4">
+                <h2 className="text-xl font-extrabold text-[#171717] dark:text-white">
+                  {isLoadingProblems ? 'Loading question from Supabase...' : 'Select a question to start coding'}
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  All published Programming and DSA problems are loaded dynamically from your Supabase database.
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('languages')}
+                    className="px-4 py-2 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-extrabold neo-btn"
+                  >
+                    Browse Programming
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('dsa_topics')}
+                    className="px-4 py-2 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-extrabold neo-btn"
+                  >
+                    Browse DSA Topics
+                  </button>
+                </div>
+              </div>
+            )
           )}
 
           {currentScreen === 'ai_mentor' && (
             <AiMentorPage
               onNavigate={handleNavigate}
-              contextProblem={mentorContext.problem || selectedProblem}
+              problems={problems}
+              contextProblem={mentorContext.problem || selectedProblem || undefined}
               contextCode={mentorContext.code || ''}
               contextLanguage={mentorContext.lang || selectedLanguage}
             />
+          )}
+
+          {currentScreen === 'visual_lab' && (
+            <VisualCodeLabPage
+              key={`vis-${studioRefreshKey}`}
+              onNavigate={handleNavigate}
+              isAdmin={user?.role === 'admin'}
+              onOpenContentStudio={() => {
+                setContentStudioTab('visual_lab');
+                setIsContentStudioOpen(true);
+              }}
+            />
+          )}
+
+          {currentScreen === 'playground' && (
+            <MultiLanguagePlaygroundPage
+              key={`pg-${studioRefreshKey}`}
+              onNavigate={handleNavigate}
+              isAdmin={user?.role === 'admin'}
+              onOpenContentStudio={() => {
+                setContentStudioTab('playground');
+                setIsContentStudioOpen(true);
+              }}
+            />
+          )}
+
+          {currentScreen === 'skill_map' && (
+            user ? (
+              <SkillMapPage
+                userId={user.id}
+                problems={problems}
+                solvedIds={solvedIds}
+                onNavigate={handleNavigate}
+                onSelectLanguage={handleSelectLanguage}
+                onSelectTopic={handleSelectTopic}
+              />
+            ) : (
+              <AuthPage
+                initialMode="signup"
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+                redirectNotice={redirectNotice || '⚡ Please sign up or log in to view your Personal Skill Map!'}
+              />
+            )
+          )}
+
+          {currentScreen === 'smart_revision' && (
+            user ? (
+              <SmartRevisionPage
+                userId={user.id}
+                problems={problems}
+                solvedIds={solvedIds}
+                onNavigate={handleNavigate}
+                onSelectProblem={handleSelectProblem}
+                onSelectLanguage={handleSelectLanguage}
+                onSelectTopic={handleSelectTopic}
+              />
+            ) : (
+              <AuthPage
+                initialMode="signup"
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+                redirectNotice={redirectNotice || '⚡ Please sign up or log in to access your Smart Revision Queue!'}
+              />
+            )
           )}
 
           {currentScreen === 'daily_challenge' && (
@@ -653,6 +683,7 @@ export default function App() {
                 bookmarkedProblemIds: [],
                 wrongAnswerIds: [],
               }}
+              problems={problems}
               onNavigate={handleNavigate}
               onSelectProblem={handleSelectProblem}
               isDailySolved={isDailySolved}
@@ -690,6 +721,8 @@ export default function App() {
             user ? (
               <StudentProfilePage
                 user={user}
+                problems={problems}
+                bookmarkedIds={bookmarkedIds}
                 onUpdateUser={(updated) => {
                   const newUser = { ...user, ...updated };
                   setUser(newUser);
@@ -731,6 +764,8 @@ export default function App() {
           {currentScreen === 'notes' && (
             user ? (
               <PersonalNotesPage
+                problems={problems}
+                bookmarkedIds={bookmarkedIds}
                 onNavigate={handleNavigate}
                 onSelectProblem={handleSelectProblem}
               />
@@ -776,21 +811,6 @@ export default function App() {
           <Footer onNavigate={handleNavigate} />
         )}
 
-        {/* Creator / Admin Add or Edit Question Modal */}
-        <AdminAddQuestionModal
-          isOpen={isAddQuestionOpen}
-          onClose={() => {
-            setIsAddQuestionOpen(false);
-            setEditingProblem(null);
-          }}
-          onProblemAdded={handleProblemAdded}
-          initialCategory={addQuestionCategory}
-          initialLanguage={addQuestionLanguage}
-          initialTopic={addQuestionTopic}
-          initialLevel={addQuestionLevel}
-          editingProblem={editingProblem}
-        />
-
         {/* Admin Topic & Syllabus Manager Modal */}
         <AdminTopicManagerModal
           isOpen={isTopicManagerOpen}
@@ -798,6 +818,14 @@ export default function App() {
           initialMode={topicManagerMode}
           initialLanguage={topicManagerLang}
           onTopicsChanged={() => setTopicsRefreshKey((k) => k + 1)}
+        />
+
+        {/* Admin Content Studio Modal (Lessons, Quizzes, Threshold, Visual Lab, Playground) */}
+        <AdminContentStudioModal
+          isOpen={isContentStudioOpen}
+          onClose={() => setIsContentStudioOpen(false)}
+          initialTab={contentStudioTab}
+          onContentChanged={() => setStudioRefreshKey((k) => k + 1)}
         />
 
       </div>

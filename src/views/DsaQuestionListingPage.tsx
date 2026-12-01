@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScreenId, Problem, Difficulty } from '../types';
 import { getDsaTopicsList } from '../services/topicsService';
-import { matchesTopic } from '../services/problemsService';
+import { fetchDsaProblems, matchesTopic } from '../services/problemsService';
+import { TopicLearningHub, LearningStage } from '../components/TopicLearningHub';
 import {
   Search,
   Bookmark,
@@ -13,12 +14,10 @@ import {
   AlertTriangle,
   RotateCcw,
   RefreshCw,
-  Plus,
-  Pencil,
-  Trash2,
 } from 'lucide-react';
 
 interface DsaQuestionListingPageProps {
+  userId?: string;
   selectedTopic: string;
   onSelectTopic: (topic: string) => void;
   onNavigate: (screen: ScreenId) => void;
@@ -31,12 +30,10 @@ interface DsaQuestionListingPageProps {
   error?: string | null;
   onRetry?: () => void;
   topicsRefreshKey?: number;
-  onOpenAddQuestion?: () => void;
-  onOpenEditQuestion?: (problem: Problem) => void;
-  onDeleteQuestion?: (problem: Problem) => void;
 }
 
 export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
+  userId = 'guest',
   selectedTopic,
   onSelectTopic,
   onNavigate,
@@ -49,24 +46,58 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
   error = null,
   onRetry,
   topicsRefreshKey = 0,
-  onOpenAddQuestion,
-  onOpenEditQuestion,
-  onDeleteQuestion,
 }) => {
+  const [learningStage, setLearningStage] = useState<LearningStage>('practise');
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<'All' | Difficulty>('All');
   const [statusFilter, setStatusFilter] = useState<'all' | 'solved' | 'unsolved' | 'bookmarked'>('all');
   const [selectedCompany, setSelectedCompany] = useState<string>('All');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const [remoteDsaProblems, setRemoteDsaProblems] = useState<Problem[] | null>(null);
+  const [remoteFilteredProblems, setRemoteFilteredProblems] = useState<Problem[] | null>(null);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState<string | null>(null);
+  const reqSeqRef = useRef(0);
+
   const companies = ['All', 'Google', 'Meta', 'Amazon', 'Microsoft', 'Apple', 'Netflix', 'Uber'];
 
-  // STRICT SEPARATION: Only DSA questions (never language-specific Programming questions)
+  const loadDsaFromSupabase = useCallback(async () => {
+    const seq = ++reqSeqRef.current;
+    setRemoteLoading(true);
+    setRemoteError(null);
+    const hasTopicOrDiffFilter =
+      (selectedTopic !== 'All' && selectedTopic !== 'All Problems') || difficultyFilter !== 'All';
+
+    const [allRes, filteredRes] = await Promise.all([
+      fetchDsaProblems(),
+      hasTopicOrDiffFilter
+        ? fetchDsaProblems({ topic: selectedTopic, difficulty: difficultyFilter })
+        : Promise.resolve(null),
+    ]);
+
+    if (seq !== reqSeqRef.current) return;
+
+    if (allRes.error) {
+      setRemoteError(allRes.error.message);
+    } else {
+      setRemoteDsaProblems(allRes.problems);
+      setRemoteFilteredProblems(filteredRes && !filteredRes.error ? filteredRes.problems : null);
+    }
+    setRemoteLoading(false);
+  }, [selectedTopic, difficultyFilter]);
+
+  useEffect(() => {
+    loadDsaFromSupabase();
+  }, [loadDsaFromSupabase]);
+
+  // STRICT SEPARATION: Only DSA questions from Supabase public.problems (never Programming questions)
   const dsaProblems = useMemo(() => {
+    if (remoteDsaProblems !== null) return remoteDsaProblems;
     return problems.filter(
       (p) => p.contentType !== 'programming' && p.isPublished !== false
     );
-  }, [problems]);
+  }, [remoteDsaProblems, problems]);
 
   // Dynamically compute unique DSA topics from managed DSA topics + fetched DSA problems
   const dynamicTopics = useMemo(() => {
@@ -85,15 +116,18 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
     return Array.from(set);
   }, [dsaProblems, topicsRefreshKey]);
 
+  const combinedLoading = isLoading || remoteLoading;
+  const combinedError = remoteError || error;
+
   const handleRefresh = async () => {
-    if (onRetry) {
-      setIsRefreshing(true);
-      await onRetry();
-      setTimeout(() => setIsRefreshing(false), 500);
-    }
+    setIsRefreshing(true);
+    await Promise.all([loadDsaFromSupabase(), onRetry ? onRetry() : Promise.resolve()]);
+    setTimeout(() => setIsRefreshing(false), 300);
   };
 
-  const filteredProblems = dsaProblems.filter((p) => {
+  const filteredSource = remoteFilteredProblems ?? dsaProblems;
+
+  const filteredProblems = filteredSource.filter((p) => {
     if (p.isPublished === false) return false;
 
     if (selectedTopic !== 'All' && selectedTopic !== 'All Problems') {
@@ -164,25 +198,14 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-gray-800">
-          {onOpenAddQuestion && (
-            <button
-              onClick={onOpenAddQuestion}
-              className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-xs font-black text-[#171717] flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
-              title="Add a new DSA question"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add DSA Question</span>
-            </button>
-          )}
-
           <button
             onClick={handleRefresh}
-            disabled={isLoading || isRefreshing}
+            disabled={combinedLoading || isRefreshing}
             className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
             title="Refresh questions from Supabase"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${isLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
+              className={`w-3.5 h-3.5 ${combinedLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
             />
             <span className="hidden xs:inline">Sync Questions</span>
           </button>
@@ -283,30 +306,49 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       </div>
 
       {/* ERROR ALERT */}
-      {error && (
+      {combinedError && (
         <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
             <div>
               <p className="text-xs font-bold">Failed to load problems from Supabase database</p>
-              <p className="text-[11px] opacity-80 mt-0.5">{error}</p>
+              <p className="text-[11px] opacity-80 mt-0.5">{combinedError}</p>
             </div>
           </div>
-          {onRetry && (
-            <button
-              onClick={handleRefresh}
-              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry</span>
-            </button>
-          )}
+          <button
+            onClick={handleRefresh}
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
         </div>
       )}
 
-      {/* MAIN TABLE & CARDS */}
-      <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
-        {isLoading ? (
+      {/* LEARN -> PRACTISE -> MASTER Guided Stage Hub */}
+      <TopicLearningHub
+        userId={userId}
+        section="dsa"
+        topic={
+          selectedTopic !== 'All' && selectedTopic !== 'All Problems'
+            ? selectedTopic
+            : 'Arrays'
+        }
+        topicProblems={
+          selectedTopic !== 'All' && selectedTopic !== 'All Problems'
+            ? dsaProblems.filter((p) =>
+                matchesTopic(p.topics && p.topics.length > 0 ? p.topics : [p.topic], selectedTopic)
+              )
+            : dsaProblems
+        }
+        solvedIds={solvedIds}
+        activeStage={learningStage}
+        onStageChange={setLearningStage}
+        onNavigate={onNavigate}
+        onSelectProblem={onSelectProblem}
+        practiseContent={
+          <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
+        {combinedLoading && filteredProblems.length === 0 ? (
           <div className="py-20 px-4 text-center space-y-3">
             <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" />
             <p className="text-sm font-bold text-[#171717] dark:text-white">
@@ -329,7 +371,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               selectedTopic !== 'All' ||
               statusFilter !== 'all'
                 ? 'No DSA questions match your current search and filter criteria. Try resetting filters.'
-                : 'No published DSA questions found yet. Add a question or sync with Supabase.'}
+                : 'No published DSA questions found in Supabase public.problems yet.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               {(searchQuery ||
@@ -350,15 +392,13 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                   Reset All Filters
                 </button>
               )}
-              {onRetry && (
-                <button
-                  onClick={handleRefresh}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1a1a1a] text-xs font-bold neo-border-sm flex items-center gap-1.5"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Check Supabase Again</span>
-                </button>
-              )}
+              <button
+                onClick={handleRefresh}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1a1a1a] text-xs font-bold neo-border-sm flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Check Supabase Again</span>
+              </button>
             </div>
           </div>
         ) : (
@@ -439,24 +479,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        {onOpenEditQuestion && (
-                          <button
-                            onClick={() => onOpenEditQuestion(p)}
-                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-gray-600 dark:text-gray-300"
-                            title="Edit Question"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {onDeleteQuestion && (
-                          <button
-                            onClick={() => onDeleteQuestion(p)}
-                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-rose-600"
-                            title="Delete Question"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
                         <button
                           onClick={() => {
                             onSelectProblem(p);
@@ -578,24 +600,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            {onOpenEditQuestion && (
-                              <button
-                                onClick={() => onOpenEditQuestion(p)}
-                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-gray-600 dark:text-gray-300 hover:bg-[#FFF0B3] hover:text-[#171717]"
-                                title="Edit Question"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                            {onDeleteQuestion && (
-                              <button
-                                onClick={() => onDeleteQuestion(p)}
-                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-rose-600 hover:bg-rose-50"
-                                title="Delete Question"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
                             <button
                               onClick={() => {
                                 onSelectProblem(p);
@@ -616,7 +620,9 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
             </div>
           </>
         )}
-      </div>
+          </div>
+        }
+      />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScreenId, Language } from '../types';
-import { PROGRAMMING_LANGUAGES, DSA_TOPICS, INITIAL_PROBLEMS } from '../data/mockData';
+import { PROGRAMMING_LANGUAGES, DSA_TOPICS } from '../data/mockData';
 import { 
   ArrowRight, 
   Terminal, 
@@ -45,7 +45,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [demoHintStep, setDemoHintStep] = useState<number>(1);
   const [demoRunOutput, setDemoRunOutput] = useState<string | null>(null);
 
-  const sampleProblem = INITIAL_PROBLEMS[0]; // Two Sum
+  const heroSnippets: Record<Language, string> = {
+    python: `class Solution:\n    def twoSum(self, nums: list[int], target: int) -> list[int]:\n        seen = {}\n        for i, num in enumerate(nums):\n            if target - num in seen:\n                return [seen[target - num], i]\n            seen[num] = i`,
+    javascript: `var twoSum = function(nums, target) {\n    const seen = new Map();\n    for (let i = 0; i < nums.length; i++) {\n        const diff = target - nums[i];\n        if (seen.has(diff)) return [seen.get(diff), i];\n        seen.set(nums[i], i);\n    }\n};`,
+    java: `class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> seen = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int diff = target - nums[i];\n            if (seen.containsKey(diff)) return new int[]{seen.get(diff), i};\n            seen.put(nums[i], i);\n        }\n        return new int[]{};\n    }\n}`,
+    cpp: `class Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        unordered_map<int, int> seen;\n        for (int i = 0; i < nums.size(); i++) {\n            int diff = target - nums[i];\n            if (seen.count(diff)) return {seen[diff], i};\n            seen[nums[i]] = i;\n        }\n        return {};\n    }\n};`,
+    c: `int* twoSum(int* nums, int numsSize, int target, int* returnSize) {\n    // Write your O(n) hash or O(n^2) scan here\n    *returnSize = 0;\n    return NULL;\n}`,
+  };
 
   const handleSimulateRun = () => {
     setDemoRunOutput('Running tests...\n✓ Testcase 1 Passed: [0, 1]\n✓ Testcase 2 Passed: [1, 2]\nAll tests passed in 38ms! (+50 XP)');
@@ -523,7 +529,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               <div className="p-4 font-mono text-xs text-gray-300 bg-[#171717] overflow-x-auto leading-relaxed">
-                <pre>{sampleProblem.starterCode[demoLang]}</pre>
+                <pre>{heroSnippets[demoLang]}</pre>
               </div>
 
               {demoRunOutput && (
