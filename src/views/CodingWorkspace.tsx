@@ -1,123 +1,261 @@
-import React, { useState, useEffect } from 'react';
-import { Problem, Language, ScreenId } from '../types';
-import { 
-  Play, 
-  Send, 
-  RotateCcw, 
-  Bookmark, 
-  CheckCircle2, 
-  Sparkles, 
-  ArrowLeft, 
-  Terminal, 
-  Code2, 
+import React, { useState, useEffect, useCallback } from 'react';
+import { Problem, Language, ScreenId, Submission } from '../types';
+import { UniversalCodeEditor } from '../components/UniversalCodeEditor';
+import { getSavedCodeDraft, saveCodeDraft, clearCodeDraft } from '../services/draftsService';
+import { executeCodeWithJudge0, ExecutionResponse } from '../services/judge0Service';
+import {
+  ExtendedSubmission,
+  getSubmissionsForProblem,
+  recordSubmission,
+} from '../services/submissionsService';
+import {
+  Play,
+  Send,
+  RotateCcw,
+  Bookmark,
+  CheckCircle2,
+  Sparkles,
+  ArrowLeft,
+  Terminal,
+  Code2,
   FileText,
-  HelpCircle, 
-  Check, 
-  Copy, 
-  Clock, 
-  Zap, 
-  AlertCircle
+  AlertCircle,
+  Loader2,
+  Clock,
+  Cpu,
 } from 'lucide-react';
 
 interface CodingWorkspaceProps {
   problem: Problem;
+  workspaceMode?: 'programming' | 'dsa';
+  userId?: string;
+  initialLanguage?: Language;
+  onLanguageChange?: (lang: Language) => void;
   onNavigate: (screen: ScreenId) => void;
+  backScreen?: ScreenId;
   isBookmarked: boolean;
   isSolved: boolean;
   onToggleBookmark: (id: string) => void;
   onProblemSolved: (id: string) => void;
+  onSubmissionRecorded?: (submission: ExtendedSubmission) => void;
   onOpenAiMentorWithContext?: (problem: Problem, code: string, lang: Language) => void;
 }
 
+const LANGUAGE_OPTIONS: { id: Language; label: string }[] = [
+  { id: 'java', label: 'Java (OpenJDK)' },
+  { id: 'python', label: 'Python 3' },
+  { id: 'c', label: 'C (GCC)' },
+  { id: 'cpp', label: 'C++ (GCC)' },
+  { id: 'javascript', label: 'JavaScript (Node.js)' },
+];
+
 export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   problem,
+  workspaceMode,
+  userId = 'guest',
+  initialLanguage = 'python',
+  onLanguageChange,
   onNavigate,
+  backScreen = 'dsa_questions',
   isBookmarked,
   isSolved,
   onToggleBookmark,
   onProblemSolved,
+  onSubmissionRecorded,
   onOpenAiMentorWithContext,
 }) => {
-  const [selectedLanguage, setSelectedLanguage] = useState<Language>('python');
-  const [code, setCode] = useState<string>(problem.starterCode.python || '');
+  const problemKey = problem.problemId || problem.id || problem.slug;
+  const resolvedMode: 'programming' | 'dsa' =
+    workspaceMode || (problem.contentType === 'programming' ? 'programming' : 'dsa');
+  const isLanguageLocked = resolvedMode === 'programming';
+  const effectiveInitialLang: Language = isLanguageLocked
+    ? problem.language || initialLanguage
+    : initialLanguage;
+
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>(effectiveInitialLang);
+  const [code, setCode] = useState<string>(() => {
+    const draft = getSavedCodeDraft(userId, problemKey, effectiveInitialLang);
+    return draft !== null ? draft : problem.starterCode[effectiveInitialLang] || '';
+  });
+  const [draftStatus, setDraftStatus] = useState<'starter' | 'saved'>(() =>
+    getSavedCodeDraft(userId, problemKey, effectiveInitialLang) !== null ? 'saved' : 'starter'
+  );
+
   const [activeTab, setActiveTab] = useState<'description' | 'hints' | 'submissions'>('description');
   const [revealedHintIndex, setRevealedHintIndex] = useState<number>(-1);
+
+  // Console tabs: sample test cases, custom input, or execution result
+  const [consoleView, setConsoleView] = useState<'testcase' | 'custom' | 'result'>('testcase');
   const [activeTestCaseIndex, setActiveTestCaseIndex] = useState<number>(0);
   const [customInput, setCustomInput] = useState<string>(problem.testCases[0]?.input || '');
   const [fontSize, setFontSize] = useState<number>(13);
-  
+
   // Mobile responsive view switcher: Problem statement vs Code Editor vs Test Console
   const [mobileView, setMobileView] = useState<'problem' | 'editor' | 'console'>('problem');
 
   // Execution & Submission state
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [runOutput, setRunOutput] = useState<{
-    status: 'Ready' | 'Success' | 'Wrong Answer' | 'Error';
-    stdout?: string;
-    runtime?: string;
-    memory?: string;
-    passedCases?: string;
-  } | null>(null);
+  const [executionResult, setExecutionResult] = useState<ExecutionResponse | null>(null);
+  const [submissionHistory, setSubmissionHistory] = useState<ExtendedSubmission[]>(() =>
+    getSubmissionsForProblem(userId, problem.id, problemKey)
+  );
 
-  // Sync starter code when language changes
+  // Sync language: locked for Programming questions, follows initialLanguage for DSA
   useEffect(() => {
-    setCode(problem.starterCode[selectedLanguage] || '// No template for this language');
-    setRunOutput(null);
-  }, [selectedLanguage, problem]);
+    if (isLanguageLocked && problem.language) {
+      setSelectedLanguage(problem.language);
+    } else {
+      setSelectedLanguage(initialLanguage);
+    }
+  }, [initialLanguage, isLanguageLocked, problem.language]);
+
+  // Load preserved draft (or language starter code) when problem, user, or language changes
+  useEffect(() => {
+    const savedDraft = getSavedCodeDraft(userId, problemKey, selectedLanguage);
+    if (savedDraft !== null) {
+      setCode(savedDraft);
+      setDraftStatus('saved');
+    } else {
+      setCode(problem.starterCode[selectedLanguage] || '// Write your solution here');
+      setDraftStatus('starter');
+    }
+    setExecutionResult(null);
+  }, [userId, problemKey, selectedLanguage, problem]);
+
+  // Reset problem-specific UI state when navigating to a different problem
+  useEffect(() => {
+    setRevealedHintIndex(-1);
+    setActiveTestCaseIndex(0);
+    setCustomInput(problem.testCases[0]?.input || '');
+    setConsoleView('testcase');
+    setSubmissionHistory(getSubmissionsForProblem(userId, problem.id, problemKey));
+  }, [problem.id, problemKey, userId]);
+
+  const handleLanguageSelect = (lang: Language) => {
+    // Explicitly persist current draft before switching languages
+    saveCodeDraft(userId, problemKey, selectedLanguage, code);
+    setSelectedLanguage(lang);
+    if (onLanguageChange) {
+      onLanguageChange(lang);
+    }
+  };
+
+  const handleCodeChange = useCallback(
+    (nextCode: string) => {
+      setCode(nextCode);
+      saveCodeDraft(userId, problemKey, selectedLanguage, nextCode);
+      setDraftStatus('saved');
+    },
+    [userId, problemKey, selectedLanguage]
+  );
 
   const handleResetCode = () => {
-    setCode(problem.starterCode[selectedLanguage] || '');
-    setRunOutput(null);
+    clearCodeDraft(userId, problemKey, selectedLanguage);
+    const starter = problem.starterCode[selectedLanguage] || '';
+    setCode(starter);
+    setDraftStatus('starter');
+    setExecutionResult(null);
   };
 
-  const handleRunCode = () => {
+  const handleRunCode = async () => {
+    saveCodeDraft(userId, problemKey, selectedLanguage, code);
     setIsRunning(true);
-    setRunOutput(null);
-    setMobileView('console'); // Switch to console view on mobile
+    setExecutionResult(null);
+    setConsoleView('result');
+    setMobileView('console');
 
-    setTimeout(() => {
-      setIsRunning(false);
-      setRunOutput({
-        status: 'Success',
-        stdout: `Executing ${problem.title} on testcase [${activeTestCaseIndex + 1}]...\nOutput: ${problem.testCases[activeTestCaseIndex]?.expectedOutput}\nExpected: ${problem.testCases[activeTestCaseIndex]?.expectedOutput}`,
-        runtime: '42 ms',
-        memory: '16.4 MB',
-        passedCases: `Testcase ${activeTestCaseIndex + 1} passed`,
-      });
-    }, 600);
+    const useCustom = consoleView === 'custom';
+    const result = await executeCodeWithJudge0({
+      mode: 'run',
+      problemId: problem.id || problemKey,
+      language: selectedLanguage,
+      sourceCode: code,
+      useCustomInput: useCustom,
+      customInput: useCustom ? customInput : undefined,
+      sampleTestCases: useCustom ? undefined : problem.testCases,
+    });
+
+    setIsRunning(false);
+    setExecutionResult(result);
   };
 
-  const handleSubmitCode = () => {
+  const handleSubmitCode = async () => {
+    saveCodeDraft(userId, problemKey, selectedLanguage, code);
     setIsSubmitting(true);
-    setRunOutput(null);
-    setMobileView('console'); // Switch to console view on mobile
+    setExecutionResult(null);
+    setConsoleView('result');
+    setMobileView('console');
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      onProblemSolved(problem.id);
-      setRunOutput({
-        status: 'Success',
-        stdout: `All 45 / 45 test cases passed!\nRuntime: 38 ms (Beats 89.2% of ${selectedLanguage.toUpperCase()} submissions)\nMemory: 15.8 MB (Beats 76.4% of users)`,
-        runtime: '38 ms',
-        memory: '15.8 MB',
-        passedCases: '45/45 Passed',
+    const result = await executeCodeWithJudge0({
+      mode: 'submit',
+      problemId: problem.id || problemKey,
+      language: selectedLanguage,
+      sourceCode: code,
+    });
+
+    setIsSubmitting(false);
+    setExecutionResult(result);
+
+    if (result.verdict !== 'Service Unavailable') {
+      const mappedStatus: Submission['status'] =
+        result.verdict === 'Accepted'
+          ? 'Accepted'
+          : result.verdict === 'Time Limit Exceeded'
+          ? 'Time Limit Exceeded'
+          : result.verdict === 'Wrong Answer'
+          ? 'Wrong Answer'
+          : 'Runtime Error';
+
+      const recorded = await recordSubmission({
+        userId,
+        problemId: problem.id,
+        problemKey,
+        problemTitle: problem.title,
+        language: selectedLanguage,
+        status: mappedStatus,
+        runtimeMs: result.runtimeMs,
+        memoryKb: result.memoryKb,
+        passedCount: result.passedCount,
+        totalCount: result.totalCount,
+        code,
       });
-    }, 900);
+
+      setSubmissionHistory(getSubmissionsForProblem(userId, problem.id, problemKey));
+      if (onSubmissionRecorded) {
+        onSubmissionRecorded(recorded);
+      }
+
+      if (result.verdict === 'Accepted') {
+        onProblemSolved(problem.id);
+      }
+    }
+  };
+
+  const getVerdictBadgeClasses = (verdict: ExecutionResponse['verdict']) => {
+    if (verdict === 'Accepted' || verdict === 'Executed') {
+      return 'bg-[#D8EEDC] text-emerald-950';
+    }
+    if (verdict === 'Wrong Answer' || verdict === 'Time Limit Exceeded') {
+      return 'bg-[#FFF0B3] text-amber-950';
+    }
+    return 'bg-[#F4A6C1] text-rose-950';
   };
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] bg-white dark:bg-[#171717] overflow-hidden">
-      
       {/* Top Workspace Header Bar */}
       <div className="h-14 px-3 sm:px-4 bg-[#FFF4E6] dark:bg-[#1e1e1e] border-b-2 border-[#171717] dark:border-[#383838] flex items-center justify-between shrink-0 gap-2">
-        
         {/* Left: Problem Quick Title & Difficulty */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
-            onClick={() => onNavigate('dsa_questions')}
+            onClick={() => onNavigate(backScreen)}
             className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-[#171717] dark:text-white shrink-0"
-            title="Return to Problem List"
+            title={
+              backScreen === 'languages' || backScreen === 'programming' || backScreen === 'language_practice'
+                ? 'Return to Language Practice'
+                : 'Return to DSA Problem Library'
+            }
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -132,13 +270,15 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               {problem.title}
             </span>
 
-            <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${
-              problem.difficulty === 'Easy'
-                ? 'bg-[#D8EEDC] text-emerald-900'
-                : problem.difficulty === 'Medium'
-                ? 'bg-[#FFF0B3] text-amber-900'
-                : 'bg-[#F4A6C1] text-rose-950'
-            }`}>
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${
+                problem.difficulty === 'Easy'
+                  ? 'bg-[#D8EEDC] text-emerald-900'
+                  : problem.difficulty === 'Medium'
+                  ? 'bg-[#FFF0B3] text-amber-900'
+                  : 'bg-[#F4A6C1] text-rose-950'
+              }`}
+            >
               {problem.difficulty}
             </span>
 
@@ -178,7 +318,6 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             <Bookmark className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} />
           </button>
         </div>
-
       </div>
 
       {/* MOBILE SEGMENTED VIEW SWITCHER (< lg screens) */}
@@ -216,18 +355,18 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           }`}
         >
           <Terminal className="w-3.5 h-3.5" />
-          <span>Testcases</span>
+          <span>Console</span>
         </button>
       </div>
 
-      {/* Main Split Body: Left Description Panel | Right Code Workspace */}
+      {/* Main Split Body: Left Description Panel | Right Universal Code Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-        
-        {/* LEFT PANEL: Problem Details & Progressive Hints (5 Cols on desktop, full screen when mobileView === 'problem') */}
-        <div className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r-2 border-[#171717] dark:border-[#383838] flex flex-col h-full bg-white dark:bg-[#1a1a1a] overflow-hidden ${
-          mobileView === 'problem' ? 'flex' : 'hidden lg:flex'
-        }`}>
-          
+        {/* LEFT PANEL: Problem Details & Progressive Hints */}
+        <div
+          className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r-2 border-[#171717] dark:border-[#383838] flex flex-col h-full bg-white dark:bg-[#1a1a1a] overflow-hidden ${
+            mobileView === 'problem' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           {/* Subheader tabs */}
           <div className="flex items-center border-b border-gray-200 dark:border-gray-800 px-3 sm:px-4 bg-gray-50/50 dark:bg-[#202020] text-xs font-bold text-gray-500">
             <button
@@ -259,13 +398,12 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   : 'border-transparent hover:text-black dark:hover:text-white'
               }`}
             >
-              Submissions
+              Submissions ({submissionHistory.length})
             </button>
           </div>
 
           {/* Left panel scrollable content */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 text-sm text-[#171717] dark:text-gray-200 leading-relaxed">
-            
             {activeTab === 'description' && (
               <>
                 {/* Problem Header Info */}
@@ -276,17 +414,22 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                         {problem.problemId}
                       </span>
                     )}
-                    <span className={`px-2.5 py-0.5 rounded text-[11px] font-extrabold ${
-                      problem.difficulty === 'Easy'
-                        ? 'bg-[#D8EEDC] text-emerald-900'
-                        : problem.difficulty === 'Medium'
-                        ? 'bg-[#FFF0B3] text-amber-900'
-                        : 'bg-[#F4A6C1] text-rose-950'
-                    }`}>
+                    <span
+                      className={`px-2.5 py-0.5 rounded text-[11px] font-extrabold ${
+                        problem.difficulty === 'Easy'
+                          ? 'bg-[#D8EEDC] text-emerald-900'
+                          : problem.difficulty === 'Medium'
+                          ? 'bg-[#FFF0B3] text-amber-900'
+                          : 'bg-[#F4A6C1] text-rose-950'
+                      }`}
+                    >
                       {problem.difficulty}
                     </span>
                     {(problem.topics && problem.topics.length > 0 ? problem.topics : [problem.topic]).map((t, idx) => (
-                      <span key={idx} className="px-2 py-0.5 rounded text-[11px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 rounded text-[11px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
+                      >
                         {t}
                       </span>
                     ))}
@@ -300,8 +443,31 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 <div className="space-y-4">
                   <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm">
                     {problem.description.split('\n\n').map((paragraph, idx) => (
-                      <p key={idx} className="whitespace-pre-wrap">{paragraph}</p>
+                      <p key={idx} className="whitespace-pre-wrap">
+                        {paragraph}
+                      </p>
                     ))}
+                  </div>
+                </div>
+
+                {/* Input Format & Output Format */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#242424] neo-border-sm space-y-1 text-xs">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                      Input Format
+                    </h4>
+                    <p className="text-gray-700 dark:text-gray-200 whitespace-pre-wrap">
+                      {problem.inputFormat || 'Provided according to the sample test cases below.'}
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#242424] neo-border-sm space-y-1 text-xs">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                      Output Format
+                    </h4>
+                    <p className="text-gray-700 dark:text-gray-200 whitespace-pre-wrap">
+                      {problem.outputFormat || 'Return or print the expected output matching the sample test cases.'}
+                    </p>
                   </div>
                 </div>
 
@@ -311,7 +477,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     Examples
                   </h4>
                   {problem.examples.map((ex, idx) => (
-                    <div 
+                    <div
                       key={idx}
                       className="p-3.5 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#242424] neo-border-sm space-y-2 text-xs"
                     >
@@ -367,38 +533,47 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   </p>
                 </div>
 
-                {problem.hints.map((hint, idx) => {
-                  const isRevealed = revealedHintIndex >= idx;
-                  return (
-                    <div 
-                      key={idx}
-                      className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
-                    >
-                      <div className="p-3 bg-gray-50 dark:bg-[#282828] flex items-center justify-between text-xs font-bold">
-                        <span>Hint {idx + 1}</span>
-                        {isRevealed ? (
-                          <span className="text-emerald-600 text-[10px] font-bold">Revealed</span>
-                        ) : (
-                          <button
-                            onClick={() => setRevealedHintIndex(Math.max(revealedHintIndex, idx))}
-                            className="px-2.5 py-1 rounded bg-[#F4A6C1] text-[#171717] neo-border-sm text-[11px] font-bold neo-btn"
-                          >
-                            Reveal Hint {idx + 1}
-                          </button>
+                {problem.hints.length === 0 ? (
+                  <p className="text-xs text-gray-500">No hints provided for this problem yet.</p>
+                ) : (
+                  problem.hints.map((hint, idx) => {
+                    const isRevealed = revealedHintIndex >= idx;
+                    return (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+                      >
+                        <div className="p-3 bg-gray-50 dark:bg-[#282828] flex items-center justify-between text-xs font-bold">
+                          <span>Hint {idx + 1}</span>
+                          {isRevealed ? (
+                            <span className="text-emerald-600 text-[10px] font-bold">Revealed</span>
+                          ) : (
+                            <button
+                              onClick={() => setRevealedHintIndex(Math.max(revealedHintIndex, idx))}
+                              className="px-2.5 py-1 rounded bg-[#F4A6C1] text-[#171717] neo-border-sm text-[11px] font-bold neo-btn"
+                            >
+                              Reveal Hint {idx + 1}
+                            </button>
+                          )}
+                        </div>
+
+                        {isRevealed && (
+                          <div className="p-3.5 text-xs text-gray-700 dark:text-gray-200 leading-relaxed border-t border-gray-200 dark:border-gray-700">
+                            {hint}
+                          </div>
                         )}
                       </div>
-                      
-                      {isRevealed && (
-                        <div className="p-3.5 text-xs text-gray-700 dark:text-gray-200 leading-relaxed border-t border-gray-200 dark:border-gray-700">
-                          {hint}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
 
                 <button
-                  onClick={() => onNavigate('ai_mentor')}
+                  onClick={() => {
+                    if (onOpenAiMentorWithContext) {
+                      onOpenAiMentorWithContext(problem, code, selectedLanguage);
+                    }
+                    onNavigate('ai_mentor');
+                  }}
                   className="w-full py-2.5 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-bold neo-btn text-center"
                 >
                   Still stuck? Ask AI Mentor for tailored intuition
@@ -409,53 +584,105 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             {/* SUBMISSIONS TAB */}
             {activeTab === 'submissions' && (
               <div className="space-y-3">
-                <p className="text-xs text-gray-500">History of your code submissions for this problem:</p>
-                <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#242424] neo-border-sm space-y-1.5 text-xs">
-                  <div className="flex justify-between items-center font-bold">
-                    <span className="text-emerald-600 font-extrabold">Accepted</span>
-                    <span className="text-gray-400 font-mono text-[11px]">Today, 10:14 PM</span>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  History of your submissions for <strong>{problem.title}</strong>:
+                </p>
+
+                {submissionHistory.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#242424] neo-border-sm text-xs text-gray-600 dark:text-gray-400">
+                    No submissions yet. Write your solution in any of the 5 supported languages and click <strong>Submit</strong> to evaluate against hidden tests.
                   </div>
-                  <div className="flex items-center gap-3 font-mono text-gray-600 dark:text-gray-400 text-[11px]">
-                    <span>Language: Python</span>
-                    <span>·</span>
-                    <span>Runtime: 38 ms</span>
-                    <span>·</span>
-                    <span>Memory: 15.8 MB</span>
-                  </div>
-                </div>
+                ) : (
+                  submissionHistory.map((sub) => (
+                    <div
+                      key={sub.id}
+                      className="p-3 rounded-xl bg-gray-50 dark:bg-[#242424] neo-border-sm space-y-2 text-xs"
+                    >
+                      <div className="flex justify-between items-center font-bold">
+                        <span
+                          className={`font-extrabold ${
+                            sub.status === 'Accepted'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : sub.status === 'Wrong Answer' || sub.status === 'Time Limit Exceeded'
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {sub.status}
+                          {typeof sub.passedCount === 'number' && typeof sub.totalCount === 'number'
+                            ? ` (${sub.passedCount}/${sub.totalCount})`
+                            : ''}
+                        </span>
+                        <span className="text-gray-400 font-mono text-[11px]">{sub.timestamp}</span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-mono text-gray-600 dark:text-gray-400 text-[11px]">
+                          <span className="uppercase font-bold text-[#171717] dark:text-gray-200">
+                            {sub.language === 'cpp' ? 'C++' : sub.language}
+                          </span>
+                          <span>·</span>
+                          <span>Runtime: {sub.runtime}</span>
+                          <span>·</span>
+                          <span>Memory: {sub.memory}</span>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            handleLanguageSelect(sub.language);
+                            handleCodeChange(sub.code);
+                            setMobileView('editor');
+                          }}
+                          className="text-[11px] font-bold text-[#171717] dark:text-[#F4A6C1] hover:underline"
+                        >
+                          Load into Editor
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
-
           </div>
-
         </div>
 
-        {/* RIGHT PANEL: Code Editor & Console (7 Cols on desktop, visible on mobile when mobileView is 'editor' or 'console') */}
-        <div className={`lg:col-span-7 flex flex-col h-full bg-[#171717] text-gray-100 overflow-hidden ${
-          mobileView !== 'problem' ? 'flex' : 'hidden lg:flex'
-        }`}>
-          
+        {/* RIGHT PANEL: Universal Code Editor & Console */}
+        <div
+          className={`lg:col-span-7 flex flex-col h-full bg-[#171717] text-gray-100 overflow-hidden ${
+            mobileView !== 'problem' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           {/* Editor Header Bar */}
           <div className="h-11 px-3 sm:px-4 bg-[#212121] border-b border-[#333333] flex items-center justify-between shrink-0 text-xs gap-2">
-            
-            {/* Language Selector */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Language Badge (locked in Programming mode) OR Universal 5-Language Dropdown (in DSA mode) */}
+            <div className="flex items-center gap-2 min-w-0">
               <Code2 className="w-4 h-4 text-[#F4A6C1] shrink-0" />
-              <select
-                value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value as Language)}
-                className="bg-[#171717] text-white border border-[#404040] rounded px-2 py-1 text-xs font-bold focus:outline-none"
-              >
-                <option value="python">Python 3 (v3.12)</option>
-                <option value="javascript">JavaScript (ES2024)</option>
-                <option value="java">Java (OpenJDK 21)</option>
-                <option value="cpp">C++ (GCC 13 / C++20)</option>
-                <option value="c">C (GCC 13 / C17)</option>
-              </select>
+              {isLanguageLocked ? (
+                <span className="px-2.5 py-1 rounded bg-[#171717] text-[#F4A6C1] border border-[#404040] text-xs font-extrabold">
+                  {LANGUAGE_OPTIONS.find((opt) => opt.id === selectedLanguage)?.label || selectedLanguage.toUpperCase()}
+                </span>
+              ) : (
+                <select
+                  aria-label="Select programming language"
+                  value={selectedLanguage}
+                  onChange={(e) => handleLanguageSelect(e.target.value as Language)}
+                  className="bg-[#171717] text-white border border-[#404040] rounded px-2 py-1 text-xs font-bold focus:outline-none focus:border-[#F4A6C1]"
+                >
+                  {LANGUAGE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <span className="hidden sm:inline text-[10px] font-mono text-gray-400 truncate">
+                {draftStatus === 'saved' ? '● Draft preserved' : 'Starter template'}
+              </span>
             </div>
 
             {/* Font & Reset Controls */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <div className="flex items-center gap-1 text-[11px] text-gray-400">
                 <button
                   onClick={() => setFontSize(Math.max(11, fontSize - 1))}
@@ -477,55 +704,45 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               <button
                 onClick={handleResetCode}
                 className="p-1 rounded hover:bg-[#333333] text-gray-400 hover:text-white transition-colors"
-                title="Reset code to starter template"
+                title={`Reset ${selectedLanguage} code to starter template`}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
             </div>
-
           </div>
 
-          {/* Code Textarea / Editor Body (shown on desktop or when mobileView === 'editor') */}
-          <div className={`flex-1 relative overflow-hidden bg-[#171717] flex ${
-            mobileView === 'console' ? 'hidden lg:flex' : 'flex'
-          }`}>
-            {/* Line Numbers */}
-            <div className="w-9 sm:w-12 py-3 bg-[#1e1e1e] text-right pr-2 sm:pr-3 font-mono text-xs text-gray-600 select-none border-r border-[#2d2d2d] shrink-0">
-              {Array.from({ length: 32 }).map((_, i) => (
-                <div key={i} className="leading-6">{i + 1}</div>
-              ))}
-            </div>
-
-            {/* Code Input */}
-            <textarea
+          {/* Universal Syntax-Highlighted Code Editor Body */}
+          <div
+            className={`flex-1 flex min-h-0 overflow-hidden ${
+              mobileView === 'console' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
+            <UniversalCodeEditor
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              spellCheck={false}
-              className="flex-1 p-2 sm:p-3 bg-transparent font-mono text-gray-200 resize-none focus:outline-none leading-6 selection:bg-[#F4A6C1]/30 w-full"
-              style={{ fontSize: `${fontSize}px` }}
+              onChange={handleCodeChange}
+              language={selectedLanguage}
+              fontSize={fontSize}
             />
           </div>
 
-          {/* BOTTOM PANEL: Test Cases, Console Output & Run/Submit */}
-          <div className={`bg-[#1e1e1e] border-t-2 border-[#383838] flex flex-col shrink-0 ${
-            mobileView === 'console'
-              ? 'flex-1 h-auto min-h-0'
-              : 'h-52 sm:h-60'
-          }`}>
-            
+          {/* BOTTOM PANEL: Sample Testcases, Custom Input, Execution Results & Run/Submit */}
+          <div
+            className={`bg-[#1e1e1e] border-t-2 border-[#383838] flex flex-col shrink-0 ${
+              mobileView === 'console' ? 'flex-1 h-auto min-h-0' : 'h-60 sm:h-64'
+            }`}
+          >
             {/* Testcase Tabs & Execution Toolbar */}
             <div className="px-3 sm:px-4 py-2 bg-[#252525] border-b border-[#383838] flex flex-wrap items-center justify-between gap-2 text-xs">
-              
               <div className="flex items-center gap-1.5 overflow-x-auto">
                 {problem.testCases.map((tc, idx) => (
                   <button
                     key={idx}
                     onClick={() => {
+                      setConsoleView('testcase');
                       setActiveTestCaseIndex(idx);
-                      setCustomInput(tc.input);
                     }}
-                    className={`px-2.5 sm:px-3 py-1 rounded text-xs font-bold transition-colors ${
-                      activeTestCaseIndex === idx
+                    className={`px-2.5 py-1 rounded text-xs font-bold transition-colors whitespace-nowrap ${
+                      consoleView === 'testcase' && activeTestCaseIndex === idx
                         ? 'bg-[#171717] text-white neo-border-sm'
                         : 'text-gray-400 hover:text-white'
                     }`}
@@ -533,6 +750,29 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     Case {idx + 1}
                   </button>
                 ))}
+
+                <button
+                  onClick={() => setConsoleView('custom')}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition-colors whitespace-nowrap ${
+                    consoleView === 'custom'
+                      ? 'bg-[#171717] text-[#FFF0B3] neo-border-sm'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  Custom Input
+                </button>
+
+                <button
+                  onClick={() => setConsoleView('result')}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+                    consoleView === 'result'
+                      ? 'bg-[#171717] text-[#F4A6C1] neo-border-sm'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <Terminal className="w-3 h-3" />
+                  <span>Execution Result</span>
+                </button>
               </div>
 
               {/* Run & Submit Action Buttons */}
@@ -540,66 +780,222 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 <button
                   onClick={handleRunCode}
                   disabled={isRunning || isSubmitting}
-                  className="px-3 py-1.5 rounded-lg bg-[#333333] hover:bg-[#444444] text-white font-bold text-xs neo-border-sm flex items-center gap-1.5 disabled:opacity-50 min-h-[36px]"
+                  className="px-3 py-1.5 rounded-lg bg-[#333333] hover:bg-[#444444] text-white font-bold text-xs neo-border-sm flex items-center gap-1.5 disabled:opacity-50 min-h-[34px]"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" />
+                  {isRunning ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                  )}
                   <span>{isRunning ? 'Running...' : 'Run'}</span>
                 </button>
 
                 <button
                   onClick={handleSubmitCode}
                   disabled={isRunning || isSubmitting}
-                  className="px-3.5 sm:px-4 py-1.5 rounded-lg bg-[#F4A6C1] hover:bg-[#f293b2] text-[#171717] font-extrabold text-xs neo-border-sm neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50 min-h-[36px]"
+                  className="px-3.5 sm:px-4 py-1.5 rounded-lg bg-[#F4A6C1] hover:bg-[#f293b2] text-[#171717] font-extrabold text-xs neo-border-sm neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50 min-h-[34px]"
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  {isSubmitting ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
                   <span>{isSubmitting ? 'Evaluating...' : 'Submit'}</span>
                 </button>
               </div>
-
             </div>
 
-            {/* Testcase Input or Output Body */}
+            {/* Console Content Body */}
             <div className="flex-1 p-3 sm:p-4 overflow-y-auto font-mono text-xs space-y-2.5">
-              {runOutput ? (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded font-extrabold bg-[#D8EEDC] text-emerald-950 text-[10px]">
-                      {runOutput.status}
-                    </span>
-                    <span className="text-gray-400">·</span>
-                    <span className="text-gray-400 tabular-nums">Runtime: {runOutput.runtime}</span>
-                    <span className="text-gray-400">·</span>
-                    <span className="text-gray-400 tabular-nums">Memory: {runOutput.memory}</span>
+              {consoleView === 'testcase' && (
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
+                      Sample Input (Case {activeTestCaseIndex + 1})
+                    </label>
+                    <div className="p-2.5 rounded bg-[#141414] text-gray-200 border border-[#2d2d2d] whitespace-pre-wrap break-all">
+                      {problem.testCases[activeTestCaseIndex]?.input || 'No sample input'}
+                    </div>
                   </div>
-
-                  <pre className="p-3 rounded-lg bg-[#141414] text-emerald-400 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
-                    {runOutput.stdout}
-                  </pre>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
-                    Input (Test Case {activeTestCaseIndex + 1})
-                  </label>
-                  <div className="p-2 sm:p-2.5 rounded bg-[#141414] text-gray-200 border border-[#2d2d2d] break-all">
-                    {problem.testCases[activeTestCaseIndex]?.input}
-                  </div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mt-2 mb-1">
-                    Expected Output
-                  </label>
-                  <div className="p-2 sm:p-2.5 rounded bg-[#141414] text-emerald-400 border border-[#2d2d2d] break-all">
-                    {problem.testCases[activeTestCaseIndex]?.expectedOutput}
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
+                      Expected Output
+                    </label>
+                    <div className="p-2.5 rounded bg-[#141414] text-emerald-400 border border-[#2d2d2d] whitespace-pre-wrap break-all">
+                      {problem.testCases[activeTestCaseIndex]?.expectedOutput || 'No expected output'}
+                    </div>
                   </div>
                 </div>
               )}
+
+              {consoleView === 'custom' && (
+                <div className="space-y-2 h-full flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="custom-stdin-input"
+                      className="text-[10px] font-bold uppercase tracking-wider text-gray-400"
+                    >
+                      Custom Standard Input (stdin) — Click Run to test against this input
+                    </label>
+                    <button
+                      onClick={() => setCustomInput(problem.testCases[activeTestCaseIndex]?.input || '')}
+                      className="text-[10px] font-bold text-[#F4A6C1] hover:underline"
+                    >
+                      Load Case {activeTestCaseIndex + 1}
+                    </button>
+                  </div>
+                  <textarea
+                    id="custom-stdin-input"
+                    value={customInput}
+                    onChange={(e) => setCustomInput(e.target.value)}
+                    placeholder="Enter custom stdin input here..."
+                    rows={4}
+                    className="flex-1 w-full p-2.5 rounded bg-[#141414] text-gray-200 border border-[#2d2d2d] focus:outline-none focus:border-[#F4A6C1] resize-none"
+                  />
+                </div>
+              )}
+
+              {consoleView === 'result' && (
+                <div className="space-y-3">
+                  {isRunning || isSubmitting ? (
+                    <div className="flex items-center gap-2.5 text-gray-300 py-4">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" />
+                      <span>
+                        {isSubmitting
+                          ? 'Evaluating against private hidden test cases on Judge0...'
+                          : 'Executing code via Supabase Edge Function & Judge0...'}
+                      </span>
+                    </div>
+                  ) : !executionResult ? (
+                    <div className="text-gray-400 py-4">
+                      Click <strong className="text-white">Run</strong> to execute against sample tests or custom input, or{' '}
+                      <strong className="text-[#F4A6C1]">Submit</strong> to evaluate against hidden test cases.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {/* Status & Metrics Row */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`px-2 py-0.5 rounded font-extrabold text-[10px] ${getVerdictBadgeClasses(
+                            executionResult.verdict
+                          )}`}
+                        >
+                          {executionResult.verdict}
+                        </span>
+
+                        {typeof executionResult.passedCount === 'number' &&
+                          typeof executionResult.totalCount === 'number' && (
+                            <span className="text-gray-300 font-bold">
+                              {executionResult.passedCount} / {executionResult.totalCount} Tests Passed
+                            </span>
+                          )}
+
+                        {typeof executionResult.runtimeMs === 'number' && (
+                          <span className="inline-flex items-center gap-1 text-gray-400 tabular-nums">
+                            <Clock className="w-3 h-3" />
+                            {executionResult.runtimeMs} ms
+                          </span>
+                        )}
+
+                        {typeof executionResult.memoryKb === 'number' && executionResult.memoryKb > 0 && (
+                          <span className="inline-flex items-center gap-1 text-gray-400 tabular-nums">
+                            <Cpu className="w-3 h-3" />
+                            {(executionResult.memoryKb / 1024).toFixed(1)} MB
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Service Unavailable / Error Message */}
+                      {executionResult.errorMessage && (
+                        <div className="p-3 rounded-lg bg-[#141414] border border-rose-500/40 text-rose-300 flex items-start gap-2 whitespace-pre-wrap">
+                          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                          <span>{executionResult.errorMessage}</span>
+                        </div>
+                      )}
+
+                      {/* Compiler / Runtime Error Output */}
+                      {executionResult.compileOutput && (
+                        <pre className="p-3 rounded-lg bg-[#141414] text-rose-300 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                          {executionResult.compileOutput}
+                        </pre>
+                      )}
+
+                      {executionResult.stderr && (
+                        <pre className="p-3 rounded-lg bg-[#141414] text-amber-300 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                          {executionResult.stderr}
+                        </pre>
+                      )}
+
+                      {/* Custom Input Stdout */}
+                      {executionResult.useCustomInput && !executionResult.errorMessage && (
+                        <div className="space-y-1">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                            Program Output (stdout)
+                          </div>
+                          <pre className="p-3 rounded-lg bg-[#141414] text-emerald-400 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                            {executionResult.stdout || '(empty output)'}
+                          </pre>
+                        </div>
+                      )}
+
+                      {/* Sample Test Cases Breakdown */}
+                      {!executionResult.useCustomInput &&
+                        executionResult.mode === 'run' &&
+                        executionResult.results &&
+                        executionResult.results.length > 0 && (
+                          <div className="space-y-2">
+                            {executionResult.results.map((r) => (
+                              <div
+                                key={r.caseNumber}
+                                className="p-2.5 rounded-lg bg-[#141414] border border-[#2d2d2d] space-y-1"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-gray-200">
+                                    Sample Case {r.caseNumber}
+                                  </span>
+                                  <span
+                                    className={`text-[10px] font-extrabold ${
+                                      r.passed ? 'text-emerald-400' : 'text-rose-400'
+                                    }`}
+                                  >
+                                    {r.status}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-gray-400">
+                                  Output: <span className="text-gray-200">{r.actualOutput || '(empty)'}</span>
+                                </div>
+                                {r.expectedOutput && (
+                                  <div className="text-[11px] text-gray-400">
+                                    Expected: <span className="text-emerald-400">{r.expectedOutput}</span>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                      {/* Hidden Submit Summary (never exposes hidden test contents) */}
+                      {executionResult.mode === 'submit' && !executionResult.errorMessage && (
+                        <div className="p-3 rounded-lg bg-[#141414] border border-[#2d2d2d] text-gray-200 space-y-1">
+                          {executionResult.verdict === 'Accepted' ? (
+                            <p className="text-emerald-400 font-bold">
+                              All {executionResult.totalCount} hidden test cases passed!
+                            </p>
+                          ) : executionResult.failedCaseNumber ? (
+                            <p className="text-amber-300">
+                              Evaluation stopped at private test case #{executionResult.failedCaseNumber}.
+                            </p>
+                          ) : null}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 };

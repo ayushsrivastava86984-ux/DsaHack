@@ -1,20 +1,14 @@
-import React, { useState } from 'react';
-import { ScreenId, Problem } from '../types';
+import React, { useMemo, useState } from 'react';
+import { ScreenId, Problem, Language } from '../types';
 import { DSA_TOPICS } from '../data/mockData';
+import { getDsaTopicsList } from '../services/topicsService';
 import { matchesTopic } from '../services/problemsService';
-import { 
-  Layers, 
-  ArrowRight, 
-  Search, 
-  CheckCircle2, 
-  Sparkles, 
-  Flame, 
-  Grid, 
-  GitBranch, 
-  Cpu, 
-  Share2, 
-  Binary, 
-  FileText 
+import {
+  ArrowRight,
+  Search,
+  Sparkles,
+  FolderCog,
+  Plus,
 } from 'lucide-react';
 
 interface DsaTopicSelectionPageProps {
@@ -22,6 +16,9 @@ interface DsaTopicSelectionPageProps {
   onSelectTopic: (topic: string) => void;
   problems?: Problem[];
   solvedIds?: string[];
+  topicsRefreshKey?: number;
+  onOpenManageTopics?: (mode: 'programming' | 'dsa', lang?: Language) => void;
+  onOpenAddQuestion?: (topic?: string) => void;
 }
 
 export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
@@ -29,27 +26,48 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
   onSelectTopic,
   problems = [],
   solvedIds = [],
+  topicsRefreshKey = 0,
+  onOpenManageTopics,
+  onOpenAddQuestion,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'high_yield' | 'core'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'high_yield'>('all');
 
-  // STRICT SEPARATION: Only consider DSA Practice problems for topic counts
-  const dsaProblems = problems.filter((p) => p.contentType !== 'language');
+  // Strictly ONLY DSA problems (never Programming language questions)
+  const dsaProblems = useMemo(
+    () => problems.filter((p) => p.contentType !== 'programming' && p.isPublished !== false),
+    [problems]
+  );
 
-  const getTopicQuestionCount = (topicName: string, fallbackCount: number) => {
-    if (!dsaProblems || dsaProblems.length === 0) return fallbackCount;
-    const dbCount = dsaProblems.filter((p) => matchesTopic(p.topics || [p.topic], topicName)).length;
-    return dbCount > 0 ? dbCount : fallbackCount;
-  };
+  const dsaTopics = useMemo(() => {
+    void topicsRefreshKey;
+    return getDsaTopicsList();
+  }, [topicsRefreshKey]);
 
-  const getTopicSolvedCount = (topicName: string, fallbackSolved: number) => {
-    if (!dsaProblems || dsaProblems.length === 0) return fallbackSolved;
+  const getTopicStats = (topicName: string) => {
+    const legacyMeta = DSA_TOPICS.find((t) => t.name.toLowerCase() === topicName.toLowerCase());
     const matching = dsaProblems.filter((p) => matchesTopic(p.topics || [p.topic], topicName));
-    if (matching.length === 0) return fallbackSolved;
-    return matching.filter((p) => solvedIds.includes(p.id)).length;
+
+    if (matching.length > 0) {
+      const easy = matching.filter((p) => p.difficulty === 'Easy').length;
+      const medium = matching.filter((p) => p.difficulty === 'Medium').length;
+      const hard = matching.filter((p) => p.difficulty === 'Hard').length;
+      const solved = matching.filter((p) => solvedIds.includes(p.id)).length;
+      return {
+        totalQuestions: matching.length,
+        solvedCount: solved,
+        split: { easy, medium, hard },
+      };
+    }
+
+    return {
+      totalQuestions: legacyMeta?.totalQuestions ?? 0,
+      solvedCount: legacyMeta?.solvedCount ?? 0,
+      split: legacyMeta?.difficultySplit ?? { easy: 0, medium: 0, hard: 0 },
+    };
   };
 
-  const filteredTopics = DSA_TOPICS.filter((t) => {
+  const filteredTopics = dsaTopics.filter((t) => {
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       if (!t.name.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) {
@@ -57,20 +75,28 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
       }
     }
     if (filterMode === 'high_yield') {
-      return ['Arrays', 'Strings', 'Trees', 'Graphs', 'Dynamic Programming', 'Binary Search'].includes(t.name);
+      return [
+        'Arrays',
+        'Strings',
+        'Two Pointers',
+        'Sliding Window',
+        'Trees',
+        'Graphs',
+        'Dynamic Programming',
+        'Binary Search',
+      ].includes(t.name);
     }
     return true;
   });
 
   return (
     <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
-      
       {/* Editorial Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
         <div className="max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5 text-amber-800" />
-            <span>Structured Interview Curriculum</span>
+            <span>Structured DSA Interview Curriculum</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
@@ -79,60 +105,82 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
           </h1>
 
           <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
-            18 specialized topic tracks designed to take you from foundational logic to advanced graph and dynamic programming mastery.
+            {dsaTopics.length} specialized DSA topic tracks designed to take you from Arrays and Two Pointers to advanced Graph and Dynamic Programming mastery — solvable in all 5 languages.
           </p>
         </div>
 
-        {/* Search & Topic Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 18 topics..."
-              className="pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#212121] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1] w-full sm:w-64"
-            />
+        {/* Search, Topic Filters & Admin Actions */}
+        <div className="flex flex-col items-stretch sm:items-end gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenManageTopics && (
+              <button
+                onClick={() => onOpenManageTopics('dsa')}
+                className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#212121] text-xs font-extrabold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-[#FFF0B3] dark:hover:bg-[#2a2a2a] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
+              >
+                <FolderCog className="w-3.5 h-3.5" />
+                <span>Manage DSA Topics</span>
+              </button>
+            )}
+            {onOpenAddQuestion && (
+              <button
+                onClick={() => onOpenAddQuestion('Arrays')}
+                className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-xs font-black text-[#171717] flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add DSA Question</span>
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-xs font-bold">
-            <button
-              onClick={() => setFilterMode('all')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                filterMode === 'all'
-                  ? 'bg-[#171717] text-white shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
-              }`}
-            >
-              All (18)
-            </button>
-            <button
-              onClick={() => setFilterMode('high_yield')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                filterMode === 'high_yield'
-                  ? 'bg-[#F4A6C1] text-[#171717] shadow-sm font-extrabold'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
-              }`}
-            >
-              High-Yield FAANG
-            </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search ${dsaTopics.length} DSA topics...`}
+                className="pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#212121] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1] w-full sm:w-64"
+              />
+            </div>
+
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-xs font-bold">
+              <button
+                onClick={() => setFilterMode('all')}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  filterMode === 'all'
+                    ? 'bg-[#171717] text-white shadow-sm'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
+                }`}
+              >
+                All ({dsaTopics.length})
+              </button>
+              <button
+                onClick={() => setFilterMode('high_yield')}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  filterMode === 'high_yield'
+                    ? 'bg-[#F4A6C1] text-[#171717] shadow-sm font-extrabold'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
+                }`}
+              >
+                High-Yield FAANG
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* 18 Topic Cards Grid */}
+      {/* Topic Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredTopics.map((topic, idx) => {
-          const totalQuestions = getTopicQuestionCount(topic.name, topic.totalQuestions);
-          const solvedCount = getTopicSolvedCount(topic.name, topic.solvedCount);
+          const { totalQuestions, solvedCount, split } = getTopicStats(topic.name);
           const completionPct = totalQuestions > 0 ? Math.round((solvedCount / totalQuestions) * 100) : 0;
           const bgAccents = ['#FFF4E6', '#D8EEDC', '#FFF0B3', '#F4A6C1', '#ffffff'];
           const cardBg = bgAccents[idx % bgAccents.length];
 
           return (
             <div
-              key={topic.name}
+              key={topic.id}
               onClick={() => {
                 onSelectTopic(topic.name);
                 onNavigate('dsa_questions');
@@ -140,11 +188,9 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
               className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-6 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
             >
               <div className="space-y-4">
-                
-                {/* Topic Header & Number Tag */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div 
+                    <div
                       className="w-10 h-10 rounded-xl neo-border-sm flex items-center justify-center font-extrabold text-sm text-[#171717] shadow-[1.5px_1.5px_0px_0px_#171717]"
                       style={{ backgroundColor: cardBg }}
                     >
@@ -169,7 +215,6 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
                   {topic.description}
                 </p>
 
-                {/* Progress bar */}
                 <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-800">
                   <div className="flex justify-between text-xs font-bold">
                     <span className="text-gray-500">Solved</span>
@@ -179,35 +224,30 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
                   </div>
 
                   <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-                    <div 
+                    <div
                       className="h-full bg-[#171717] dark:bg-[#F4A6C1] rounded-full"
                       style={{ width: `${completionPct}%` }}
                     ></div>
                   </div>
 
-                  {/* Difficulty Distribution Bar */}
                   <div className="flex items-center justify-between text-[10px] font-mono text-gray-500 pt-1">
-                    <span className="text-emerald-600 font-semibold">{topic.difficultySplit.easy} Easy</span>
-                    <span className="text-amber-600 font-semibold">{topic.difficultySplit.medium} Med</span>
-                    <span className="text-rose-600 font-semibold">{topic.difficultySplit.hard} Hard</span>
+                    <span className="text-emerald-600 font-semibold">{split.easy} Easy</span>
+                    <span className="text-amber-600 font-semibold">{split.medium} Med</span>
+                    <span className="text-rose-600 font-semibold">{split.hard} Hard</span>
                   </div>
                 </div>
-
               </div>
 
-              {/* Bottom Card Action */}
               <div className="pt-2 flex items-center justify-between text-xs font-bold text-[#171717] dark:text-white">
                 <span className="text-gray-500 text-[11px]">View Problem Roster</span>
                 <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm group-hover:bg-[#F4A6C1] group-hover:text-[#171717] transition-colors">
                   Explore Track →
                 </span>
               </div>
-
             </div>
           );
         })}
       </div>
-
     </div>
   );
 };

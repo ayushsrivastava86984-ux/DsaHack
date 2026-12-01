@@ -1,21 +1,21 @@
 import React, { useState, useMemo } from 'react';
 import { ScreenId, Problem, Difficulty } from '../types';
-import { DSA_TOPICS } from '../data/mockData';
+import { getDsaTopicsList } from '../services/topicsService';
 import { matchesTopic } from '../services/problemsService';
-import { 
-  Search, 
-  Bookmark, 
-  CheckCircle2, 
-  Play, 
-  Sparkles, 
-  ArrowLeft, 
-  Building2, 
+import {
+  Search,
+  Bookmark,
+  CheckCircle2,
+  Play,
+  ArrowLeft,
+  Building2,
   Loader2,
   AlertTriangle,
   RotateCcw,
   RefreshCw,
-  Hash,
-  Plus
+  Plus,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
 interface DsaQuestionListingPageProps {
@@ -30,7 +30,10 @@ interface DsaQuestionListingPageProps {
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  topicsRefreshKey?: number;
   onOpenAddQuestion?: () => void;
+  onOpenEditQuestion?: (problem: Problem) => void;
+  onDeleteQuestion?: (problem: Problem) => void;
 }
 
 export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
@@ -45,7 +48,10 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
   isLoading = false,
   error = null,
   onRetry,
+  topicsRefreshKey = 0,
   onOpenAddQuestion,
+  onOpenEditQuestion,
+  onDeleteQuestion,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<'All' | Difficulty>('All');
@@ -55,16 +61,20 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
   const companies = ['All', 'Google', 'Meta', 'Amazon', 'Microsoft', 'Apple', 'Netflix', 'Uber'];
 
-  // STRICT SEPARATION: Only include pure DSA Practice questions (never language practice questions)
+  // STRICT SEPARATION: Only DSA questions (never language-specific Programming questions)
   const dsaProblems = useMemo(() => {
-    return problems.filter((p) => p.contentType !== 'language');
+    return problems.filter(
+      (p) => p.contentType !== 'programming' && p.isPublished !== false
+    );
   }, [problems]);
 
-  // Dynamically compute unique topics from fetched DSA problems + standard syllabus topics
+  // Dynamically compute unique DSA topics from managed DSA topics + fetched DSA problems
   const dynamicTopics = useMemo(() => {
-    const list: string[] = ['All', 'Arrays', 'Strings', 'Linked List'];
-    const set = new Set<string>();
-    list.forEach((t) => set.add(t));
+    void topicsRefreshKey;
+    const list: string[] = ['All'];
+    const set = new Set<string>(list);
+
+    getDsaTopicsList().forEach((t) => set.add(t.name));
 
     dsaProblems.forEach((p) => {
       (p.topics && p.topics.length > 0 ? p.topics : [p.topic]).forEach((t) => {
@@ -72,9 +82,8 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       });
     });
 
-    DSA_TOPICS.forEach((t) => set.add(t.name));
     return Array.from(set);
-  }, [dsaProblems]);
+  }, [dsaProblems, topicsRefreshKey]);
 
   const handleRefresh = async () => {
     if (onRetry) {
@@ -85,10 +94,8 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
   };
 
   const filteredProblems = dsaProblems.filter((p) => {
-    // Only published problems visible to students
     if (p.isPublished === false) return false;
 
-    // Topic filter - supports JSONB arrays and case/singular/plural variations
     if (selectedTopic !== 'All' && selectedTopic !== 'All Problems') {
       const problemTopics = p.topics && p.topics.length > 0 ? p.topics : [p.topic];
       if (!matchesTopic(problemTopics, selectedTopic)) {
@@ -96,22 +103,19 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       }
     }
 
-    // Company tag filter
     if (selectedCompany !== 'All' && !p.companyTags.includes(selectedCompany)) {
       return false;
     }
 
-    // Difficulty filter
     if (difficultyFilter !== 'All' && p.difficulty !== difficultyFilter) {
       return false;
     }
 
-    // Search query: match title, problemId, topics, description, or company
     if (searchQuery) {
       const q = searchQuery.toLowerCase().trim();
       const problemTopics = p.topics && p.topics.length > 0 ? p.topics : [p.topic];
-      const match = 
-        p.title.toLowerCase().includes(q) || 
+      const match =
+        p.title.toLowerCase().includes(q) ||
         (p.problemId && p.problemId.toLowerCase().includes(q)) ||
         problemTopics.some((t) => t.toLowerCase().includes(q)) ||
         p.description.toLowerCase().includes(q) ||
@@ -119,7 +123,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       if (!match) return false;
     }
 
-    // Status filter
     const isSolved = solvedIds.includes(p.id);
     const isBookmarked = bookmarkedIds.includes(p.id);
 
@@ -132,42 +135,43 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
   return (
     <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4 sm:space-y-6">
-      
       {/* Top Breadcrumb & Heading */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <button
             onClick={() => onNavigate('dsa_topics')}
             className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors shrink-0"
-            title="Back to Topics"
+            title="Back to DSA Topics"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
-                {selectedTopic === 'All' || selectedTopic === 'All Problems' ? 'All Practice Problems' : `${selectedTopic} Track`}
+                {selectedTopic === 'All' || selectedTopic === 'All Problems'
+                  ? 'DSA Problem Library'
+                  : `${selectedTopic} DSA Track`}
               </h1>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-emerald-950 font-mono">
-                {filteredProblems.length} of {dsaProblems.length} {dsaProblems.length === 1 ? 'Question' : 'Questions'}
+                {filteredProblems.length} of {dsaProblems.length}{' '}
+                {dsaProblems.length === 1 ? 'Question' : 'Questions'}
               </span>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Live curriculum sourced directly from Supabase database.
+              Algorithmic &amp; Data Structure problems — solve in Java, Python, C, C++, or JavaScript inside the Universal Code Editor.
             </p>
           </div>
         </div>
 
-        {/* Topic Selector, Add Question & Refresh */}
         <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-gray-800">
           {onOpenAddQuestion && (
             <button
               onClick={onOpenAddQuestion}
               className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-xs font-black text-[#171717] flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
-              title="Add a new question"
+              title="Add a new DSA question"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Question</span>
+              <span>Add DSA Question</span>
             </button>
           )}
 
@@ -177,7 +181,9 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
             className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
             title="Refresh questions from Supabase"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
+            />
             <span className="hidden xs:inline">Sync Questions</span>
           </button>
 
@@ -186,7 +192,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
             onChange={(e) => onSelectTopic(e.target.value)}
             className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none"
           >
-            <option value="All">All Problems</option>
+            <option value="All">All DSA Problems</option>
             {dynamicTopics
               .filter((t) => t !== 'All' && t !== 'All Problems')
               .map((t) => (
@@ -200,10 +206,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
       {/* FILTER CONTROLS & SEARCH */}
       <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 sm:space-y-4">
-        
-        {/* Row 1: Search + Difficulty + Status */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4">
-          
           <div className="relative w-full lg:w-80">
             <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
             <input
@@ -216,7 +219,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-start">
-            {/* Difficulty Segmented Controls */}
             <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
               {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
                 <button
@@ -233,7 +235,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               ))}
             </div>
 
-            {/* Status Tabs */}
             <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
               {[
                 { id: 'all', label: 'All' },
@@ -255,10 +256,8 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               ))}
             </div>
           </div>
-
         </div>
 
-        {/* Row 2: Company Interview Filter */}
         <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-gray-100 dark:border-gray-800 pb-1">
           <div className="flex items-center gap-1 text-xs font-bold text-gray-500 shrink-0">
             <Building2 className="w-3.5 h-3.5" />
@@ -281,7 +280,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
             ))}
           </div>
         </div>
-
       </div>
 
       {/* ERROR ALERT */}
@@ -306,30 +304,39 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
         </div>
       )}
 
-      {/* MAIN CONTAINER: Responsive Mobile Cards (< md) & Full Desktop Table (>= md) */}
+      {/* MAIN TABLE & CARDS */}
       <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
         {isLoading ? (
           <div className="py-20 px-4 text-center space-y-3">
             <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" />
             <p className="text-sm font-bold text-[#171717] dark:text-white">
-              Fetching published questions from Supabase...
+              Fetching published DSA questions from Supabase...
             </p>
             <p className="text-xs text-gray-500">
-              Querying <span className="font-mono">public.problems</span> where <span className="font-mono">is_published = true</span>
+              Querying <span className="font-mono">public.problems</span> where{' '}
+              <span className="font-mono">is_published = true</span>
             </p>
           </div>
         ) : filteredProblems.length === 0 ? (
           <div className="py-16 px-4 text-center space-y-3">
             <p className="text-base font-extrabold text-[#171717] dark:text-white">
-              No questions found
+              No DSA questions found
             </p>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              {searchQuery || difficultyFilter !== 'All' || selectedCompany !== 'All' || selectedTopic !== 'All' || statusFilter !== 'all'
-                ? 'No questions match your current search and filter criteria. Try resetting filters.'
-                : 'There are currently no published questions in the Supabase database. Add and publish questions via the Supabase Table Editor.'}
+              {searchQuery ||
+              difficultyFilter !== 'All' ||
+              selectedCompany !== 'All' ||
+              selectedTopic !== 'All' ||
+              statusFilter !== 'all'
+                ? 'No DSA questions match your current search and filter criteria. Try resetting filters.'
+                : 'No published DSA questions found yet. Add a question or sync with Supabase.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              {(searchQuery || difficultyFilter !== 'All' || selectedCompany !== 'All' || selectedTopic !== 'All' || statusFilter !== 'all') && (
+              {(searchQuery ||
+                difficultyFilter !== 'All' ||
+                selectedCompany !== 'All' ||
+                selectedTopic !== 'All' ||
+                statusFilter !== 'all') && (
                 <button
                   onClick={() => {
                     setSearchQuery('');
@@ -356,14 +363,17 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           </div>
         ) : (
           <>
-            {/* MOBILE CARD VIEW (screens < md) */}
+            {/* MOBILE CARD VIEW */}
             <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
               {filteredProblems.map((p) => {
                 const isSolved = solvedIds.includes(p.id);
                 const isBookmarked = bookmarkedIds.includes(p.id);
 
                 return (
-                  <div key={p.id} className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors">
+                  <div
+                    key={p.id}
+                    className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -372,17 +382,22 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                               ID: {p.problemId}
                             </span>
                           )}
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                            p.difficulty === 'Easy'
-                              ? 'bg-[#D8EEDC] text-emerald-950'
-                              : p.difficulty === 'Medium'
-                              ? 'bg-[#FFF0B3] text-amber-950'
-                              : 'bg-[#F4A6C1] text-rose-950'
-                          }`}>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                              p.difficulty === 'Easy'
+                                ? 'bg-[#D8EEDC] text-emerald-950'
+                                : p.difficulty === 'Medium'
+                                ? 'bg-[#FFF0B3] text-amber-950'
+                                : 'bg-[#F4A6C1] text-rose-950'
+                            }`}
+                          >
                             {p.difficulty}
                           </span>
                           {(p.topics && p.topics.length > 0 ? p.topics : [p.topic]).map((t, idx) => (
-                            <span key={idx} className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
+                            >
                               {t}
                             </span>
                           ))}
@@ -405,11 +420,13 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         title={isBookmarked ? 'Remove bookmark' : 'Bookmark problem'}
                         aria-label="Bookmark problem"
                       >
-                        <Bookmark className={`w-5 h-5 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} />
+                        <Bookmark
+                          className={`w-5 h-5 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                        />
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center justify-between pt-1 gap-2">
                       <div className="flex items-center gap-2 text-xs text-gray-500">
                         {isSolved ? (
                           <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
@@ -421,23 +438,43 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         )}
                       </div>
 
-                      <button
-                        onClick={() => {
-                          onSelectProblem(p);
-                          onNavigate('problem_detail');
-                        }}
-                        className="min-h-[38px] px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Solve Problem</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {onOpenEditQuestion && (
+                          <button
+                            onClick={() => onOpenEditQuestion(p)}
+                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-gray-600 dark:text-gray-300"
+                            title="Edit Question"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {onDeleteQuestion && (
+                          <button
+                            onClick={() => onDeleteQuestion(p)}
+                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-rose-600"
+                            title="Delete Question"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            onSelectProblem(p);
+                            onNavigate('problem_detail');
+                          }}
+                          className="min-h-[38px] px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Solve</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            {/* DESKTOP TABLE VIEW (screens >= md) */}
+            {/* DESKTOP TABLE VIEW */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b-2 border-[#171717] dark:border-[#383838] bg-[#FFF4E6] dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300 font-extrabold uppercase tracking-wider">
@@ -458,7 +495,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                     const isBookmarked = bookmarkedIds.includes(p.id);
 
                     return (
-                      <tr 
+                      <tr
                         key={p.id}
                         className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors"
                       >
@@ -498,7 +535,10 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         <td className="py-3.5 px-4">
                           <div className="flex flex-wrap gap-1">
                             {(p.topics && p.topics.length > 0 ? p.topics : [p.topic]).map((t, idx) => (
-                              <span key={idx} className="px-2 py-0.5 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-[11px] font-bold text-[#171717] dark:text-white whitespace-nowrap">
+                              <span
+                                key={idx}
+                                className="px-2 py-0.5 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-[11px] font-bold text-[#171717] dark:text-white whitespace-nowrap"
+                              >
                                 {t}
                               </span>
                             ))}
@@ -506,13 +546,15 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         </td>
 
                         <td className="py-3.5 px-4 font-bold">
-                          <span className={
-                            p.difficulty === 'Easy'
-                              ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
-                              : p.difficulty === 'Medium'
-                              ? 'text-amber-600 dark:text-amber-400 font-extrabold'
-                              : 'text-rose-600 dark:text-rose-400 font-extrabold'
-                          }>
+                          <span
+                            className={
+                              p.difficulty === 'Easy'
+                                ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
+                                : p.difficulty === 'Medium'
+                                ? 'text-amber-600 dark:text-amber-400 font-extrabold'
+                                : 'text-rose-600 dark:text-rose-400 font-extrabold'
+                            }
+                          >
                             {p.difficulty}
                           </span>
                         </td>
@@ -528,21 +570,43 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                             title={isBookmarked ? 'Remove bookmark' : 'Bookmark problem'}
                             aria-label="Bookmark problem"
                           >
-                            <Bookmark className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} />
+                            <Bookmark
+                              className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                            />
                           </button>
                         </td>
 
                         <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => {
-                              onSelectProblem(p);
-                              onNavigate('problem_detail');
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
-                          >
-                            <Play className="w-3 h-3 fill-current" />
-                            <span>Solve</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            {onOpenEditQuestion && (
+                              <button
+                                onClick={() => onOpenEditQuestion(p)}
+                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-gray-600 dark:text-gray-300 hover:bg-[#FFF0B3] hover:text-[#171717]"
+                                title="Edit Question"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {onDeleteQuestion && (
+                              <button
+                                onClick={() => onDeleteQuestion(p)}
+                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-rose-600 hover:bg-rose-50"
+                                title="Delete Question"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                onSelectProblem(p);
+                                onNavigate('problem_detail');
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>Solve</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -553,7 +617,6 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           </>
         )}
       </div>
-
     </div>
   );
 };

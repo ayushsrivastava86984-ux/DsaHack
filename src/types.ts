@@ -1,4 +1,6 @@
-export type ContentType = 'dsa' | 'language';
+export type ContentType = 'dsa' | 'programming' | 'language';
+
+export type ProgrammingLevel = 'Basic' | 'Intermediate' | 'Advanced';
 
 export type Language = 'java' | 'python' | 'javascript' | 'cpp' | 'c';
 
@@ -7,6 +9,8 @@ export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type TopicName =
   | 'Arrays'
   | 'Strings'
+  | 'Two Pointers'
+  | 'Sliding Window'
   | 'Linked List'
   | 'Linked Lists'
   | 'Stack'
@@ -29,6 +33,22 @@ export type TopicName =
   | 'Tries'
   | 'Bit Manipulation';
 
+export interface LanguageTopic {
+  id: string;
+  language: Language;
+  name: string;
+  level: ProgrammingLevel;
+  description?: string;
+  order: number;
+}
+
+export interface DsaTopicMeta {
+  id: string;
+  name: string;
+  description: string;
+  order: number;
+}
+
 export interface ProblemExample {
   input: string;
   output: string;
@@ -43,8 +63,9 @@ export interface TestCase {
 export interface Problem {
   id: string;
   problemId?: string;
-  contentType?: ContentType; // 'dsa' | 'language' (defaults to 'dsa')
-  language?: Language;      // for language-specific practice: 'java' | 'python' | 'javascript' | 'cpp' | 'c'
+  contentType?: ContentType; // 'dsa' (algorithmic) | 'programming' (language-specific)
+  language?: Language;      // Required for programming questions: 'java' | 'python' | 'javascript' | 'cpp' | 'c'
+  level?: ProgrammingLevel; // 'Basic' | 'Intermediate' | 'Advanced'
   number: number;
   title: string;
   slug: string;
@@ -54,6 +75,8 @@ export interface Problem {
   languageTags: Language[];
   acceptance: string;
   description: string;
+  inputFormat?: string;
+  outputFormat?: string;
   examples: ProblemExample[];
   constraints: string[];
   hints: string[];
@@ -82,7 +105,7 @@ export interface UserProfile {
   name: string;
   username: string;
   email: string;
-  role: 'student';
+  role: 'student' | 'admin';
   avatar: string;
   bio: string;
   college?: string;
@@ -136,7 +159,7 @@ export interface PersonalNote {
   id: string;
   problemId: string;
   problemTitle: string;
-  topic: TopicName;
+  topic: TopicName | string;
   content: string;
   isGotcha: boolean;
   lastUpdated: string;
@@ -149,6 +172,7 @@ export type ScreenId =
   | 'signup'
   | 'forgot_password'
   | 'dashboard'
+  | 'programming'
   | 'languages'
   | 'language_practice'
   | 'dsa_topics'

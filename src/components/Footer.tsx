@@ -48,12 +48,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
             <li>
               <button onClick={() => onNavigate('languages')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
-                Language Hub (5 Languages)
+                5 Programming Languages
               </button>
             </li>
             <li>
               <button onClick={() => onNavigate('dsa_topics')} className="hover:text-[#F4A6C1] dark:hover:text-[#F4A6C1]">
-                18 DSA Core Topics
+                DSA Core Topics
               </button>
             </li>
             <li>

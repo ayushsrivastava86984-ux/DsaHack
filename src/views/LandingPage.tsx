@@ -110,10 +110,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <button
                     key={lang}
                     onClick={() => {
+                      const normalized = lang === 'C++' ? 'cpp' : lang.toLowerCase();
                       if (onSelectLanguage) {
-                        onSelectLanguage(lang.toLowerCase());
+                        onSelectLanguage(normalized);
                       } else {
-                        onNavigate('language_practice');
+                        onNavigate('languages');
                       }
                     }}
                     className="px-2.5 py-1 text-xs font-extrabold neo-border-sm rounded-md shadow-[1.5px_1.5px_0px_0px_#171717] dark:shadow-[1.5px_1.5px_0px_0px_#383838] text-[#171717] hover:scale-105 transition-transform"
@@ -204,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {/* 9 Feature Cards - Bento Layout */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           
-          {/* Feature 1: Multi-Language Practice Hub */}
+          {/* Feature 1: 5 Language-Wise Programming Tracks */}
           <div 
             onClick={() => onNavigate('languages')}
             className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-5 cursor-pointer hover:-translate-y-1 transition-all group"
@@ -219,19 +220,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </span>
               </div>
               <h3 className="text-xl font-bold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors">
-                Polyglot Language Practice
+                5 Programming Language Libraries
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                Dedicated learning tracks in <strong>Java</strong>, <strong>Python</strong>, <strong>JavaScript</strong>, <strong>C++</strong>, and <strong>C</strong>. Standard starter code, compiler support, and structured Beginner, Intermediate, and Advanced tiers.
+                Master <strong>Java</strong>, <strong>Python</strong>, <strong>C</strong>, <strong>C++</strong>, and <strong>JavaScript</strong> in independent topic-wise tracks from Basic syntax to OOP, pointers, STL, and Async/Await.
               </p>
             </div>
             <div className="flex items-center text-xs font-bold text-[#171717] dark:text-white gap-1 pt-2 border-t border-gray-100 dark:border-gray-800">
-              <span>Explore Languages</span>
+              <span>Explore 5 Languages</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </div>
 
-          {/* Feature 2: 18 Core DSA Topic Syllabus */}
+          {/* Feature 2: DSA Core Topic Syllabus */}
           <div 
             onClick={() => onNavigate('dsa_topics')}
             className="p-6 rounded-2xl bg-[#FFF4E6] dark:bg-[#242424] neo-border neo-shadow flex flex-col justify-between space-y-5 cursor-pointer hover:-translate-y-1 transition-all group"
@@ -242,18 +243,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <Layers className="w-5 h-5" />
                 </div>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white neo-border-sm">
-                  18 Tracks
+                  5-Lang Editor
                 </span>
               </div>
               <h3 className="text-xl font-bold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors">
-                18 Visual DSA Core Topics
+                Visual DSA Interview Tracks
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                Structured topic cards covering Arrays, Strings, Linked Lists, Stacks, Queues, Hashing, Binary Search, Trees, Graphs, Backtracking, and Dynamic Programming with difficulty breakdowns.
+                Structured topic cards covering Arrays, Strings, Two Pointers, Sliding Window, Linked Lists, Trees, Graphs, and Dynamic Programming — solvable in all 5 languages.
               </p>
             </div>
             <div className="flex items-center text-xs font-bold text-[#171717] dark:text-white gap-1 pt-2 border-t border-gray-100 dark:border-gray-800">
-              <span>View Topic Cards</span>
+              <span>View DSA Topics</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>
           </div>

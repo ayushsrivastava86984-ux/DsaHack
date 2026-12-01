@@ -80,7 +80,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Zone 2: Navigation Links for Desktop */}
         <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold text-[#171717] dark:text-[#FFFFFF]/90">
           {navLinks.map((link) => {
-            const isActive = currentScreen === link.screen;
+            const isActive =
+              currentScreen === link.screen ||
+              (link.screen === 'languages' &&
+                (currentScreen === 'programming' || currentScreen === 'language_practice'));
             return (
               <button
                 key={link.screen}
@@ -221,7 +224,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Quick Learning Links Grid */}
           <div className="grid grid-cols-2 gap-2 text-xs font-bold">
             {navLinks.map((link) => {
-              const isActive = currentScreen === link.screen;
+              const isActive =
+                currentScreen === link.screen ||
+                (link.screen === 'languages' &&
+                  (currentScreen === 'programming' || currentScreen === 'language_practice'));
               return (
                 <button
                   key={link.screen}

@@ -1,23 +1,26 @@
-import React, { useState } from 'react';
-import { ScreenId, Language, Problem } from '../types';
-import { PROGRAMMING_LANGUAGES } from '../data/mockData';
-import { resolveLanguage } from '../services/problemsService';
-import { 
-  Search, 
-  Filter, 
-  ArrowLeft, 
-  Bookmark, 
-  CheckCircle2, 
-  Play, 
-  Code2, 
-  Sparkles,
-  Layers,
-  ChevronRight,
-  Plus
+import React, { useMemo, useState } from 'react';
+import { Difficulty, Language, Problem, ProgrammingLevel, ScreenId } from '../types';
+import { LANGUAGE_METADATA } from '../data/programmingData';
+import { getLanguageTopics } from '../services/topicsService';
+import { matchesTopic } from '../services/problemsService';
+import {
+  ArrowLeft,
+  Bookmark,
+  CheckCircle2,
+  FolderCog,
+  Loader2,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface LanguagePracticePageProps {
-  language: Language;
+  selectedLanguage: Language;
   onSelectLanguage: (lang: Language) => void;
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
@@ -25,11 +28,20 @@ interface LanguagePracticePageProps {
   solvedIds: string[];
   onToggleBookmark: (id: string) => void;
   problems?: Problem[];
-  onOpenAddQuestion?: () => void;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  topicsRefreshKey?: number;
+  onOpenAddQuestion?: (lang: Language, topic?: string, level?: ProgrammingLevel) => void;
+  onOpenEditQuestion?: (problem: Problem) => void;
+  onDeleteQuestion?: (problem: Problem) => void;
+  onOpenManageTopics?: (mode: 'programming' | 'dsa', lang: Language) => void;
 }
 
+const LANGUAGE_ORDER: Language[] = ['java', 'python', 'c', 'cpp', 'javascript'];
+
 export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
-  language,
+  selectedLanguage,
   onSelectLanguage,
   onNavigate,
   onSelectProblem,
@@ -37,53 +49,110 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
   solvedIds,
   onToggleBookmark,
   problems = [],
+  isLoading = false,
+  error = null,
+  onRetry,
+  topicsRefreshKey = 0,
   onOpenAddQuestion,
+  onOpenEditQuestion,
+  onDeleteQuestion,
+  onOpenManageTopics,
 }) => {
+  const [selectedLevel, setSelectedLevel] = useState<'All' | ProgrammingLevel>('All');
+  const [selectedTopic, setSelectedTopic] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [difficultyFilter, setDifficultyFilter] = useState<'All' | 'Easy' | 'Medium' | 'Hard'>('All');
-  const [levelCategory, setLevelCategory] = useState<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
+  const [difficultyFilter, setDifficultyFilter] = useState<'All' | Difficulty>('All');
   const [statusFilter, setStatusFilter] = useState<'all' | 'solved' | 'unsolved' | 'bookmarked'>('all');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const currentLang = PROGRAMMING_LANGUAGES.find((l) => l.id === language) || PROGRAMMING_LANGUAGES[1];
+  const meta = LANGUAGE_METADATA[selectedLanguage];
 
-  const beginnerTopics = ['Variables', 'Data Types', 'Loops', 'Conditionals', 'Basic Functions'];
-  const intermediateTopics = ['Arrays', 'Strings', 'Stacks', 'Recursion', 'Sorting', 'OOP'];
-  const advancedTopics = ['Dynamic Programming', 'Graphs', 'Memory Management', 'Pointers', 'STL'];
+  // Strictly ONLY questions belonging to Programming AND this specific language
+  const languageProblems = useMemo(
+    () =>
+      problems.filter(
+        (p) =>
+          p.contentType === 'programming' &&
+          p.language === selectedLanguage &&
+          p.isPublished !== false
+      ),
+    [problems, selectedLanguage]
+  );
 
-  // STRICT SEPARATION: Only include questions classified as 'language' for THIS specific language.
-  // NEVER include DSA Practice problems in the language practice section!
-  const languageProblems = problems.filter((p) => {
-    // Only published problems visible to students
-    if (p.isPublished === false) return false;
+  // Topics belonging exclusively to this language
+  const languageTopics = useMemo(() => {
+    void topicsRefreshKey;
+    return getLanguageTopics(selectedLanguage);
+  }, [selectedLanguage, topicsRefreshKey]);
 
-    // Must be explicitly a language question
-    if (p.contentType !== 'language') return false;
+  const visibleTopics = useMemo(() => {
+    if (selectedLevel === 'All') return languageTopics;
+    return languageTopics.filter((t) => t.level === selectedLevel);
+  }, [languageTopics, selectedLevel]);
 
-    // Must match the current language
-    const matchesCurrentLang =
-      p.language === language ||
-      p.languageTags.includes(language) ||
-      (p.topics && p.topics.some((t) => resolveLanguage(t) === language)) ||
-      resolveLanguage(p.topic) === language;
+  const getProblemTopics = (p: Problem): string[] =>
+    p.topics && p.topics.length > 0 ? p.topics : [p.topic];
 
-    return matchesCurrentLang;
-  });
+  const getProblemLevel = (p: Problem): ProgrammingLevel => {
+    if (p.level) return p.level;
+    const pTopics = getProblemTopics(p);
+    const matched = languageTopics.find((lt) => matchesTopic(pTopics, lt.name));
+    return matched?.level || 'Basic';
+  };
 
-  // Filter problems based on search, difficulty, status
+  const getTierStats = (tier: ProgrammingLevel) => {
+    const tierTopicNames = languageTopics.filter((t) => t.level === tier).map((t) => t.name);
+    const matching = languageProblems.filter(
+      (p) =>
+        getProblemLevel(p) === tier ||
+        tierTopicNames.some((tName) => matchesTopic(getProblemTopics(p), tName))
+    );
+    const solved = matching.filter((p) => solvedIds.includes(p.id)).length;
+    return {
+      total: matching.length,
+      solved,
+      topicCount: tierTopicNames.length,
+      preview: tierTopicNames.slice(0, 4).join(' · '),
+    };
+  };
+
+  const basicStats = getTierStats('Basic');
+  const intermediateStats = getTierStats('Intermediate');
+  const advancedStats = getTierStats('Advanced');
+
+  const overallSolved = languageProblems.filter((p) => solvedIds.includes(p.id)).length;
+  const overallPct =
+    languageProblems.length > 0 ? Math.round((overallSolved / languageProblems.length) * 100) : 0;
+
   const filteredProblems = languageProblems.filter((p) => {
-    // Search query
+    const pTopics = getProblemTopics(p);
+    const pLevel = getProblemLevel(p);
+
+    if (selectedLevel !== 'All' && pLevel !== selectedLevel) {
+      // Also allow if topic belongs to selected level
+      const tierTopics = languageTopics.filter((t) => t.level === selectedLevel);
+      const matchesTierTopic = tierTopics.some((t) => matchesTopic(pTopics, t.name));
+      if (!matchesTierTopic) return false;
+    }
+
+    if (selectedTopic !== 'All' && !matchesTopic(pTopics, selectedTopic)) {
+      return false;
+    }
+
     if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const match = p.title.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q);
+      const q = searchQuery.toLowerCase().trim();
+      const match =
+        p.title.toLowerCase().includes(q) ||
+        (p.problemId && p.problemId.toLowerCase().includes(q)) ||
+        pTopics.some((t) => t.toLowerCase().includes(q)) ||
+        p.description.toLowerCase().includes(q);
       if (!match) return false;
     }
 
-    // Difficulty filter
     if (difficultyFilter !== 'All' && p.difficulty !== difficultyFilter) {
       return false;
     }
 
-    // Status filter
     const isSolved = solvedIds.includes(p.id);
     const isBookmarked = bookmarkedIds.includes(p.id);
 
@@ -94,421 +163,670 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
     return true;
   });
 
-  return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
-      
-      {/* Top Breadcrumb & Language Switcher Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
-        
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => onNavigate('languages')}
-            className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors"
-            title="Switch Language"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+  const handleRefresh = async () => {
+    if (onRetry) {
+      setIsRefreshing(true);
+      await onRetry();
+      setTimeout(() => setIsRefreshing(false), 500);
+    }
+  };
 
-          <div>
-            <div className="flex items-center gap-2">
-              <span 
-                className="w-3.5 h-3.5 rounded-full neo-border-sm"
-                style={{ backgroundColor: currentLang.color }}
-              ></span>
-              <h1 className="text-2xl font-extrabold text-[#171717] dark:text-white">
-                {currentLang.name} Practice Hub
-              </h1>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#D8EEDC] text-[#171717]">
-                {currentLang.badge}
-              </span>
+  const handleSwitchLanguage = (lang: Language) => {
+    setSelectedLevel('All');
+    setSelectedTopic('All');
+    setSearchQuery('');
+    onSelectLanguage(lang);
+  };
+
+  return (
+    <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+      {/* Header & Language Switcher */}
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+            <button
+              onClick={() => onNavigate('languages')}
+              className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors shrink-0"
+              title="Back to All 5 Languages"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+
+            <div
+              className="w-11 h-11 rounded-xl neo-border-sm flex items-center justify-center font-black text-sm text-[#171717] shrink-0 shadow-[2px_2px_0px_0px_#171717]"
+              style={{ backgroundColor: meta.color }}
+            >
+              {meta.shortBadge}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Curated programming challenges with native {currentLang.name} starter templates and test harnesses.
-            </p>
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
+                  {meta.name} Programming Track
+                </h1>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 neo-border-sm">
+                  {meta.badge}
+                </span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-emerald-950">
+                  {languageTopics.length} Topics · {languageProblems.length} Questions
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {meta.description}
+              </p>
+            </div>
+          </div>
+
+          {/* Admin & Sync Toolbar */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpenManageTopics && (
+              <button
+                onClick={() => onOpenManageTopics('programming', selectedLanguage)}
+                className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF0B3] text-[#171717] text-xs font-extrabold flex items-center gap-1.5 hover:bg-[#ffe58f] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
+              >
+                <FolderCog className="w-3.5 h-3.5" />
+                <span>Manage {meta.name} Topics</span>
+              </button>
+            )}
+
+            {onOpenAddQuestion && (
+              <button
+                onClick={() =>
+                  onOpenAddQuestion(
+                    selectedLanguage,
+                    selectedTopic !== 'All' ? selectedTopic : languageTopics[0]?.name,
+                    selectedLevel !== 'All' ? selectedLevel : 'Basic'
+                  )
+                }
+                className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-[#171717] text-xs font-black flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add {meta.name} Question</span>
+              </button>
+            )}
+
+            {onRetry && (
+              <button
+                onClick={handleRefresh}
+                disabled={isLoading || isRefreshing}
+                className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
+                />
+                <span className="hidden sm:inline">Sync</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Actions & Quick Language Tab Bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          {onOpenAddQuestion && (
-            <button
-              onClick={onOpenAddQuestion}
-              className="px-3 py-2 rounded-xl neo-border-sm bg-[#F4A6C1] text-xs font-black text-[#171717] flex items-center gap-1.5 hover:bg-[#ee8fae] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
-              title={`Add a new ${currentLang.name} question`}
+        {/* 5-Language Quick Switcher + Language Progress */}
+        <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold text-gray-500 mr-1">Switch Language:</span>
+            {LANGUAGE_ORDER.map((langId) => {
+              const langMeta = LANGUAGE_METADATA[langId];
+              const active = langId === selectedLanguage;
+              return (
+                <button
+                  key={langId}
+                  onClick={() => handleSwitchLanguage(langId)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-extrabold neo-border-sm transition-all ${
+                    active
+                      ? 'bg-[#171717] text-white shadow-[1.5px_1.5px_0px_0px_#F4A6C1]'
+                      : 'bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 hover:bg-[#FFF0B3]'
+                  }`}
+                >
+                  {langMeta.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-3 min-w-[220px]">
+            <span className="text-xs font-bold text-gray-500 whitespace-nowrap">
+              {meta.name} Progress:
+            </span>
+            <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <div
+                className="h-full bg-[#F4A6C1] rounded-full transition-all"
+                style={{ width: `${overallPct}%` }}
+              ></div>
+            </div>
+            <span className="text-xs font-mono font-bold text-[#171717] dark:text-white tabular-nums">
+              {overallSolved}/{languageProblems.length}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3 Level Tiers: Basic · Intermediate · Advanced */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {(
+          [
+            {
+              tier: 'Basic' as ProgrammingLevel,
+              stats: basicStats,
+              activeBg: 'bg-[#D8EEDC]',
+              labelColor: 'text-emerald-800 dark:text-emerald-400',
+              subtitle: 'Syntax, Types, Control Flow & Core Functions',
+            },
+            {
+              tier: 'Intermediate' as ProgrammingLevel,
+              stats: intermediateStats,
+              activeBg: 'bg-[#FFF0B3]',
+              labelColor: 'text-amber-800 dark:text-amber-400',
+              subtitle: 'Data Structures, Strings & Object-Oriented Design',
+            },
+            {
+              tier: 'Advanced' as ProgrammingLevel,
+              stats: advancedStats,
+              activeBg: 'bg-[#F4A6C1]',
+              labelColor: 'text-rose-800 dark:text-rose-400',
+              subtitle: 'Memory, Exceptions, Templates, Collections & Async',
+            },
+          ] as const
+        ).map(({ tier, stats, activeBg, labelColor, subtitle }) => {
+          const isSelected = selectedLevel === tier;
+          return (
+            <div
+              key={tier}
+              onClick={() => {
+                setSelectedLevel(isSelected ? 'All' : tier);
+                setSelectedTopic('All');
+              }}
+              className={`p-4 rounded-xl neo-border-sm transition-all cursor-pointer ${
+                isSelected
+                  ? `${activeBg} neo-shadow text-[#171717]`
+                  : 'bg-white dark:bg-[#212121] hover:bg-gray-50 dark:hover:bg-[#282828]'
+              }`}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Question</span>
+              <div className="flex justify-between items-center mb-1">
+                <span className={`text-xs font-extrabold uppercase tracking-wider ${isSelected ? 'text-[#171717]' : labelColor}`}>
+                  {tier} Level ({stats.topicCount} Topics)
+                </span>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm font-mono">
+                  {stats.solved}/{stats.total} Solved
+                </span>
+              </div>
+              <h4 className="text-sm font-bold text-[#171717] dark:text-white">{subtitle}</h4>
+              <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1 truncate">
+                {stats.preview || `Add ${tier} topics in Manage Topics`}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Language-Specific Topic Selector */}
+      <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#171717] dark:text-white">
+              {meta.name} Topics
+            </span>
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+              {selectedLevel === 'All' ? 'All Levels' : `${selectedLevel} Level`}
+            </span>
+          </div>
+
+          {(selectedLevel !== 'All' || selectedTopic !== 'All') && (
+            <button
+              onClick={() => {
+                setSelectedLevel('All');
+                setSelectedTopic('All');
+              }}
+              className="text-xs font-bold text-[#171717] dark:text-[#F4A6C1] hover:underline"
+            >
+              Show All {meta.name} Topics
             </button>
           )}
+        </div>
 
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm overflow-x-auto">
-            {PROGRAMMING_LANGUAGES.map((l) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setSelectedTopic('All')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold neo-border-sm transition-all ${
+              selectedTopic === 'All'
+                ? 'bg-[#171717] text-white shadow-[1.5px_1.5px_0px_0px_#171717]'
+                : 'bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 hover:bg-[#FFF0B3]'
+            }`}
+          >
+            All Topics ({languageProblems.length})
+          </button>
+
+          {visibleTopics.map((topicObj) => {
+            const count = languageProblems.filter((p) =>
+              matchesTopic(getProblemTopics(p), topicObj.name)
+            ).length;
+            const isActive = selectedTopic === topicObj.name;
+
+            return (
               <button
-                key={l.id}
-                onClick={() => onSelectLanguage(l.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                  l.id === language
-                    ? 'bg-[#171717] text-white shadow-sm'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/5'
+                key={topicObj.id}
+                onClick={() => setSelectedTopic(isActive ? 'All' : topicObj.name)}
+                title={topicObj.description || topicObj.name}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold neo-border-sm transition-all flex items-center gap-1.5 ${
+                  isActive
+                    ? 'bg-[#F4A6C1] text-[#171717] font-extrabold shadow-[1.5px_1.5px_0px_0px_#171717]'
+                    : 'bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 hover:bg-[#FFF4E6] dark:hover:bg-[#2a2a2a]'
                 }`}
               >
-                {l.name}
+                <span>{topicObj.name}</span>
+                <span className="text-[10px] font-mono opacity-75">({count})</span>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-
       </div>
 
-      {/* TOPIC CURRICULUM LEVEL TABS: Beginner · Intermediate · Advanced */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        
-        {/* Beginner */}
-        <div 
-          onClick={() => setLevelCategory(levelCategory === 'beginner' ? 'all' : 'beginner')}
-          className={`p-4 rounded-xl neo-border-sm transition-all cursor-pointer ${
-            levelCategory === 'beginner'
-              ? 'bg-[#D8EEDC] neo-shadow text-[#171717]'
-              : 'bg-white dark:bg-[#212121] hover:bg-gray-50 dark:hover:bg-[#282828]'
-          }`}
-        >
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
-              Beginner Tier
-            </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#1a1a1a] neo-border-sm">
-              Level 1-4
-            </span>
-          </div>
-          <h4 className="text-sm font-bold text-[#171717] dark:text-white">
-            Syntax, Loops & Basic Logic
-          </h4>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1">
-            {beginnerTopics.join(' · ')}
-          </p>
-        </div>
-
-        {/* Intermediate */}
-        <div 
-          onClick={() => setLevelCategory(levelCategory === 'intermediate' ? 'all' : 'intermediate')}
-          className={`p-4 rounded-xl neo-border-sm transition-all cursor-pointer ${
-            levelCategory === 'intermediate'
-              ? 'bg-[#FFF0B3] neo-shadow text-[#171717]'
-              : 'bg-white dark:bg-[#212121] hover:bg-gray-50 dark:hover:bg-[#282828]'
-          }`}
-        >
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-400">
-              Intermediate Tier
-            </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#1a1a1a] neo-border-sm">
-              Level 5-10
-            </span>
-          </div>
-          <h4 className="text-sm font-bold text-[#171717] dark:text-white">
-            Arrays, Strings, Recursion & OOP
-          </h4>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1">
-            {intermediateTopics.join(' · ')}
-          </p>
-        </div>
-
-        {/* Advanced */}
-        <div 
-          onClick={() => setLevelCategory(levelCategory === 'advanced' ? 'all' : 'advanced')}
-          className={`p-4 rounded-xl neo-border-sm transition-all cursor-pointer ${
-            levelCategory === 'advanced'
-              ? 'bg-[#F4A6C1] neo-shadow text-[#171717]'
-              : 'bg-white dark:bg-[#212121] hover:bg-gray-50 dark:hover:bg-[#282828]'
-          }`}
-        >
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-rose-800 dark:text-rose-400">
-              Advanced Tier
-            </span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white dark:bg-[#1a1a1a] neo-border-sm">
-              Level 11+
-            </span>
-          </div>
-          <h4 className="text-sm font-bold text-[#171717] dark:text-white">
-            DP, Graphs, Pointers & STL
-          </h4>
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1">
-            {advancedTopics.join(' · ')}
-          </p>
-        </div>
-
-      </div>
-
-      {/* FILTER CONTROLS BAR */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-4">
-          
-          {/* Search Box */}
+      {/* Search, Difficulty & Status Filter Bar */}
+      <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4">
           <div className="relative w-full lg:w-96">
             <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${currentLang.name} problems or tags...`}
+              placeholder={`Search ${meta.name} problems, IDs, or topics...`}
               className="w-full pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
             />
           </div>
 
-          {/* Difficulty Segmented Tabs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-center">
-            {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
-              <button
-                key={diff}
-                onClick={() => setDifficultyFilter(diff)}
-                className={`px-3 py-1.5 rounded-lg transition-colors ${
-                  difficultyFilter === diff
-                    ? 'bg-[#171717] text-white shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
-                }`}
-              >
-                {diff}
-              </button>
-            ))}
-          </div>
+          <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
+              {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
+                <button
+                  key={diff}
+                  onClick={() => setDifficultyFilter(diff)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors text-[11px] sm:text-xs ${
+                    difficultyFilter === diff
+                      ? 'bg-[#171717] text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
+                  }`}
+                >
+                  {diff}
+                </button>
+              ))}
+            </div>
 
-          {/* Status Segmented Tabs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-center">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'solved', label: 'Solved' },
-              { id: 'unsolved', label: 'Unsolved' },
-              { id: 'bookmarked', label: 'Bookmarked' },
-            ].map((st) => (
-              <button
-                key={st.id}
-                onClick={() => setStatusFilter(st.id as any)}
-                className={`px-3 py-1.5 rounded-lg transition-colors ${
-                  statusFilter === st.id
-                    ? 'bg-[#F4A6C1] text-[#171717] shadow-sm font-extrabold'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'solved', label: 'Solved' },
+                { id: 'unsolved', label: 'Unsolved' },
+                { id: 'bookmarked', label: 'Saved' },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => setStatusFilter(st.id as typeof statusFilter)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors text-[11px] sm:text-xs ${
+                    statusFilter === st.id
+                      ? 'bg-[#F4A6C1] text-[#171717] shadow-sm font-extrabold'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
           </div>
-
         </div>
       </div>
 
-      {/* QUESTION TABLE */}
+      {/* Error Alert */}
+      {error && (
+        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+            <div>
+              <p className="text-xs font-bold">Database connection notice</p>
+              <p className="text-[11px] opacity-80 mt-0.5">{error}</p>
+            </div>
+          </div>
+          {onRetry && (
+            <button
+              onClick={handleRefresh}
+              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Question List */}
       <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
-        <div className="p-4 bg-[#FFF4E6] dark:bg-[#1a1a1a] border-b-2 border-[#171717] dark:border-[#383838] flex items-center justify-between text-xs font-bold">
+        <div className="p-4 bg-[#FFF4E6] dark:bg-[#1a1a1a] border-b-2 border-[#171717] dark:border-[#383838] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
           <span className="text-[#171717] dark:text-white">
-            Available Problems ({filteredProblems.length})
+            {selectedTopic === 'All'
+              ? `${meta.name} Question Library`
+              : `${meta.name} · ${selectedTopic}`} ({filteredProblems.length})
           </span>
           <span className="text-gray-500 font-normal">
-            Ready in {currentLang.name}
+            Opens locked to {meta.name} inside Universal Code Workspace
           </span>
         </div>
 
-        {filteredProblems.length === 0 ? (
-          <div className="py-16 px-4 text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm flex items-center justify-center shadow-[2px_2px_0px_0px_#171717]">
-              <Code2 className="w-7 h-7 text-[#171717] dark:text-[#F4A6C1]" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base sm:text-lg font-black text-[#171717] dark:text-white">
-                No {currentLang.name} Practice Questions Found
-              </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto leading-relaxed">
-                {searchQuery || difficultyFilter !== 'All' || statusFilter !== 'all'
-                  ? `No ${currentLang.name} questions match your search or filter settings.`
-                  : `DSA problems are strictly kept separate and not shown here. Add a new ${currentLang.name} practice question using the button below or directly via Supabase.`}
-              </p>
-            </div>
-            {onOpenAddQuestion && (
-              <div className="pt-2">
+        {isLoading && languageProblems.length === 0 ? (
+          <div className="py-16 px-4 text-center space-y-3">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" />
+            <p className="text-sm font-bold text-[#171717] dark:text-white">
+              Loading {meta.name} practice library...
+            </p>
+          </div>
+        ) : filteredProblems.length === 0 ? (
+          <div className="py-16 px-4 text-center space-y-3">
+            <p className="text-base font-extrabold text-[#171717] dark:text-white">
+              No {meta.name} questions match this topic or filter yet
+            </p>
+            <p className="text-xs text-gray-500 max-w-md mx-auto">
+              You can clear filters or publish a new {meta.name} question directly to{' '}
+              <strong>{selectedTopic !== 'All' ? selectedTopic : 'this language track'}</strong>.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {(searchQuery ||
+                difficultyFilter !== 'All' ||
+                selectedLevel !== 'All' ||
+                selectedTopic !== 'All' ||
+                statusFilter !== 'all') && (
                 <button
-                  onClick={onOpenAddQuestion}
-                  className="px-4 py-2.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-black inline-flex items-center gap-2 shadow-[2px_2px_0px_0px_#171717]"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setDifficultyFilter('All');
+                    setSelectedLevel('All');
+                    setSelectedTopic('All');
+                    setStatusFilter('all');
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#FFF0B3] text-[#171717] text-xs font-bold neo-border-sm"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Add {currentLang.name} Question</span>
+                  Reset Filters
                 </button>
-              </div>
-            )}
+              )}
+
+              {onOpenAddQuestion && (
+                <button
+                  onClick={() =>
+                    onOpenAddQuestion(
+                      selectedLanguage,
+                      selectedTopic !== 'All' ? selectedTopic : languageTopics[0]?.name,
+                      selectedLevel !== 'All' ? selectedLevel : 'Basic'
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-[#F4A6C1] text-[#171717] text-xs font-extrabold neo-border-sm flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>
+                    Add {meta.name} {selectedTopic !== 'All' ? selectedTopic : ''} Question
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <>
-            {/* MOBILE CARD VIEW (screens < md) */}
+            {/* Mobile Card View */}
             <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
-              {filteredProblems.map((p) => {
-            const isSolved = solvedIds.includes(p.id);
-            const isBookmarked = bookmarkedIds.includes(p.id);
-
-            return (
-              <div key={p.id} className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                        p.difficulty === 'Easy'
-                          ? 'bg-[#D8EEDC] text-emerald-950'
-                          : p.difficulty === 'Medium'
-                          ? 'bg-[#FFF0B3] text-amber-950'
-                          : 'bg-[#F4A6C1] text-rose-950'
-                      }`}>
-                        {p.difficulty}
-                      </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                        {p.topic}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        onSelectProblem(p);
-                        onNavigate('problem_detail');
-                      }}
-                      className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1"
-                    >
-                      {p.number}. {p.title}
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => onToggleBookmark(p.id)}
-                    className="p-2 rounded-lg text-gray-400 hover:text-amber-500 transition-colors shrink-0"
-                    title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
-                    aria-label="Bookmark Problem"
-                  >
-                    <Bookmark className={`w-5 h-5 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <div className="text-[11px] font-mono text-gray-500">
-                    {isSolved ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Solved</span>
-                      </span>
-                    ) : (
-                      <span>Acceptance: {p.acceptance}</span>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      onSelectProblem(p);
-                      onNavigate('problem_detail');
-                    }}
-                    className="min-h-[38px] px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Practice in {currentLang.name}</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* DESKTOP TABLE VIEW (screens >= md) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider bg-gray-50/50 dark:bg-transparent">
-              <tr>
-                <th className="py-3 px-4 w-12 text-center">Status</th>
-                <th className="py-3 px-4">Title</th>
-                <th className="py-3 px-4">Topic</th>
-                <th className="py-3 px-4">Difficulty</th>
-                <th className="py-3 px-4">Acceptance</th>
-                <th className="py-3 px-4 text-center">Save</th>
-                <th className="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
               {filteredProblems.map((p) => {
                 const isSolved = solvedIds.includes(p.id);
                 const isBookmarked = bookmarkedIds.includes(p.id);
+                const pLevel = getProblemLevel(p);
 
                 return (
-                  <tr 
+                  <div
                     key={p.id}
-                    className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors"
+                    className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors"
                   >
-                    <td className="py-3.5 px-4 text-center">
-                      {isSolved ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 mx-auto" />
-                      ) : (
-                        <span className="w-2.5 h-2.5 rounded-full border border-gray-400 inline-block"></span>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-bold text-[#171717] dark:text-white">
-                      <div className="flex items-center gap-2">
-                        <span>{p.number}. {p.title}</span>
-                        {p.isDaily && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-[#FFF0B3] text-[#171717]">
-                            Daily
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {p.problemId && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-gray-700 dark:text-gray-300">
+                              {p.problemId}
+                            </span>
+                          )}
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200">
+                            {pLevel}
                           </span>
-                        )}
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                              p.difficulty === 'Easy'
+                                ? 'bg-[#D8EEDC] text-emerald-950'
+                                : p.difficulty === 'Medium'
+                                ? 'bg-[#FFF0B3] text-amber-950'
+                                : 'bg-[#F4A6C1] text-rose-950'
+                            }`}
+                          >
+                            {p.difficulty}
+                          </span>
+                          {getProblemTopics(p).map((t, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-300"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            onSelectProblem(p);
+                            onNavigate('problem_detail');
+                          }}
+                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1"
+                        >
+                          {p.title}
+                        </button>
                       </div>
-                    </td>
 
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-[11px] font-bold text-[#171717] dark:text-white">
-                        {p.topic}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4 font-bold">
-                      <span className={
-                        p.difficulty === 'Easy'
-                          ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
-                          : p.difficulty === 'Medium'
-                          ? 'text-amber-600 dark:text-amber-400 font-extrabold'
-                          : 'text-rose-600 dark:text-rose-400 font-extrabold'
-                      }>
-                        {p.difficulty}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4 font-mono text-gray-600 dark:text-gray-400 tabular-nums">
-                      {p.acceptance}
-                    </td>
-
-                    <td className="py-3.5 px-4 text-center">
                       <button
                         onClick={() => onToggleBookmark(p.id)}
-                        className="text-gray-400 hover:text-amber-500 transition-colors p-1"
+                        className="p-2 rounded-lg text-gray-400 hover:text-amber-500 transition-colors shrink-0"
                         title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
                       >
-                        <Bookmark className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} />
+                        <Bookmark
+                          className={`w-5 h-5 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                        />
                       </button>
-                    </td>
+                    </div>
 
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => {
-                          onSelectProblem(p);
-                          onNavigate('problem_detail');
-                        }}
-                        className="px-3.5 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
-                      >
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>Solve</span>
-                      </button>
-                    </td>
-                  </tr>
+                    <div className="flex items-center justify-between pt-1 gap-2">
+                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                        {isSolved ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Solved</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-mono">{meta.name}</span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {onOpenEditQuestion && (
+                          <button
+                            onClick={() => onOpenEditQuestion(p)}
+                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-gray-600 dark:text-gray-300"
+                            title="Edit Question"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {onDeleteQuestion && (
+                          <button
+                            onClick={() => onDeleteQuestion(p)}
+                            className="p-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-rose-600"
+                            title="Delete Question"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            onSelectProblem(p);
+                            onNavigate('problem_detail');
+                          }}
+                          className="min-h-[38px] px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Solve</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      </>
-    )}
-  </div>
+            </div>
 
+            {/* Desktop Question Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider bg-gray-50/50 dark:bg-transparent">
+                  <tr>
+                    <th className="py-3 px-4 w-12 text-center">Status</th>
+                    <th className="py-3 px-4 w-24">ID</th>
+                    <th className="py-3 px-4">Title</th>
+                    <th className="py-3 px-4">Topic</th>
+                    <th className="py-3 px-4">Level</th>
+                    <th className="py-3 px-4">Difficulty</th>
+                    <th className="py-3 px-4 text-center">Save</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {filteredProblems.map((p) => {
+                    const isSolved = solvedIds.includes(p.id);
+                    const isBookmarked = bookmarkedIds.includes(p.id);
+                    const pLevel = getProblemLevel(p);
+
+                    return (
+                      <tr
+                        key={p.id}
+                        className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors"
+                      >
+                        <td className="py-3.5 px-4 text-center">
+                          {isSolved ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 mx-auto" />
+                          ) : (
+                            <span className="w-2.5 h-2.5 rounded-full border border-gray-400 inline-block"></span>
+                          )}
+                        </td>
+
+                        <td className="py-3.5 px-4 font-mono font-bold text-gray-500 dark:text-gray-400 text-[11px]">
+                          <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800">
+                            {p.problemId || `#${p.number}`}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 font-bold text-[#171717] dark:text-white">
+                          <button
+                            onClick={() => {
+                              onSelectProblem(p);
+                              onNavigate('problem_detail');
+                            }}
+                            className="flex items-center gap-2 text-left hover:text-[#e05688] transition-colors group"
+                          >
+                            <span className="group-hover:underline">{p.title}</span>
+                          </button>
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <div className="flex flex-wrap gap-1">
+                            {getProblemTopics(p).map((t, idx) => (
+                              <span
+                                key={idx}
+                                className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-[11px] font-bold text-[#171717] dark:text-white whitespace-nowrap"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                              pLevel === 'Basic'
+                                ? 'bg-[#D8EEDC] text-emerald-950'
+                                : pLevel === 'Intermediate'
+                                ? 'bg-[#FFF0B3] text-amber-950'
+                                : 'bg-[#F4A6C1] text-rose-950'
+                            }`}
+                          >
+                            {pLevel}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 font-bold">
+                          <span
+                            className={
+                              p.difficulty === 'Easy'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : p.difficulty === 'Medium'
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }
+                          >
+                            {p.difficulty}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-center">
+                          <button
+                            onClick={() => onToggleBookmark(p.id)}
+                            className="text-gray-400 hover:text-amber-500 transition-colors p-1"
+                            title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
+                          >
+                            <Bookmark
+                              className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                            />
+                          </button>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {onOpenEditQuestion && (
+                              <button
+                                onClick={() => onOpenEditQuestion(p)}
+                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-gray-600 dark:text-gray-300 hover:bg-[#FFF0B3] hover:text-[#171717]"
+                                title="Edit Question"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {onDeleteQuestion && (
+                              <button
+                                onClick={() => onDeleteQuestion(p)}
+                                className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-rose-600 hover:bg-rose-50"
+                                title="Delete Question"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                onSelectProblem(p);
+                                onNavigate('problem_detail');
+                              }}
+                              className="px-3.5 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>Solve</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScreenId, UserProfile, Problem } from '../types';
 import { INITIAL_PROBLEMS, ACHIEVEMENTS, DSA_TOPICS } from '../data/mockData';
+import { getAllUserSubmissions, ExtendedSubmission } from '../services/submissionsService';
 import { 
   Flame, 
   CheckCircle2, 
@@ -21,15 +22,22 @@ interface StudentDashboardProps {
   user: UserProfile;
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
+  problems?: Problem[];
+  recentSubmissions?: ExtendedSubmission[];
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   user,
   onNavigate,
   onSelectProblem,
+  problems = [],
+  recentSubmissions,
 }) => {
-  const dailyProblem = INITIAL_PROBLEMS[0]; // Two Sum
-  const continueProblem = INITIAL_PROBLEMS[3]; // Longest Substring
+  const activePool = problems.length > 0 ? problems : INITIAL_PROBLEMS;
+  const dsaPool = activePool.filter((p) => p.contentType !== 'programming');
+  const dailyProblem = dsaPool[0] || INITIAL_PROBLEMS[0];
+  const continueProblem = dsaPool[3] || dsaPool[0] || INITIAL_PROBLEMS[3];
+  const userSubmissions = recentSubmissions || getAllUserSubmissions(user.id);
 
   const weeklyActivity = [
     { day: 'Mon', count: 4, height: '70%' },
@@ -425,12 +433,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {[
-                  { title: 'Two Sum', status: 'Accepted', lang: 'Python', time: '48 ms', mem: '17.8 MB', date: '2h ago', id: 'prob-1' },
-                  { title: 'Reverse Linked List', status: 'Accepted', lang: 'Java', time: '0 ms', mem: '42.1 MB', date: 'Yesterday', id: 'prob-3' },
-                  { title: 'Coin Change', status: 'Wrong Answer', lang: 'C++', time: '12 ms', mem: '14.2 MB', date: '2 days ago', id: 'prob-5' },
-                  { title: 'Valid Parentheses', status: 'Accepted', lang: 'JavaScript', time: '52 ms', mem: '48.9 MB', date: '3 days ago', id: 'prob-2' },
-                ].map((sub, i) => (
+                {(userSubmissions.length > 0
+                  ? userSubmissions.slice(0, 5).map((sub) => ({
+                      title: sub.problemTitle,
+                      status: sub.status,
+                      lang: sub.language === 'cpp' ? 'C++' : sub.language.charAt(0).toUpperCase() + sub.language.slice(1),
+                      time: sub.runtime,
+                      mem: sub.memory,
+                      id: sub.problemId,
+                    }))
+                  : [
+                      { title: 'Two Sum', status: 'Accepted', lang: 'Python', time: '48 ms', mem: '17.8 MB', id: 'prob-1' },
+                      { title: 'Reverse Linked List', status: 'Accepted', lang: 'Java', time: '0 ms', mem: '42.1 MB', id: 'prob-3' },
+                      { title: 'Coin Change', status: 'Wrong Answer', lang: 'C++', time: '12 ms', mem: '14.2 MB', id: 'prob-5' },
+                      { title: 'Valid Parentheses', status: 'Accepted', lang: 'JavaScript', time: '52 ms', mem: '48.9 MB', id: 'prob-2' },
+                    ]
+                ).map((sub, i) => (
                   <tr key={i} className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors">
                     <td className="py-3 font-bold text-[#171717] dark:text-white">{sub.title}</td>
                     <td className="py-3">
@@ -448,7 +466,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <td className="py-3 text-right">
                       <button
                         onClick={() => {
-                          const p = INITIAL_PROBLEMS.find((pr) => pr.id === sub.id) || INITIAL_PROBLEMS[0];
+                          const p =
+                            activePool.find((pr) => pr.id === sub.id || pr.title === sub.title) ||
+                            INITIAL_PROBLEMS.find((pr) => pr.id === sub.id) ||
+                            activePool[0];
                           onSelectProblem(p);
                           onNavigate('problem_detail');
                         }}
