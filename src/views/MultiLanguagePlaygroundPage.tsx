@@ -3,7 +3,7 @@ import { Language, PlaygroundConcept, ScreenId } from '../types';
 import { getAllPlaygroundConcepts } from '../data/playgroundData';
 import { LANGUAGE_METADATA } from '../data/programmingData';
 import { UniversalCodeEditor } from '../components/UniversalCodeEditor';
-import { executeCodeWithJudge0, ExecutionResponse } from '../services/judge0Service';
+import { executeCode, ExecutionResponse } from '../services/executionService';
 import {
   AlertCircle,
   ArrowLeft,
@@ -55,7 +55,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
 
   const handleRunSingle = async (lang: Language) => {
     setRunningLang(lang);
-    const res = await executeCodeWithJudge0({
+    const res = await executeCode({
       mode: 'run',
       problemId: activeConcept.slug,
       language: lang,
@@ -72,7 +72,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
     const targets = primaryLang === compareLang ? [primaryLang] : [primaryLang, compareLang];
     const responses = await Promise.all(
       targets.map(async (lang) => {
-        const res = await executeCodeWithJudge0({
+        const res = await executeCode({
           mode: 'run',
           problemId: activeConcept.slug,
           language: lang,
@@ -174,7 +174,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
 
           {!exec ? (
             <p className="text-gray-500 text-[11px]">
-              Click Run {meta.name} or Run Side-by-Side to execute via Judge0.
+              Click Run {meta.name} or Run Side-by-Side to test execution.
             </p>
           ) : exec.errorMessage ? (
             <div className="text-rose-300 flex items-start gap-1.5 text-[11px]">
@@ -219,7 +219,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
               Compare One Concept Across All 5 Languages
             </h1>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-              See syntax differences side-by-side, tweak code in our Universal Code Editor, and run live comparisons via Judge0.
+              See syntax differences side-by-side and edit code across all 5 languages in our Universal Code Editor.
             </p>
           </div>
         </div>

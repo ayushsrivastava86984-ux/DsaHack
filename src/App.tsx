@@ -283,9 +283,12 @@ export default function App() {
 
     // Fetch full question detail from Supabase in background to ensure up-to-date content
     if (lookupKey) {
+      const selectedId = problem.id;
       fetchProblemByIdOrSlug(lookupKey).then(({ problem: fullProblem }) => {
         if (fullProblem) {
-          setSelectedProblem(fullProblem);
+          setSelectedProblem((prev) =>
+            !prev || prev.id === selectedId || prev.id === fullProblem.id ? fullProblem : prev
+          );
         }
       }).catch((err) => {
         console.warn('Could not fetch updated question details:', err);
@@ -529,6 +532,7 @@ export default function App() {
           {currentScreen === 'problem_detail' && (
             selectedProblem ? (
               <CodingWorkspace
+                key={selectedProblem.id}
                 problem={selectedProblem}
                 workspaceMode={selectedProblem.contentType === 'programming' ? 'programming' : 'dsa'}
                 userId={user?.id || 'guest'}

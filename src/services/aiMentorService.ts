@@ -1,5 +1,5 @@
 import { HelpLevel, Language, MistakeAnalysis, Problem } from '../types';
-import { ExecutionResponse } from './judge0Service';
+import { ExecutionResponse } from './executionService';
 
 export interface MistakeDetectiveResponse {
   ok: boolean;

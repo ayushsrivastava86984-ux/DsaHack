@@ -60,12 +60,16 @@ export interface TestCase {
   expectedOutput: string;
 }
 
+export type ExecutionMode = 'stdin' | 'function';
+
 export interface Problem {
   id: string;
   problemId?: string;
   contentType?: ContentType; // 'dsa' (algorithmic) | 'programming' (language-specific)
   language?: Language;      // Required for programming questions: 'java' | 'python' | 'javascript' | 'cpp' | 'c'
   level?: ProgrammingLevel; // 'Basic' | 'Intermediate' | 'Advanced'
+  executionMode?: ExecutionMode; // 'stdin' (standard input/output) | 'function' (LeetCode-style function harness)
+  functionName?: string;         // Target function/method name for function-based DSA questions
   number: number;
   title: string;
   slug: string;

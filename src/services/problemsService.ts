@@ -5,6 +5,7 @@ import {
   Language,
   ContentType,
   ProgrammingLevel,
+  ExecutionMode,
   ProblemExample,
   TestCase,
 } from '../types';
@@ -14,11 +15,12 @@ const PUBLIC_PROBLEMS_BASE_SELECT =
   'id, problem_id, title, description, difficulty, topic, constraints, examples, hints, starter_code, is_published, created_at, updated_at';
 
 const PUBLIC_PROBLEMS_EXTENDED_SELECT =
-  'id, problem_id, title, description, difficulty, topic, section, language, constraints, examples, hints, starter_code, is_published, created_at, updated_at';
+  'id, problem_id, question_code, title, description, difficulty, topic, section, language, constraints, examples, hints, starter_code, is_published, created_at, updated_at';
 
 export interface SupabaseProblemRow {
   id: string;
   problem_id: string | number;
+  question_code?: string | null;
   title: string;
   description: string;
   difficulty: string;
@@ -27,6 +29,8 @@ export interface SupabaseProblemRow {
   content_type?: string | null;
   language?: string | null;
   level?: string | null;
+  execution_mode?: string | null;
+  function_name?: string | null;
   input_format?: string | null;
   output_format?: string | null;
   constraints: unknown;
@@ -205,25 +209,288 @@ function inferProgrammingLanguageFromId(problemId: string | number): Language | 
   return undefined;
 }
 
-export function generateDefaultDsaStarterCode(title: string, slug: string): Record<Language, string> {
-  const camelName =
-    slug
-      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
-      .replace(/^[A-Z]/, (c) => c.toLowerCase()) || 'solve';
+interface InferredParam {
+  name: string;
+  kind: 'int' | 'double' | 'boolean' | 'string' | 'int[]' | 'string[]' | 'int[][]';
+}
 
+function splitTopLevelAssignments(input: string): string[] {
+  const parts: string[] = [];
+  let cur = '';
+  let depth = 0;
+  let inQuote: string | null = null;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (inQuote) {
+      cur += ch;
+      if (ch === '\\' && i + 1 < input.length) {
+        cur += input[i + 1];
+        i++;
+      } else if (ch === inQuote) {
+        inQuote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inQuote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === '[' || ch === '{' || ch === '(') depth++;
+    else if (ch === ']' || ch === '}' || ch === ')') depth = Math.max(0, depth - 1);
+    else if ((ch === ',' || ch === '\n' || ch === ';') && depth === 0) {
+      if (cur.trim()) parts.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+
+function inferValueKind(rawVal: string): InferredParam['kind'] {
+  const v = rawVal.trim();
+  if (v.startsWith('[[')) return 'int[][]';
+  if (v.startsWith('[')) {
+    return /["']/.test(v) ? 'string[]' : 'int[]';
+  }
+  if (v.startsWith('"') || v.startsWith("'")) return 'string';
+  if (v === 'true' || v === 'false' || v === 'True' || v === 'False') return 'boolean';
+  if (/^-?\d+\.\d+$/.test(v)) return 'double';
+  return 'int';
+}
+
+function inferParamsFromExamples(examples: ProblemExample[]): InferredParam[] {
+  for (const ex of examples) {
+    const raw = (ex.input || '').trim();
+    if (!raw) continue;
+    const segments = splitTopLevelAssignments(raw);
+    const params: InferredParam[] = [];
+    for (const seg of segments) {
+      const m = seg.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/);
+      if (m) {
+        params.push({
+          name: m[1],
+          kind: inferValueKind(m[2]),
+        });
+      }
+    }
+    if (params.length > 0) return params;
+  }
+  return [
+    { name: 'nums', kind: 'int[]' },
+  ];
+}
+
+function inferReturnKind(examples: ProblemExample[]): InferredParam['kind'] {
+  for (const ex of examples) {
+    const out = (ex.output || '').trim();
+    if (!out) continue;
+    return inferValueKind(out);
+  }
+  return 'int[]';
+}
+
+function extractFunctionNameFromStarter(parsedStarterObj: Partial<Record<Language, string>> | null): string | undefined {
+  if (!parsedStarterObj) return undefined;
+  if (parsedStarterObj.python) {
+    const m = parsedStarterObj.python.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+    if (m && m[1] !== 'main' && m[1] !== '__init__') return m[1];
+  }
+  if (parsedStarterObj.javascript) {
+    const m1 = parsedStarterObj.javascript.match(/(?:var|let|const)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*function\s*\(/);
+    if (m1) return m1[1];
+    const m2 = parsedStarterObj.javascript.match(/function\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+    if (m2 && m2[1] !== 'main') return m2[1];
+  }
+  if (parsedStarterObj.java) {
+    const m = parsedStarterObj.java.match(/public\s+[\w<>\[\]]+\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+    if (m && m[1] !== 'main') return m[1];
+  }
+  if (parsedStarterObj.cpp) {
+    const m = parsedStarterObj.cpp.match(/[\w:<>\[\]&*]+\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/);
+    if (m && m[1] !== 'main' && m[1] !== 'Solution') return m[1];
+  }
+  return undefined;
+}
+
+export function inferDsaExecutionMode(
+  row: SupabaseProblemRow,
+  examples: ProblemExample[],
+  parsedStarterObj: Partial<Record<Language, string>> | null
+): ExecutionMode {
+  const explicitMode = String(row.execution_mode || '').toLowerCase().trim();
+  if (explicitMode === 'stdin' || explicitMode === 'stdin_stdout') return 'stdin';
+  if (explicitMode === 'function' || explicitMode === 'function_based') return 'function';
+
+  if (parsedStarterObj) {
+    const combined = Object.values(parsedStarterObj).join('\n');
+    if (/class\s+Solution|var\s+\w+\s*=\s*function|\bdef\s+(?!main\b)\w+\s*\(/.test(combined)) {
+      return 'function';
+    }
+    if (/public\s+class\s+Main|\bint\s+main\s*\(/.test(combined)) {
+      return 'stdin';
+    }
+  }
+
+  for (const ex of examples) {
+    const inp = (ex.input || '').trim();
+    if (/^[a-zA-Z_][a-zA-Z0-9_]*\s*=/.test(inp)) {
+      return 'function';
+    }
+  }
+
+  if (examples.length > 0) {
+    return 'stdin';
+  }
+
+  return 'function';
+}
+
+export function generateDefaultDsaStdinStarterCode(title: string): Record<Language, string> {
   return {
-    python: `# ${title}\nclass Solution:\n    def ${camelName}(self, nums: list[int], target: int = 0) -> list[int]:\n        # Write your code here\n        pass\n`,
-    java: `// ${title}\nimport java.util.*;\n\nclass Solution {\n    public int[] ${camelName}(int[] nums, int target) {\n        // Write your code here\n        return new int[]{};\n    }\n}`,
-    cpp: `// ${title}\n#include <vector>\n#include <iostream>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> ${camelName}(vector<int>& nums, int target) {\n        // Write your code here\n        return {};\n    }\n};`,
-    c: `// ${title}\n#include <stdio.h>\n#include <stdlib.h>\n\nint* ${camelName}(int* nums, int numsSize, int target, int* returnSize) {\n    // Write your code here\n    *returnSize = 0;\n    return NULL;\n}`,
-    javascript: `/**\n * ${title}\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nvar ${camelName} = function(nums, target) {\n    // Write your code here\n};`,
+    python: `# ${title}\nimport sys\n\ndef main():\n    data = sys.stdin.read().strip().split()\n    if not data:\n        return\n    # Read input from data and print result\n    \nif __name__ == "__main__":\n    main()\n`,
+    java: `// ${title}\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Read from stdin and print output\n        \n    }\n}`,
+    cpp: `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Read from cin and print to cout\n    return 0;\n}`,
+    c: `// ${title}\n#include <stdio.h>\n#include <stdlib.h>\n\nint main() {\n    // Read from stdin using scanf and print using printf\n    return 0;\n}`,
+    javascript: `// ${title}\nconst fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n\n// Parse input and print result using console.log\n`,
   };
 }
 
-export function generateDefaultProgrammingStarter(title: string, lang: Language): string {
+export function generateDefaultDsaStarterCode(
+  title: string,
+  slug: string,
+  examples: ProblemExample[] = [],
+  explicitFunctionName?: string
+): Record<Language, string> {
+  const camelName =
+    explicitFunctionName ||
+    slug
+      .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
+      .replace(/^[A-Z]/, (c) => c.toLowerCase()) ||
+    'solve';
+
+  const params = inferParamsFromExamples(examples);
+  const retKind = inferReturnKind(examples);
+
+  const pyType = (k: InferredParam['kind']) => {
+    switch (k) {
+      case 'int': return 'int';
+      case 'double': return 'float';
+      case 'boolean': return 'bool';
+      case 'string': return 'str';
+      case 'int[]': return 'list[int]';
+      case 'string[]': return 'list[str]';
+      case 'int[][]': return 'list[list[int]]';
+    }
+  };
+  const javaType = (k: InferredParam['kind']) => {
+    switch (k) {
+      case 'int': return 'int';
+      case 'double': return 'double';
+      case 'boolean': return 'boolean';
+      case 'string': return 'String';
+      case 'int[]': return 'int[]';
+      case 'string[]': return 'String[]';
+      case 'int[][]': return 'int[][]';
+    }
+  };
+  const javaDefaultRet = (k: InferredParam['kind']) => {
+    switch (k) {
+      case 'int': return '0';
+      case 'double': return '0.0';
+      case 'boolean': return 'false';
+      case 'string': return '""';
+      case 'int[]': return 'new int[]{}';
+      case 'string[]': return 'new String[]{}';
+      case 'int[][]': return 'new int[][]{}';
+    }
+  };
+  const cppType = (k: InferredParam['kind'], isParam: boolean) => {
+    switch (k) {
+      case 'int': return 'int';
+      case 'double': return 'double';
+      case 'boolean': return 'bool';
+      case 'string': return isParam ? 'string' : 'string';
+      case 'int[]': return isParam ? 'vector<int>&' : 'vector<int>';
+      case 'string[]': return isParam ? 'vector<string>&' : 'vector<string>';
+      case 'int[][]': return isParam ? 'vector<vector<int>>&' : 'vector<vector<int>>';
+    }
+  };
+  const cppDefaultRet = (k: InferredParam['kind']) => {
+    switch (k) {
+      case 'int': return '0';
+      case 'double': return '0.0';
+      case 'boolean': return 'false';
+      case 'string': return '""';
+      default: return '{}';
+    }
+  };
+  const cParams = params
+    .map((p) => {
+      if (p.kind === 'int[]') return `int* ${p.name}, int ${p.name}Size`;
+      if (p.kind === 'string[]') return `char** ${p.name}, int ${p.name}Size`;
+      if (p.kind === 'string') return `char* ${p.name}`;
+      if (p.kind === 'double') return `double ${p.name}`;
+      if (p.kind === 'boolean') return `bool ${p.name}`;
+      return `int ${p.name}`;
+    })
+    .join(', ');
+  const cRetType =
+    retKind === 'int[]'
+      ? 'int*'
+      : retKind === 'string'
+      ? 'char*'
+      : retKind === 'boolean'
+      ? 'bool'
+      : retKind === 'double'
+      ? 'double'
+      : 'int';
+  const cNeedsReturnSize = retKind === 'int[]' || retKind === 'string[]';
+
+  const pySig = params.map((p) => `${p.name}: ${pyType(p.kind)}`).join(', ');
+  const javaSig = params.map((p) => `${javaType(p.kind)} ${p.name}`).join(', ');
+  const cppSig = params.map((p) => `${cppType(p.kind, true)} ${p.name}`).join(', ');
+  const jsSig = params.map((p) => p.name).join(', ');
+  const cSig = cNeedsReturnSize ? `${cParams}${cParams ? ', ' : ''}int* returnSize` : cParams;
+
+  return {
+    python: `# ${title}\nclass Solution:\n    def ${camelName}(self, ${pySig}) -> ${pyType(retKind)}:\n        # Write your code here\n        pass\n`,
+    java: `// ${title}\nimport java.util.*;\n\nclass Solution {\n    public ${javaType(retKind)} ${camelName}(${javaSig}) {\n        // Write your code here\n        return ${javaDefaultRet(retKind)};\n    }\n}`,
+    cpp: `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    ${cppType(retKind, false)} ${camelName}(${cppSig}) {\n        // Write your code here\n        return ${cppDefaultRet(retKind)};\n    }\n};`,
+    c: `// ${title}\n#include <stdio.h>\n#include <stdlib.h>\n#include <stdbool.h>\n\n${cRetType} ${camelName}(${cSig}) {\n    // Write your code here\n${cNeedsReturnSize ? '    *returnSize = 0;\n    return NULL;\n' : `    return ${retKind === 'boolean' ? 'false' : '0'};\n`}}`,
+    javascript: `/**\n * ${title}\n * @param {${params.map((p) => p.name).join(', ')}}\n */\nvar ${camelName} = function(${jsSig}) {\n    // Write your code here\n};`,
+  };
+}
+
+export function generateDefaultProgrammingStarter(
+  title: string,
+  lang: Language,
+  problemId?: string
+): string {
+  const pid = (problemId || '').toUpperCase().trim();
+  const isHelloWorld =
+    pid === 'JAVA-001' || pid === 'PY-001' || /\bhello\s*world\b/i.test(title);
+
+  if (isHelloWorld) {
+    switch (lang) {
+      case 'java':
+        return `// Hello World\npublic class Main {\n    public static void main(String[] args) {\n        // Print "Hello World"\n        \n    }\n}`;
+      case 'python':
+        return `# Hello World\n# Write your Python code below\n`;
+      case 'c':
+        return `// Hello World\n#include <stdio.h>\n\nint main() {\n    // Print "Hello World"\n    return 0;\n}`;
+      case 'cpp':
+        return `// Hello World\n#include <iostream>\nusing namespace std;\n\nint main() {\n    // Print "Hello World"\n    return 0;\n}`;
+      case 'javascript':
+        return `// Hello World\n// Write your JavaScript code below\n`;
+    }
+  }
+
   switch (lang) {
     case 'java':
-      return `// ${title}\nimport java.util.Scanner;\n\npublic class Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}`;
+      return `// ${title}\nimport java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}`;
     case 'python':
       return `# ${title}\ndef main():\n    # Write your Python solution here\n    pass\n\nif __name__ == "__main__":\n    main()\n`;
     case 'c':
@@ -343,14 +610,24 @@ export function parseConstraints(raw: unknown): string[] {
 
 export function parseExamples(raw: unknown): ProblemExample[] {
   let list: unknown[] = [];
+
   if (Array.isArray(raw)) {
     list = raw;
-  } else if (typeof raw === 'string' && raw.trim().startsWith('[')) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) list = parsed;
-    } catch {
-      list = [];
+  } else if (raw && typeof raw === 'object') {
+    list = [raw];
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          list = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          list = [parsed];
+        }
+      } catch {
+        list = [];
+      }
     }
   }
 
@@ -358,21 +635,32 @@ export function parseExamples(raw: unknown): ProblemExample[] {
   for (const item of list) {
     if (item && typeof item === 'object') {
       const ex = item as Record<string, unknown>;
-      const input = String(ex.input ?? ex.stdin ?? '').trim();
-      const output = String(ex.output ?? ex.expectedOutput ?? ex.stdout ?? '').trim();
-      if (input || output) {
+      const rawIn = ex.input ?? ex.stdin ?? ex.sample_input;
+      const rawOut =
+        ex.output ?? ex.expectedOutput ?? ex.expected_output ?? ex.stdout ?? ex.sample_output;
+
+      const input =
+        rawIn !== undefined && rawIn !== null
+          ? String(rawIn).replace(/\r\n/g, '\n').trim()
+          : '';
+      const output =
+        rawOut !== undefined && rawOut !== null
+          ? String(rawOut).replace(/\r\n/g, '\n').trim()
+          : '';
+
+      if (input !== '' || output !== '') {
         examples.push({
           input,
           output,
-          explanation: ex.explanation ? String(ex.explanation) : undefined,
+          explanation:
+            ex.explanation !== undefined && ex.explanation !== null && String(ex.explanation).trim()
+              ? String(ex.explanation).trim()
+              : undefined,
         });
       }
     }
   }
 
-  if (examples.length === 0) {
-    examples.push({ input: 'Sample input', output: 'Sample output' });
-  }
   return examples;
 }
 
@@ -463,6 +751,19 @@ export function mapSupabaseProblemToModel(
     }
   }
 
+  const examples = parseExamples(row.examples);
+  const constraints = parseConstraints(row.constraints);
+  const hints = parseHints(row.hints);
+
+  const executionMode: ExecutionMode =
+    contentType === 'programming'
+      ? 'stdin'
+      : inferDsaExecutionMode(row, examples, parsedStarterObj);
+
+  const explicitFnName =
+    (row.function_name && String(row.function_name).trim()) ||
+    extractFunctionNameFromStarter(parsedStarterObj);
+
   let starterCode: Record<Language, string>;
   if (contentType === 'programming' && language) {
     starterCode = {
@@ -476,9 +777,22 @@ export function mapSupabaseProblemToModel(
     starterCode[language] =
       langStarter && langStarter.trim()
         ? langStarter
-        : generateDefaultProgrammingStarter(title, language);
+        : generateDefaultProgrammingStarter(title, language, String(row.problem_id || ''));
+  } else if (executionMode === 'stdin') {
+    const defaultStdinStarters = generateDefaultDsaStdinStarterCode(title);
+    starterCode = { ...defaultStdinStarters };
+    if (parsedStarterObj) {
+      (['python', 'java', 'cpp', 'c', 'javascript'] as Language[]).forEach((lang) => {
+        const codeForLang = parsedStarterObj?.[lang];
+        if (codeForLang && codeForLang.trim()) {
+          starterCode[lang] = codeForLang;
+        }
+      });
+    } else if (rawStarterText.trim()) {
+      starterCode.python = rawStarterText;
+    }
   } else {
-    const defaultStarters = generateDefaultDsaStarterCode(title, slug);
+    const defaultStarters = generateDefaultDsaStarterCode(title, slug, examples, explicitFnName);
     starterCode = { ...defaultStarters };
     if (parsedStarterObj) {
       (['python', 'java', 'cpp', 'c', 'javascript'] as Language[]).forEach((lang) => {
@@ -491,10 +805,6 @@ export function mapSupabaseProblemToModel(
       starterCode.python = rawStarterText;
     }
   }
-
-  const examples = parseExamples(row.examples);
-  const constraints = parseConstraints(row.constraints);
-  const hints = parseHints(row.hints);
 
   const testCases: TestCase[] = examples.map((ex) => ({
     input: ex.input,
@@ -536,6 +846,8 @@ export function mapSupabaseProblemToModel(
     contentType,
     language,
     level,
+    executionMode,
+    functionName: explicitFnName,
     number,
     title,
     slug,
@@ -743,9 +1055,12 @@ export async function fetchProgrammingProblems(options: {
   const levelFilter = options.level && options.level !== 'All' ? options.level : undefined;
 
   const buildQuery = (useExtended: boolean, from: number, to: number) => {
+    const selectCols: string = useExtended
+      ? PUBLIC_PROBLEMS_EXTENDED_SELECT
+      : PUBLIC_PROBLEMS_BASE_SELECT;
     let q = supabase
       .from('problems')
-      .select(useExtended ? PUBLIC_PROBLEMS_EXTENDED_SELECT : PUBLIC_PROBLEMS_BASE_SELECT)
+      .select(selectCols)
       .eq('is_published', true);
 
     if (useExtended) {
@@ -829,9 +1144,12 @@ export async function fetchDsaProblems(options?: {
     options?.difficulty && options.difficulty !== 'All' ? options.difficulty : undefined;
 
   const buildQuery = (useExtended: boolean, from: number, to: number) => {
+    const selectCols: string = useExtended
+      ? PUBLIC_PROBLEMS_EXTENDED_SELECT
+      : PUBLIC_PROBLEMS_BASE_SELECT;
     let q = supabase
       .from('problems')
-      .select(useExtended ? PUBLIC_PROBLEMS_EXTENDED_SELECT : PUBLIC_PROBLEMS_BASE_SELECT)
+      .select(selectCols)
       .eq('is_published', true);
 
     if (useExtended) {
@@ -903,9 +1221,12 @@ export async function fetchProblemByIdOrSlug(idOrProblemId: string): Promise<{
 
   const buildQuery = (useExtended: boolean) => {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
+    const selectCols: string = useExtended
+      ? PUBLIC_PROBLEMS_EXTENDED_SELECT
+      : PUBLIC_PROBLEMS_BASE_SELECT;
     const q = supabase
       .from('problems')
-      .select(useExtended ? PUBLIC_PROBLEMS_EXTENDED_SELECT : PUBLIC_PROBLEMS_BASE_SELECT)
+      .select(selectCols)
       .eq('is_published', true);
     return (isUuid ? q.eq('id', key) : q.eq('problem_id', key)).limit(1);
   };
