@@ -6,6 +6,7 @@ import {
   EditorThemeMode,
 } from '../components/UniversalCodeEditor';
 import { getSavedCodeDraft, saveCodeDraft, clearCodeDraft } from '../services/draftsService';
+import { getSavedEditorFontSize, saveEditorFontSize } from '../utils/userData';
 import { executeCode, ExecutionResponse } from '../services/executionService';
 import { requestMistakeDetective } from '../services/aiMentorService';
 import {
@@ -52,7 +53,13 @@ interface CodingWorkspaceProps {
   onToggleBookmark: (id: string) => void;
   onProblemSolved: (id: string) => void;
   onSubmissionRecorded?: (submission: ExtendedSubmission) => void;
-  onOpenAiMentorWithContext?: (problem: Problem, code: string, lang: Language) => void;
+  onOpenAiMentorWithContext?: (
+    problem: Problem,
+    code: string,
+    lang: Language,
+    verdict?: string,
+    errorOutput?: string
+  ) => void;
 }
 
 type ConsoleTabId = 'sample_input' | 'custom_input' | 'expected_output' | 'actual_output' | 'test_results';
@@ -122,7 +129,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   const [customInput, setCustomInput] = useState<string>(sampleExamples[0]?.input || '');
 
   // Monaco Editor preferences
-  const [fontSize, setFontSize] = useState<number>(13);
+  const [fontSize, setFontSizeState] = useState<number>(() => getSavedEditorFontSize());
+  const setFontSize = useCallback((updater: React.SetStateAction<number>) => {
+    setFontSizeState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      saveEditorFontSize(next);
+      return next;
+    });
+  }, []);
   const [editorTheme, setEditorTheme] = useState<EditorThemeMode>('dsahack-dark');
   const [wordWrap, setWordWrap] = useState<boolean>(false);
   const [minimapEnabled, setMinimapEnabled] = useState<boolean>(false);
@@ -493,7 +507,13 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           <button
             onClick={() => {
               if (onOpenAiMentorWithContext) {
-                onOpenAiMentorWithContext(problem, code, selectedLanguage);
+                onOpenAiMentorWithContext(
+                  problem,
+                  code,
+                  selectedLanguage,
+                  executionResult?.verdict,
+                  executionResult?.stderr || executionResult?.compileOutput
+                );
               }
               onNavigate('ai_mentor');
             }}

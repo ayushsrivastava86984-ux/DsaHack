@@ -1,21 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScreenId, UserProfile, Problem } from '../types';
-import { ACHIEVEMENTS, DSA_TOPICS } from '../data/mockData';
+import { DSA_TOPICS } from '../data/mockData';
 import { getAllUserSubmissions, ExtendedSubmission } from '../services/submissionsService';
+import { matchesTopic } from '../services/problemsService';
+import { computeAchievements } from '../utils/achievements';
 import { 
   Flame, 
   CheckCircle2, 
   ArrowRight, 
   Award, 
-  TrendingUp, 
-  Clock, 
   Play, 
-  Bookmark, 
   Calendar,
   Sparkles,
-  BookOpen,
-  Zap,
-  BarChart2,
   FlaskConical,
   GitCompare,
   BarChart3,
@@ -42,18 +38,54 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const activePool = problems;
   const dsaPool = activePool.filter((p) => p.contentType !== 'programming');
   const dailyProblem = dsaPool[0] || activePool[0] || null;
-  const continueProblem = dsaPool[3] || dsaPool[0] || activePool[0] || null;
+  const continueProblem =
+    dsaPool.find((p) => !user.solvedProblemIds.includes(p.id)) || dsaPool[0] || activePool[0] || null;
   const userSubmissions = recentSubmissions || getAllUserSubmissions(user.id);
 
-  const weeklyActivity = [
-    { day: 'Mon', count: 4, height: '70%' },
-    { day: 'Tue', count: 2, height: '40%' },
-    { day: 'Wed', count: 6, height: '100%' },
-    { day: 'Thu', count: 3, height: '55%' },
-    { day: 'Fri', count: 5, height: '85%' },
-    { day: 'Sat', count: 4, height: '70%' },
-    { day: 'Sun', count: 1, height: '25%', active: true },
-  ];
+  // Real difficulty totals across published problems
+  const totalPoolCount = Math.max(activePool.length, 1);
+  const easyTotal = Math.max(activePool.filter((p) => p.difficulty === 'Easy').length, 1);
+  const mediumTotal = Math.max(activePool.filter((p) => p.difficulty === 'Medium').length, 1);
+  const hardTotal = Math.max(activePool.filter((p) => p.difficulty === 'Hard').length, 1);
+
+  // Real Mon-Sun activity counts from the last 7 days
+  const weeklyActivity = useMemo(() => {
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const today = new Date();
+    const todayJsDay = today.getDay(); // 0=Sun..6=Sat
+    const todayMonIdx = todayJsDay === 0 ? 6 : todayJsDay - 1;
+    const weekStart = new Date(today);
+    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setDate(today.getDate() - todayMonIdx);
+
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    userSubmissions.forEach((sub) => {
+      if (!sub.createdAt) return;
+      const d = new Date(sub.createdAt);
+      if (Number.isNaN(d.getTime()) || d < weekStart) return;
+      const dayIdx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+      counts[dayIdx] += 1;
+    });
+
+    const maxCount = Math.max(...counts, 1);
+    return labels.map((day, idx) => ({
+      day,
+      count: counts[idx],
+      height: counts[idx] > 0 ? `${Math.max(20, Math.round((counts[idx] / maxCount) * 100))}%` : '12%',
+      active: idx === todayMonIdx,
+    }));
+  }, [userSubmissions]);
+
+  const userAchievements = useMemo(
+    () => computeAchievements(user, userSubmissions, activePool),
+    [user, userSubmissions, activePool]
+  );
+
+  // XP level progression (250 XP per level)
+  const levelBaseXp = (user.level - 1) * 250;
+  const nextLevelXp = user.level * 250;
+  const xpToNext = Math.max(0, nextLevelXp - user.xp);
+  const levelProgressPct = Math.min(100, Math.max(0, Math.round(((user.xp - levelBaseXp) / 250) * 100)));
 
   return (
     <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-8">
@@ -62,13 +94,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
         
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl neo-border overflow-hidden bg-[#F4A6C1] shrink-0 shadow-[2px_2px_0px_0px_#171717] dark:shadow-[2px_2px_0px_0px_#383838]">
-            <img 
-              src={user.avatar} 
-              alt={user.name} 
-              className="w-full h-full object-cover" 
-              referrerPolicy="no-referrer"
-            />
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl neo-border overflow-hidden bg-[#F4A6C1] shrink-0 flex items-center justify-center shadow-[2px_2px_0px_0px_#171717] dark:shadow-[2px_2px_0px_0px_#383838]">
+            {user.avatar && user.avatar.startsWith('http') ? (
+              <img 
+                src={user.avatar} 
+                alt={user.name} 
+                className="w-full h-full object-cover" 
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span className="text-lg font-extrabold text-[#171717]">
+                {user.name.slice(0, 2).toUpperCase()}
+              </span>
+            )}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +118,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </span>
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              {user.college} · Target: Master DSA Patterns & System Algorithms
+              {user.college ? `${user.college} · ` : ''}Target: Master DSA Patterns &amp; System Algorithms
             </p>
           </div>
         </div>
@@ -181,7 +219,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="p-6 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-              Habit & Momentum
+              Habit &amp; Momentum
             </span>
             <div className="w-8 h-8 rounded-lg bg-orange-100 dark:bg-orange-950/40 neo-border-sm flex items-center justify-center">
               <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" />
@@ -198,7 +236,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </span>
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              Max streak record: <strong>{user.maxStreak} days</strong>. Top 5% consistency this month!
+              Best streak record: <strong>{user.maxStreak} days</strong>. Solve daily to keep momentum going!
             </p>
           </div>
 
@@ -215,7 +253,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         : 'bg-[#D8EEDC] dark:bg-[#2c3d31]'
                     }`}
                     style={{ height: w.height }}
-                    title={`${w.day}: ${w.count} problems solved`}
+                    title={`${w.day}: ${w.count} submissions`}
                   ></div>
                   <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400">{w.day}</span>
                 </div>
@@ -240,7 +278,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <span className="text-4xl font-extrabold text-[#171717] dark:text-white tabular-nums">
                 {user.solvedCount}
               </span>
-              <span className="text-sm text-gray-500">/ 500+ Solved</span>
+              <span className="text-sm text-gray-500">/ {activePool.length} Published</span>
             </div>
           </div>
 
@@ -252,13 +290,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="flex justify-between text-xs font-bold">
                 <span className="text-emerald-700 dark:text-emerald-400">Easy</span>
                 <span className="tabular-nums text-gray-700 dark:text-gray-300">
-                  {user.solvedByDifficulty.easy} / 120
+                  {user.solvedByDifficulty.easy} / {activePool.filter((p) => p.difficulty === 'Easy').length}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
                 <div 
                   className="h-full bg-emerald-500 rounded-full" 
-                  style={{ width: `${(user.solvedByDifficulty.easy / 120) * 100}%` }}
+                  style={{ width: `${Math.min(100, (user.solvedByDifficulty.easy / easyTotal) * 100)}%` }}
                 ></div>
               </div>
             </div>
@@ -268,13 +306,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="flex justify-between text-xs font-bold">
                 <span className="text-amber-700 dark:text-amber-400">Medium</span>
                 <span className="tabular-nums text-gray-700 dark:text-gray-300">
-                  {user.solvedByDifficulty.medium} / 280
+                  {user.solvedByDifficulty.medium} / {activePool.filter((p) => p.difficulty === 'Medium').length}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
                 <div 
                   className="h-full bg-amber-500 rounded-full" 
-                  style={{ width: `${(user.solvedByDifficulty.medium / 280) * 100}%` }}
+                  style={{ width: `${Math.min(100, (user.solvedByDifficulty.medium / mediumTotal) * 100)}%` }}
                 ></div>
               </div>
             </div>
@@ -284,13 +322,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="flex justify-between text-xs font-bold">
                 <span className="text-rose-700 dark:text-rose-400">Hard</span>
                 <span className="tabular-nums text-gray-700 dark:text-gray-300">
-                  {user.solvedByDifficulty.hard} / 100
+                  {user.solvedByDifficulty.hard} / {activePool.filter((p) => p.difficulty === 'Hard').length}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
                 <div 
                   className="h-full bg-rose-500 rounded-full" 
-                  style={{ width: `${(user.solvedByDifficulty.hard / 100) * 100}%` }}
+                  style={{ width: `${Math.min(100, (user.solvedByDifficulty.hard / hardTotal) * 100)}%` }}
                 ></div>
               </div>
             </div>
@@ -380,13 +418,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           <div className="space-y-3">
             {DSA_TOPICS.slice(0, 4).map((t) => {
-              const pct = Math.round((t.solvedCount / t.totalQuestions) * 100);
+              const matching = dsaPool.filter((p) => matchesTopic(p.topics || [p.topic], t.name));
+              const totalQ = matching.length;
+              const solvedQ = matching.filter((p) => user.solvedProblemIds.includes(p.id)).length;
+              const pct = totalQ > 0 ? Math.round((solvedQ / totalQ) * 100) : 0;
               return (
                 <div key={t.name} className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span className="font-bold text-[#171717] dark:text-white">{t.name}</span>
                     <span className="text-gray-500 dark:text-gray-400 font-mono text-[11px]">
-                      {t.solvedCount}/{t.totalQuestions} ({pct}%)
+                      {solvedQ}/{totalQ} ({pct}%)
                     </span>
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
@@ -401,7 +442,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="p-2.5 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-            💡 Next recommended topic: <strong>Dynamic Programming & Graphs</strong>
+            💡 Next recommended track: <strong>{DSA_TOPICS[0]?.name || 'Arrays & Strings'}</strong>
           </div>
         </div>
 
@@ -412,7 +453,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               Pick Up Where You Left Off
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white neo-border-sm">
-              In Progress
+              Next Up
             </span>
           </div>
 
@@ -433,7 +474,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </h3>
 
                 <p className="text-xs text-gray-800 line-clamp-2">
-                  {continueProblem.topic} · Published in Supabase problem library.
+                  {continueProblem.topic} · Published in Supabase problem library ({totalPoolCount} problems).
                 </p>
               </div>
 
@@ -465,7 +506,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="p-6 rounded-2xl bg-[#F4A6C1] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-rose-900">
-              Badges & Progression
+              Badges &amp; Progression
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white neo-border-sm">
               Level {user.level}
@@ -475,23 +516,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           <div className="space-y-2">
             <div className="flex justify-between items-baseline">
               <span className="text-3xl font-extrabold tabular-nums">{user.xp} XP</span>
-              <span className="text-xs font-bold text-gray-800">520 XP to Level 13</span>
+              <span className="text-xs font-bold text-gray-800">
+                {xpToNext} XP to Level {user.level + 1}
+              </span>
             </div>
 
             <div className="w-full h-2 rounded-full bg-white/70 overflow-hidden">
-              <div className="h-full bg-[#171717] rounded-full" style={{ width: '68%' }}></div>
+              <div className="h-full bg-[#171717] rounded-full" style={{ width: `${levelProgressPct}%` }}></div>
             </div>
           </div>
 
           {/* Mini badge collection icons */}
           <div className="grid grid-cols-4 gap-2 pt-1">
-            {ACHIEVEMENTS.slice(0, 4).map((ach) => (
+            {userAchievements.slice(0, 4).map((ach) => (
               <div 
                 key={ach.id} 
-                className="p-2 rounded-lg bg-white neo-border-sm flex flex-col items-center justify-center text-center"
+                className={`p-2 rounded-lg bg-white neo-border-sm flex flex-col items-center justify-center text-center ${
+                  ach.unlocked ? '' : 'opacity-60'
+                }`}
                 title={`${ach.title}: ${ach.description}`}
               >
-                <Award className="w-4 h-4 text-amber-600 mb-0.5" />
+                <Award className={`w-4 h-4 mb-0.5 ${ach.unlocked ? 'text-amber-600' : 'text-gray-400'}`} />
                 <span className="text-[9px] font-bold text-gray-800 truncate w-full">
                   {ach.title.split(' ')[0]}
                 </span>
@@ -520,76 +565,90 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <h3 className="text-lg font-bold text-[#171717] dark:text-white">Recent Submissions</h3>
             </div>
-            <span className="text-xs font-mono text-gray-500">Last 7 Days</span>
+            <span className="text-xs font-mono text-gray-500">
+              {userSubmissions.length} Recorded
+            </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-2.5">Problem</th>
-                  <th className="py-2.5">Status</th>
-                  <th className="py-2.5">Language</th>
-                  <th className="py-2.5">Runtime</th>
-                  <th className="py-2.5">Memory</th>
-                  <th className="py-2.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {(userSubmissions.length > 0
-                  ? userSubmissions.slice(0, 5).map((sub) => ({
-                      title: sub.problemTitle,
-                      status: sub.status,
-                      lang: sub.language === 'cpp' ? 'C++' : sub.language.charAt(0).toUpperCase() + sub.language.slice(1),
-                      time: sub.runtime,
-                      mem: sub.memory,
-                      id: sub.problemId,
-                    }))
-                  : [
-                      { title: 'Two Sum', status: 'Accepted', lang: 'Python', time: '48 ms', mem: '17.8 MB', id: 'prob-1' },
-                      { title: 'Reverse Linked List', status: 'Accepted', lang: 'Java', time: '0 ms', mem: '42.1 MB', id: 'prob-3' },
-                      { title: 'Coin Change', status: 'Wrong Answer', lang: 'C++', time: '12 ms', mem: '14.2 MB', id: 'prob-5' },
-                      { title: 'Valid Parentheses', status: 'Accepted', lang: 'JavaScript', time: '52 ms', mem: '48.9 MB', id: 'prob-2' },
-                    ]
-                ).map((sub, i) => (
-                  <tr key={i} className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors">
-                    <td className="py-3 font-bold text-[#171717] dark:text-white">{sub.title}</td>
-                    <td className="py-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        sub.status === 'Accepted'
-                          ? 'bg-[#D8EEDC] text-emerald-900'
-                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                      }`}>
-                        {sub.status}
-                      </span>
-                    </td>
-                    <td className="py-3 font-mono text-gray-600 dark:text-gray-400">{sub.lang}</td>
-                    <td className="py-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.time}</td>
-                    <td className="py-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.mem}</td>
-                    <td className="py-3 text-right">
-                      <button
-                        onClick={() => {
-                          const p =
-                            activePool.find(
-                              (pr) => pr.id === sub.id || pr.problemId === sub.id || pr.title === sub.title
-                            ) || activePool[0];
-                          if (p) {
-                            onSelectProblem(p);
-                            onNavigate('problem_detail');
-                          } else {
-                            onNavigate('dsa_questions');
-                          }
-                        }}
-                        className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
-                      >
-                        Reattempt
-                      </button>
-                    </td>
+          {userSubmissions.length === 0 ? (
+            <div className="p-8 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] border border-dashed border-gray-300 dark:border-gray-700 text-center space-y-3">
+              <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                No submissions recorded yet.
+              </p>
+              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                Open a problem in the Coding Workspace and submit a solution once code execution is enabled.
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('dsa_questions')}
+                className="px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-extrabold neo-btn"
+              >
+                Explore Problems
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-2.5">Problem</th>
+                    <th className="py-2.5">Status</th>
+                    <th className="py-2.5">Language</th>
+                    <th className="py-2.5">Runtime</th>
+                    <th className="py-2.5">Memory</th>
+                    <th className="py-2.5 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {userSubmissions.slice(0, 5).map((sub, i) => {
+                    const langLabel =
+                      sub.language === 'cpp'
+                        ? 'C++'
+                        : sub.language.charAt(0).toUpperCase() + sub.language.slice(1);
+                    return (
+                      <tr key={sub.id || i} className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors">
+                        <td className="py-3 font-bold text-[#171717] dark:text-white">{sub.problemTitle}</td>
+                        <td className="py-3">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            sub.status === 'Accepted'
+                              ? 'bg-[#D8EEDC] text-emerald-900'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                          }`}>
+                            {sub.status}
+                          </span>
+                        </td>
+                        <td className="py-3 font-mono text-gray-600 dark:text-gray-400">{langLabel}</td>
+                        <td className="py-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.runtime}</td>
+                        <td className="py-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.memory}</td>
+                        <td className="py-3 text-right">
+                          <button
+                            onClick={() => {
+                              const p =
+                                activePool.find(
+                                  (pr) =>
+                                    pr.id === sub.problemId ||
+                                    pr.problemId === sub.problemId ||
+                                    pr.title === sub.problemTitle
+                                ) || activePool[0];
+                              if (p) {
+                                onSelectProblem(p);
+                                onNavigate('problem_detail');
+                              } else {
+                                onNavigate('dsa_questions');
+                              }
+                            }}
+                            className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
+                          >
+                            Reattempt
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Recommended Problems (4 Cols) */}

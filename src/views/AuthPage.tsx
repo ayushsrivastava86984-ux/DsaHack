@@ -1,39 +1,48 @@
-import React, { useState } from 'react';
-import { ScreenId, UserProfile } from '../types';
-import { INITIAL_USER } from '../data/mockData';
-import { 
-  Code2, 
-  ArrowRight, 
-  Lock, 
-  Mail, 
-  User, 
-  KeyRound, 
-  CheckCircle2, 
+import React, { useEffect, useState } from 'react';
+import { Problem, ScreenId, UserProfile } from '../types';
+import { supabase } from '../lib/supabase';
+import { buildUserProfileFromSupabase, ensureStudentProfile } from '../utils/userData';
+import { getAllUserSubmissions } from '../services/submissionsService';
+import {
+  ArrowRight,
+  Lock,
+  Mail,
+  User,
+  KeyRound,
+  CheckCircle2,
   Sparkles,
   ShieldAlert,
-  ArrowLeft
+  ArrowLeft,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react';
 
 interface AuthPageProps {
-  initialMode?: 'login' | 'signup' | 'forgot_password';
+  initialMode?: 'login' | 'signup' | 'forgot_password' | 'reset_password';
   onNavigate: (screen: ScreenId) => void;
   onLoginSuccess: (user: UserProfile) => void;
   redirectNotice?: string | null;
+  problems?: Problem[];
 }
+
+const RESEND_COOLDOWN_SECONDS = 60;
 
 export const AuthPage: React.FC<AuthPageProps> = ({
   initialMode = 'login',
   onNavigate,
   onLoginSuccess,
   redirectNotice,
+  problems = [],
 }) => {
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot_password' | 'reset_password' | 'verify_email'>(
     initialMode
   );
 
   // Synchronize mode whenever initialMode prop changes
-  React.useEffect(() => {
+  useEffect(() => {
     setMode(initialMode);
+    setErrorMessage(null);
+    setStatusMessage(null);
   }, [initialMode]);
 
   // Form states
@@ -41,48 +50,91 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [resetToken, setResetToken] = useState('DSA-849201');
   const [verificationCode, setVerificationCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  // Countdown timer for Resend OTP button
+  useEffect(() => {
+    if (mode !== 'verify_email' || resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [mode, resendCooldown]);
+
+  const switchMode = (nextMode: 'login' | 'signup' | 'forgot_password' | 'verify_email') => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setMode(nextMode);
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setStatusMessage(null);
 
-    if (!email || !password) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
       setErrorMessage('Please fill in both email and password.');
       return;
     }
 
-    // Authenticate user profile with their own credentials
-    const usernamePart = email.split('@')[0];
-    const studentUser: UserProfile = {
-      ...INITIAL_USER,
-      name: usernamePart.charAt(0).toUpperCase() + usernamePart.slice(1),
-      username: usernamePart,
-      email: email,
-      role: 'student',
-    };
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
 
-    setStatusMessage('Authentication successful! Loading dashboard...');
-    setTimeout(() => {
-      onLoginSuccess(studentUser);
-      onNavigate('dashboard');
-    }, 400);
+      if (error) {
+        if (error.message.toLowerCase().includes('email not confirmed')) {
+          setErrorMessage('Please verify your email with the 6-digit OTP sent to your inbox first.');
+        } else {
+          setErrorMessage(error.message);
+        }
+        return;
+      }
+
+      if (!data.user) {
+        setErrorMessage('Sign in did not return an active user account.');
+        return;
+      }
+
+      const profileMeta = await ensureStudentProfile(data.user);
+      const profile = buildUserProfileFromSupabase(
+        data.user,
+        problems,
+        getAllUserSubmissions(data.user.id),
+        profileMeta
+      );
+      setStatusMessage('Authentication verified! Loading dashboard...');
+      onLoginSuccess(profile);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to sign in right now.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSignupSubmit = (e: React.FormEvent) => {
+  const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setStatusMessage(null);
 
-    if (!fullName || !email || !password || !confirmPassword) {
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail || !password || !confirmPassword) {
       setErrorMessage('All signup fields are required.');
       return;
     }
 
-    if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match. Please verify.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMessage('Please enter a valid email address.');
       return;
     }
 
@@ -91,58 +143,223 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       return;
     }
 
-    // In accordance with Section 5 rule:
-    // Every public registration creates exclusively a Student account.
-    const newStudent: UserProfile = {
-      ...INITIAL_USER,
-      id: `usr-${Date.now().toString().slice(-4)}`,
-      name: fullName,
-      username: fullName.toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 90 + 10),
-      email: email,
-      role: 'student', // ALWAYS Student! No admin creation here.
-      streak: 1,
-      xp: 50,
-      solvedCount: 0,
-      solvedByDifficulty: { easy: 0, medium: 0, hard: 0 },
-      solvedProblemIds: [],
-    };
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match. Please verify.');
+      return;
+    }
 
-    setMode('verify_email');
-    setStatusMessage(`Verification link sent to ${email}. Check your inbox!`);
-  };
+    const derivedUsername =
+      trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '') ||
+      trimmedEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9_]+/g, '');
 
-  const handleVerifyEmailSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatusMessage('Email verified successfully! Welcome to DsaHack.');
-    setTimeout(() => {
-      onLoginSuccess({
-        ...INITIAL_USER,
-        name: fullName || 'New Coder',
-        email: email || 'student@dsahack.dev',
-        role: 'student',
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: {
+          data: {
+            full_name: trimmedName,
+            username: derivedUsername,
+          },
+        },
       });
-      onNavigate('dashboard');
-    }, 600);
+
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+
+      // Supabase returns empty identities when email is already registered & confirmation is enabled
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setErrorMessage('An account with this email already exists. Please sign in or reset your password.');
+        return;
+      }
+
+      if (!data.user) {
+        setErrorMessage('Signup could not be completed. Please try again.');
+        return;
+      }
+
+      // Clear password inputs and move strictly to the 6-digit Email OTP verification step
+      setPassword('');
+      setConfirmPassword('');
+      setVerificationCode('');
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setMode('verify_email');
+      setStatusMessage(
+        `We sent a 6-digit verification OTP to ${trimmedEmail}. Enter it below to activate your account.`
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not create student account.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleForgotPasswordSubmit = (e: React.FormEvent) => {
+  const handleVerifyEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) {
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    const trimmedEmail = email.trim();
+    const token = verificationCode.replace(/\D/g, '').trim();
+
+    if (!trimmedEmail) {
+      setErrorMessage('Missing registered email address. Please sign up again.');
+      return;
+    }
+
+    if (token.length !== 6) {
+      setErrorMessage('Please enter the complete 6-digit OTP code from your email.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: trimmedEmail,
+        token,
+        type: 'signup',
+      });
+
+      if (error) {
+        setErrorMessage(
+          error.message || 'Invalid or expired OTP. Please check your inbox or request a new OTP.'
+        );
+        return;
+      }
+
+      const { data: userRes } = await supabase.auth.getUser();
+      const verifiedUser = userRes.user || data.user;
+
+      if (!verifiedUser || !data.session) {
+        setErrorMessage('OTP could not establish an authenticated session. Please try again.');
+        return;
+      }
+
+      const profileMeta = await ensureStudentProfile(verifiedUser);
+      const profile = buildUserProfileFromSupabase(
+        verifiedUser,
+        problems,
+        getAllUserSubmissions(verifiedUser.id),
+        profileMeta
+      );
+
+      setVerificationCode('');
+      setStatusMessage('Email verified! Loading your student dashboard...');
+      onLoginSuccess(profile);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'OTP verification failed.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || isResending || resendCooldown > 0) return;
+
+    setIsResending(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: trimmedEmail,
+      });
+      if (error) {
+        setErrorMessage(error.message);
+        if (error.message.toLowerCase().includes('security purposes') || error.status === 429) {
+          setResendCooldown(RESEND_COOLDOWN_SECONDS);
+        }
+      } else {
+        setResendCooldown(RESEND_COOLDOWN_SECONDS);
+        setStatusMessage(`A new 6-digit OTP has been sent to ${trimmedEmail}.`);
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to resend OTP email.');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setErrorMessage('Please enter your account email.');
       return;
     }
-    setMode('reset_password');
-    setStatusMessage(`Password reset token sent to ${email}.`);
+
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+
+      setStatusMessage(
+        `Password reset email sent to ${trimmedEmail}. Open the recovery link in your inbox to set a new password.`
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not send reset email.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleResetPasswordSubmit = (e: React.FormEvent) => {
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    if (password.length < 6) {
+      setErrorMessage('New password must be at least 6 characters long.');
+      return;
+    }
+
     if (password !== confirmPassword) {
       setErrorMessage('New passwords do not match.');
       return;
     }
-    setStatusMessage('Password updated! You can now sign in.');
-    setMode('login');
+
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+
+      setPassword('');
+      setConfirmPassword('');
+      if (data.user) {
+        const profileMeta = await ensureStudentProfile(data.user);
+        const profile = buildUserProfileFromSupabase(
+          data.user,
+          problems,
+          getAllUserSubmissions(data.user.id),
+          profileMeta
+        );
+        setStatusMessage('Password updated successfully!');
+        onLoginSuccess(profile);
+      } else {
+        setStatusMessage('Password updated! You can now sign in.');
+        switchMode('login');
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to update password.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -281,7 +498,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </label>
                     <button
                       type="button"
-                      onClick={() => setMode('forgot_password')}
+                      onClick={() => switchMode('forgot_password')}
                       className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
                     >
                       Forgot?
@@ -302,10 +519,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 mt-2"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 mt-2 disabled:opacity-60"
                 >
-                  <span>Sign In & Continue Streak</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Signing In...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Sign In & Continue Streak</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </form>
             )}
@@ -385,15 +612,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] border border-gray-300 dark:border-gray-700 text-[11px] text-gray-600 dark:text-gray-400">
-                  ⚡ <strong>Free Student Membership:</strong> Instant access to all DSA topics, coding workspace, test case runner, contests, and peer leaderboards.
+                  ⚡ <strong>Free Student Membership:</strong> Access all DSA topics, coding workspace, AI Mentor, contests, and personal revision notes.
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 mt-2"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 mt-2 disabled:opacity-60"
                 >
-                  <span>Create Student Account</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Creating Account...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Create Student Account</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </form>
             )}
@@ -402,7 +639,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             {mode === 'forgot_password' && (
               <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                 <p className="text-xs text-gray-600 dark:text-gray-300">
-                  Enter your registered student email address and we will issue a secure verification reset token.
+                  Enter your registered student email address and we will send a secure password recovery link via Supabase Auth.
                 </p>
 
                 <div>
@@ -424,28 +661,24 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  Send Reset Token
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Sending Reset Email...</span>
+                    </>
+                  ) : (
+                    <span>Send Password Reset Link</span>
+                  )}
                 </button>
               </form>
             )}
 
-            {/* 4. RESET PASSWORD */}
+            {/* 4. RESET PASSWORD (Reached after opening Supabase recovery link) */}
             {mode === 'reset_password' && (
               <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                    Verification Token
-                  </label>
-                  <input
-                    type="text"
-                    value={resetToken}
-                    onChange={(e) => setResetToken(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl neo-border-sm bg-[#FFF0B3] text-sm text-[#171717] font-mono font-bold"
-                  />
-                </div>
-
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     New Password
@@ -454,7 +687,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="New secure password"
+                    placeholder="New secure password (min 6 chars)"
                     required
                     className="w-full px-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium"
                   />
@@ -476,41 +709,101 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  Save New Password
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Saving Password...</span>
+                    </>
+                  ) : (
+                    <span>Save New Password</span>
+                  )}
                 </button>
               </form>
             )}
 
-            {/* 5. EMAIL VERIFICATION */}
+            {/* 5. EMAIL VERIFICATION (REAL 6-DIGIT SUPABASE OTP) */}
             {mode === 'verify_email' && (
               <form onSubmit={handleVerifyEmailSubmit} className="space-y-4">
-                <p className="text-xs text-gray-600 dark:text-gray-300">
-                  Please enter the 6-digit verification code sent to <strong>{email || 'your email'}</strong>.
+                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                  Enter the 6-digit verification OTP sent to{' '}
+                  <strong className="text-[#171717] dark:text-white">{email || 'your email'}</strong>{' '}
+                  to confirm your student account.
                 </p>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                    6-Digit Code
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      htmlFor="otp-code-input"
+                      className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300"
+                    >
+                      6-Digit Email OTP
+                    </label>
+                    <span className="text-[11px] font-bold text-gray-500">
+                      {verificationCode.length}/6 digits
+                    </span>
+                  </div>
                   <input
+                    id="otp-code-input"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
                     value={verificationCode}
-                    onChange={(e) => setVerificationCode(e.target.value)}
-                    placeholder="7 4 9 2 0 1"
+                    onChange={(e) =>
+                      setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    placeholder="000000"
                     maxLength={6}
                     required
-                    className="w-full text-center tracking-widest text-lg py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono font-bold text-[#171717] dark:text-white"
+                    className="w-full text-center tracking-[0.45em] text-xl py-3.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono font-extrabold text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow"
+                  disabled={isSubmitting || verificationCode.length !== 6}
+                  className="w-full py-3.5 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  Confirm & Launch Dashboard
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Verifying OTP...</span>
+                    </>
+                  ) : (
+                    <span>Verify OTP</span>
+                  )}
                 </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={isResending || resendCooldown > 0}
+                    className="w-full py-2.5 px-3 rounded-xl bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
+                    <span>
+                      {isResending
+                        ? 'Sending...'
+                        : resendCooldown > 0
+                        ? `Resend OTP in ${resendCooldown}s`
+                        : 'Resend OTP'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signup')}
+                    disabled={isSubmitting}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Change Email</span>
+                  </button>
+                </div>
               </form>
             )}
 
@@ -521,10 +814,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   Don't have an account?{' '}
                   <button
                     type="button"
-                    onClick={() => {
-                      setErrorMessage(null);
-                      setMode('signup');
-                    }}
+                    onClick={() => switchMode('signup')}
                     className="font-extrabold text-[#171717] dark:text-white hover:underline"
                   >
                     Register as Student
@@ -535,10 +825,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   Already registered?{' '}
                   <button
                     type="button"
-                    onClick={() => {
-                      setErrorMessage(null);
-                      setMode('login');
-                    }}
+                    onClick={() => switchMode('login')}
                     className="font-extrabold text-[#171717] dark:text-white hover:underline"
                   >
                     Sign In

@@ -19,11 +19,11 @@ export async function requestMistakeDetective(params: {
   problem?: Problem;
   userCode: string;
   language: Language;
-  executionResult: ExecutionResponse;
+  executionResult?: ExecutionResponse;
   helpLevel: HelpLevel;
 }): Promise<MistakeDetectiveResponse> {
   const { problem, userCode, language, executionResult, helpLevel } = params;
-  const sampleSummary = (executionResult.results || [])
+  const sampleSummary = (executionResult?.results || [])
     .slice(0, 3)
     .map(
       (r) =>
@@ -43,11 +43,11 @@ export async function requestMistakeDetective(params: {
         problemDescription: problem?.description || '',
         userCode,
         language,
-        verdict: executionResult.verdict,
-        compileOutput: executionResult.compileOutput || '',
-        stderr: executionResult.stderr || '',
-        stdout: executionResult.stdout || '',
-        failedCaseNumber: executionResult.failedCaseNumber ?? null,
+        verdict: executionResult?.verdict || 'Wrong Answer',
+        compileOutput: executionResult?.compileOutput || '',
+        stderr: executionResult?.stderr || '',
+        stdout: executionResult?.stdout || '',
+        failedCaseNumber: executionResult?.failedCaseNumber ?? null,
         sampleSummary,
       }),
     });

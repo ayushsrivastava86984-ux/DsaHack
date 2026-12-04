@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenId, UserProfile } from '../types';
 import { useTheme } from '../context/ThemeContext';
+import {
+  getSavedEditorFontSize,
+  saveEditorFontSize,
+  getUserPrefs,
+  saveUserPrefs,
+} from '../utils/userData';
 import { 
-  Settings, 
   User, 
-  Lock, 
   Bell, 
   Moon, 
   Sun, 
-  Shield, 
   LogOut, 
   CheckCircle2, 
-  Code2
 } from 'lucide-react';
 
 interface SettingsPageProps {
@@ -24,22 +26,47 @@ interface SettingsPageProps {
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   user,
   onUpdateUser,
-  onNavigate,
   onLogout,
 }) => {
   const { theme, setTheme } = useTheme();
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
-  const [dailyReminders, setDailyReminders] = useState(true);
-  const [contestAlerts, setContestAlerts] = useState(true);
-  const [editorFontSize, setEditorFontSize] = useState('13px');
+  const [dailyReminders, setDailyReminders] = useState(() => getUserPrefs(user.id).dailyReminders);
+  const [contestAlerts, setContestAlerts] = useState(() => getUserPrefs(user.id).contestAlerts);
+  const [editorFontSize, setEditorFontSize] = useState(() => `${getSavedEditorFontSize()}px`);
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    setName(user.name);
+    setEmail(user.email);
+    const prefs = getUserPrefs(user.id);
+    setDailyReminders(prefs.dailyReminders);
+    setContestAlerts(prefs.contestAlerts);
+  }, [user.id, user.name, user.email]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdateUser({ name, email });
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 2000);
+  };
+
+  const handleFontSizeChange = (value: string) => {
+    setEditorFontSize(value);
+    const parsed = parseInt(value, 10);
+    if (Number.isFinite(parsed)) {
+      saveEditorFontSize(parsed);
+    }
+  };
+
+  const handlePrefChange = (key: 'dailyReminders' | 'contestAlerts', checked: boolean) => {
+    const next = {
+      dailyReminders: key === 'dailyReminders' ? checked : dailyReminders,
+      contestAlerts: key === 'contestAlerts' ? checked : contestAlerts,
+    };
+    setDailyReminders(next.dailyReminders);
+    setContestAlerts(next.contestAlerts);
+    saveUserPrefs(user.id, next);
   };
 
   return (
@@ -154,7 +181,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </label>
             <select
               value={editorFontSize}
-              onChange={(e) => setEditorFontSize(e.target.value)}
+              onChange={(e) => handleFontSizeChange(e.target.value)}
               className="p-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white"
             >
               <option value="12px">12px - Compact</option>
@@ -178,11 +205,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <input
               type="checkbox"
               checked={dailyReminders}
-              onChange={(e) => setDailyReminders(e.target.checked)}
+              onChange={(e) => handlePrefChange('dailyReminders', e.target.checked)}
               className="w-4 h-4 rounded text-[#F4A6C1]"
             />
             <span className="font-bold text-[#171717] dark:text-white">
-              Daily Mission Reminder (Send notification before streak resets)
+              Daily Mission Reminder (Track daily practice goals)
             </span>
           </label>
 
@@ -190,11 +217,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <input
               type="checkbox"
               checked={contestAlerts}
-              onChange={(e) => setContestAlerts(e.target.checked)}
+              onChange={(e) => handlePrefChange('contestAlerts', e.target.checked)}
               className="w-4 h-4 rounded text-[#F4A6C1]"
             />
             <span className="font-bold text-[#171717] dark:text-white">
-              Weekly Contest Schedule & Live Start Alert
+              Weekly Contest Schedule Preferences
             </span>
           </label>
         </div>
@@ -207,7 +234,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             End Active Session
           </h3>
           <p className="text-xs text-rose-700 dark:text-rose-400 mt-0.5">
-            Logs out this device and saves all progress to local state.
+            Signs out of your authenticated session on this device.
           </p>
         </div>
 

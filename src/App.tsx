@@ -8,6 +8,18 @@ import {
   fetchProblemByIdOrSlug,
 } from './services/problemsService';
 import { syncLanguageTopicsFromSupabase } from './services/topicsService';
+import { supabase } from './lib/supabase';
+import {
+  buildUserProfileFromSupabase,
+  ensureStudentProfile,
+  getTodayIsoDate,
+  getUserBookmarkedIds,
+  getUserDailyDates,
+  recordUserDailyDate,
+  saveUserBookmarkedIds,
+  saveUserSolvedIds,
+  StudentProfileRecord,
+} from './utils/userData';
 
 // Views
 import { LandingPage } from './views/LandingPage';
@@ -35,9 +47,31 @@ import { SmartRevisionPage } from './views/SmartRevisionPage';
 import { getAllUserSubmissions, ExtendedSubmission } from './services/submissionsService';
 import { touchTopicPracticed } from './services/learningProgressService';
 
+const ACTIVE_SCREEN_KEY = 'dsahack_active_screen';
+const RESTORABLE_AUTH_SCREENS: ScreenId[] = [
+  'landing',
+  'dashboard',
+  'languages',
+  'dsa_topics',
+  'dsa_questions',
+  'daily_challenge',
+  'contests',
+  'leaderboard',
+  'profile',
+  'achievements',
+  'notes',
+  'settings',
+  'skill_map',
+  'smart_revision',
+  'ai_mentor',
+  'visual_lab',
+  'playground',
+];
+
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('landing');
   const [workspaceReturnScreen, setWorkspaceReturnScreen] = useState<ScreenId>('dsa_questions');
+  const [isPasswordRecoveryMode, setIsPasswordRecoveryMode] = useState(false);
 
   // Topic Manager & Content Studio Modal State
   const [isTopicManagerOpen, setIsTopicManagerOpen] = useState(false);
@@ -51,16 +85,128 @@ export default function App() {
   >('lessons');
   const [studioRefreshKey, setStudioRefreshKey] = useState(0);
 
-  const handleOpenManageTopics = (mode: 'programming' | 'dsa', lang?: Language) => {
-    setTopicManagerMode(mode);
-    if (lang) setTopicManagerLang(lang);
-    setIsTopicManagerOpen(true);
-  };
-
   // Supabase problems repository: fetched from public.problems where is_published = true
   const [problems, setProblems] = useState<Problem[]>([]);
   const [isLoadingProblems, setIsLoadingProblems] = useState<boolean>(true);
   const [problemsError, setProblemsError] = useState<string | null>(null);
+
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>('python');
+  const [selectedTopic, setSelectedTopic] = useState<TopicName | 'All'>('All');
+  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [solvedIds, setSolvedIds] = useState<string[]>([]);
+  const [dailySolvedDates, setDailySolvedDates] = useState<string[]>([]);
+  const [recentSubmissions, setRecentSubmissions] = useState<ExtendedSubmission[]>([]);
+
+  // Clear legacy unauthenticated mock user storage if present
+  useEffect(() => {
+    try {
+      const legacy = localStorage.getItem('dsahack_user');
+      if (legacy) {
+        localStorage.removeItem('dsahack_user');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const activeAuthUserIdRef = React.useRef<string | null>(null);
+  const profileCacheRef = React.useRef<{ userId: string; record: StudentProfileRecord | null } | null>(null);
+
+  const syncUserState = useCallback(
+    (authUser: Parameters<typeof buildUserProfileFromSupabase>[0] | null, problemList: Problem[]) => {
+      if (!authUser) {
+        activeAuthUserIdRef.current = null;
+        profileCacheRef.current = null;
+        setUser(null);
+        setBookmarkedIds([]);
+        setSolvedIds([]);
+        setDailySolvedDates([]);
+        setRecentSubmissions([]);
+        return;
+      }
+
+      activeAuthUserIdRef.current = authUser.id;
+      const subs = getAllUserSubmissions(authUser.id);
+      const cachedRecord =
+        profileCacheRef.current?.userId === authUser.id ? profileCacheRef.current.record : null;
+      const profile = buildUserProfileFromSupabase(authUser, problemList, subs, cachedRecord);
+
+      setUser(profile);
+      setBookmarkedIds(getUserBookmarkedIds(authUser.id));
+      setSolvedIds(profile.solvedProblemIds);
+      setDailySolvedDates(getUserDailyDates(authUser.id));
+      setRecentSubmissions(subs);
+
+      if (profileCacheRef.current?.userId !== authUser.id) {
+        ensureStudentProfile(authUser).then((record) => {
+          if (activeAuthUserIdRef.current !== authUser.id) return;
+          profileCacheRef.current = { userId: authUser.id, record };
+          if (record) {
+            const hydratedProfile = buildUserProfileFromSupabase(authUser, problemList, subs, record);
+            setUser(hydratedProfile);
+            setSolvedIds(hydratedProfile.solvedProblemIds);
+          }
+        });
+      }
+    },
+    []
+  );
+
+  // Hydrate Supabase Auth session & listen to auth changes
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      const sessionUser = data.session?.user ?? null;
+      syncUserState(sessionUser, problems);
+      if (sessionUser) {
+        try {
+          const saved = sessionStorage.getItem(ACTIVE_SCREEN_KEY) as ScreenId | null;
+          if (saved && RESTORABLE_AUTH_SCREENS.includes(saved)) {
+            setCurrentScreen((curr) => (curr === 'landing' || curr === 'login' || curr === 'signup' ? saved : curr));
+          } else {
+            setCurrentScreen((curr) => (curr === 'login' || curr === 'signup' ? 'dashboard' : curr));
+          }
+        } catch {
+          // ignore storage access issues
+        }
+      }
+    });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecoveryMode(true);
+        setCurrentScreen('forgot_password');
+      }
+      syncUserState(session?.user ?? null, problems);
+    });
+
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, [problems, syncUserState]);
+
+  // Persist current safe top-level screen while signed in so browser refresh restores position
+  useEffect(() => {
+    if (!user) return;
+    if (!RESTORABLE_AUTH_SCREENS.includes(currentScreen)) return;
+    try {
+      sessionStorage.setItem(ACTIVE_SCREEN_KEY, currentScreen);
+    } catch {
+      // ignore
+    }
+  }, [user, currentScreen]);
+
+  const handleOpenManageTopics = (mode: 'programming' | 'dsa', lang?: Language) => {
+    if (user?.role !== 'admin') return;
+    setTopicManagerMode(mode);
+    if (lang) setTopicManagerLang(lang);
+    setIsTopicManagerOpen(true);
+  };
 
   const loadPublishedProblems = useCallback(async () => {
     setIsLoadingProblems(true);
@@ -95,30 +241,6 @@ export default function App() {
     });
   }, [loadPublishedProblems]);
 
-  // User profile state - restored from localStorage if available, starts null for first-time visitors
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    try {
-      const saved = localStorage.getItem('dsahack_user');
-      return saved ? (JSON.parse(saved) as UserProfile) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  const [selectedLanguage, setSelectedLanguage] = useState<Language>('python');
-  const [selectedTopic, setSelectedTopic] = useState<TopicName | 'All'>('All');
-  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
-  const [solvedIds, setSolvedIds] = useState<string[]>([]);
-  const [isDailySolved, setIsDailySolved] = useState<boolean>(false);
-  const [recentSubmissions, setRecentSubmissions] = useState<ExtendedSubmission[]>(() =>
-    getAllUserSubmissions(user?.id || 'guest')
-  );
-
-  useEffect(() => {
-    setRecentSubmissions(getAllUserSubmissions(user?.id || 'guest'));
-  }, [user?.id]);
-
   // Track pending destination and notice when an unauthenticated visitor attempts to access learning/coding
   const [pendingDestination, setPendingDestination] = useState<{
     screen: ScreenId;
@@ -133,6 +255,8 @@ export default function App() {
     problem?: Problem;
     code?: string;
     lang?: Language;
+    verdict?: string;
+    errorOutput?: string;
   }>({
     lang: 'python',
   });
@@ -160,6 +284,10 @@ export default function App() {
 
   // Centralized navigation handler with auth guarding
   const handleNavigate = (screen: ScreenId) => {
+    if (screen !== 'forgot_password') {
+      setIsPasswordRecoveryMode(false);
+    }
+
     if (!user && PROTECTED_SCREENS.includes(screen)) {
       let notice = 'Please create a free account or sign in to continue!';
       if (screen === 'languages' || screen === 'programming' || screen === 'language_practice') {
@@ -177,7 +305,7 @@ export default function App() {
       } else if (screen === 'contests') {
         notice = '⚡ Please sign up or log in to register for contests and compete in the arena!';
       } else if (screen === 'leaderboard') {
-        notice = '⚡ Please sign up or log in to view rankings and join the global leaderboard!';
+        notice = '⚡ Please sign up or log in to view rankings and join the leaderboard!';
       } else if (screen === 'achievements') {
         notice = '⚡ Please sign up or log in to view achievements, unlock badges, and earn XP!';
       } else if (screen === 'notes') {
@@ -284,15 +412,17 @@ export default function App() {
     // Fetch full question detail from Supabase in background to ensure up-to-date content
     if (lookupKey) {
       const selectedId = problem.id;
-      fetchProblemByIdOrSlug(lookupKey).then(({ problem: fullProblem }) => {
-        if (fullProblem) {
-          setSelectedProblem((prev) =>
-            !prev || prev.id === selectedId || prev.id === fullProblem.id ? fullProblem : prev
-          );
-        }
-      }).catch((err) => {
-        console.warn('Could not fetch updated question details:', err);
-      });
+      fetchProblemByIdOrSlug(lookupKey)
+        .then(({ problem: fullProblem }) => {
+          if (fullProblem) {
+            setSelectedProblem((prev) =>
+              !prev || prev.id === selectedId || prev.id === fullProblem.id ? fullProblem : prev
+            );
+          }
+        })
+        .catch((err) => {
+          console.warn('Could not fetch updated question details:', err);
+        });
     }
 
     if (!user) {
@@ -310,12 +440,12 @@ export default function App() {
 
   // Login / Signup success handler with state restoration
   const handleLoginSuccess = (loggedInUser: UserProfile) => {
+    setIsPasswordRecoveryMode(false);
     setUser(loggedInUser);
-    try {
-      localStorage.setItem('dsahack_user', JSON.stringify(loggedInUser));
-    } catch (e) {
-      console.warn('Could not persist session', e);
-    }
+    setBookmarkedIds(getUserBookmarkedIds(loggedInUser.id));
+    setSolvedIds(loggedInUser.solvedProblemIds);
+    setDailySolvedDates(getUserDailyDates(loggedInUser.id));
+    setRecentSubmissions(getAllUserSubmissions(loggedInUser.id));
 
     // If visitor was redirected while trying to access a specific feature, route them there
     if (pendingDestination) {
@@ -332,69 +462,104 @@ export default function App() {
     }
   };
 
-  // Logout handler
-  const handleLogout = () => {
-    setUser(null);
+  // Real Supabase Logout handler
+  const handleLogout = async () => {
     try {
-      localStorage.removeItem('dsahack_user');
+      await supabase.auth.signOut();
     } catch (e) {
-      console.warn('Could not clear session', e);
+      console.warn('Supabase signOut warning:', e);
     }
+    setUser(null);
+    activeAuthUserIdRef.current = null;
+    profileCacheRef.current = null;
+    setBookmarkedIds([]);
+    setSolvedIds([]);
+    setDailySolvedDates([]);
+    setRecentSubmissions([]);
     setPendingDestination(null);
     setRedirectNotice(null);
+    setIsPasswordRecoveryMode(false);
+    try {
+      sessionStorage.removeItem(ACTIVE_SCREEN_KEY);
+    } catch {
+      // ignore
+    }
     setCurrentScreen('landing');
   };
 
   const handleToggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setBookmarkedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+      if (user) {
+        saveUserBookmarkedIds(user.id, next);
+      }
+      return next;
+    });
   };
 
   const handleProblemSolved = (id: string) => {
-    if (!solvedIds.includes(id)) {
-      setSolvedIds((prev) => [...prev, id]);
-      if (user) {
-        const updated = {
-          ...user,
-          solvedCount: user.solvedCount + 1,
-          xp: user.xp + 50,
-          solvedProblemIds: [...user.solvedProblemIds, id],
-        };
-        setUser(updated);
-        try {
-          localStorage.setItem('dsahack_user', JSON.stringify(updated));
-        } catch {
-          // ignore
-        }
+    if (!user) return;
+    const nextSolved = solvedIds.includes(id) ? solvedIds : [...solvedIds, id];
+    setSolvedIds(nextSolved);
+    saveUserSolvedIds(user.id, nextSolved);
+
+    const dailyProblem =
+      problems.find((p) => p.contentType !== 'programming' && p.isPublished !== false) || problems[0];
+    if (dailyProblem && dailyProblem.id === id) {
+      const nextDates = recordUserDailyDate(user.id, getTodayIsoDate());
+      setDailySolvedDates(nextDates);
+    }
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        syncUserState(data.user, problems);
       }
+    });
+  };
+
+  const handleUpdateUser = async (updated: Partial<UserProfile>) => {
+    if (!user) return;
+    const safeUpdate: Partial<UserProfile> = { ...updated };
+    delete safeUpdate.role; // Never allow client profile forms to escalate role
+
+    setUser((prev) => (prev ? { ...prev, ...safeUpdate } : prev));
+
+    try {
+      const metadataPayload: Record<string, string> = {};
+      if (typeof safeUpdate.name === 'string') metadataPayload.full_name = safeUpdate.name;
+      if (typeof safeUpdate.username === 'string') metadataPayload.username = safeUpdate.username;
+      if (typeof safeUpdate.bio === 'string') metadataPayload.bio = safeUpdate.bio;
+      if (typeof safeUpdate.college === 'string') metadataPayload.college = safeUpdate.college;
+
+      await supabase.auth.updateUser({
+        data: metadataPayload,
+        ...(typeof safeUpdate.email === 'string' && safeUpdate.email.trim() && safeUpdate.email !== user.email
+          ? { email: safeUpdate.email.trim() }
+          : {}),
+      });
+
+      if (typeof safeUpdate.name === 'string' && safeUpdate.name.trim()) {
+        await supabase
+          .from('profiles')
+          .update({ full_name: safeUpdate.name.trim() })
+          .eq('id', user.id);
+      }
+    } catch (err) {
+      console.warn('Could not sync profile updates to Supabase:', err);
     }
   };
 
-  const handleSolveDaily = () => {
-    setIsDailySolved(true);
-    const targetId = problems[0]?.id || selectedProblem?.id;
-    if (targetId) {
-      handleProblemSolved(targetId);
-    }
-    if (user) {
-      const updated = {
-        ...user,
-        streak: user.streak + 1,
-        xp: user.xp + 50,
-      };
-      setUser(updated);
-      try {
-        localStorage.setItem('dsahack_user', JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-    }
+  const handleOpenAiMentorWithContext = (
+    problem: Problem,
+    code: string,
+    lang: Language,
+    verdict?: string,
+    errorOutput?: string
+  ) => {
+    setMentorContext({ problem, code, lang, verdict, errorOutput });
   };
 
-  const handleOpenAiMentorWithContext = (problem: Problem, code: string, lang: Language) => {
-    setMentorContext({ problem, code, lang });
-  };
+  const isDailySolvedToday = dailySolvedDates.includes(getTodayIsoDate());
 
   return (
     <ThemeProvider>
@@ -415,6 +580,7 @@ export default function App() {
               onNavigate={handleNavigate}
               onSelectLanguage={handleSelectLanguage}
               onSelectTopic={handleSelectTopic}
+              problems={problems}
             />
           )}
 
@@ -424,6 +590,7 @@ export default function App() {
               onNavigate={handleNavigate}
               onLoginSuccess={handleLoginSuccess}
               redirectNotice={redirectNotice}
+              problems={problems}
             />
           )}
 
@@ -433,15 +600,17 @@ export default function App() {
               onNavigate={handleNavigate}
               onLoginSuccess={handleLoginSuccess}
               redirectNotice={redirectNotice}
+              problems={problems}
             />
           )}
 
           {currentScreen === 'forgot_password' && (
             <AuthPage
-              initialMode="forgot_password"
+              initialMode={isPasswordRecoveryMode ? 'reset_password' : 'forgot_password'}
               onNavigate={handleNavigate}
               onLoginSuccess={handleLoginSuccess}
               redirectNotice={redirectNotice}
+              problems={problems}
             />
           )}
 
@@ -453,10 +622,14 @@ export default function App() {
                 onSelectProblem={handleSelectProblem}
                 problems={problems}
                 recentSubmissions={recentSubmissions}
-                onOpenContentStudio={() => {
-                  setContentStudioTab('lessons');
-                  setIsContentStudioOpen(true);
-                }}
+                onOpenContentStudio={
+                  user.role === 'admin'
+                    ? () => {
+                        setContentStudioTab('lessons');
+                        setIsContentStudioOpen(true);
+                      }
+                    : undefined
+                }
               />
             ) : (
               <AuthPage
@@ -464,6 +637,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || 'Please sign up or log in to access your dashboard.'}
+                problems={problems}
               />
             )
           )}
@@ -475,7 +649,7 @@ export default function App() {
               problems={problems}
               solvedIds={solvedIds}
               topicsRefreshKey={topicsRefreshKey}
-              onOpenManageTopics={handleOpenManageTopics}
+              onOpenManageTopics={user?.role === 'admin' ? handleOpenManageTopics : undefined}
             />
           )}
 
@@ -486,7 +660,7 @@ export default function App() {
               problems={problems}
               solvedIds={solvedIds}
               topicsRefreshKey={topicsRefreshKey}
-              onOpenManageTopics={handleOpenManageTopics}
+              onOpenManageTopics={user?.role === 'admin' ? handleOpenManageTopics : undefined}
             />
           )}
 
@@ -506,7 +680,7 @@ export default function App() {
               error={problemsError}
               onRetry={loadPublishedProblems}
               topicsRefreshKey={topicsRefreshKey}
-              onOpenManageTopics={handleOpenManageTopics}
+              onOpenManageTopics={user?.role === 'admin' ? handleOpenManageTopics : undefined}
             />
           )}
 
@@ -595,6 +769,8 @@ export default function App() {
               contextProblem={mentorContext.problem || selectedProblem || undefined}
               contextCode={mentorContext.code || ''}
               contextLanguage={mentorContext.lang || selectedLanguage}
+              contextVerdict={mentorContext.verdict || ''}
+              contextErrorOutput={mentorContext.errorOutput || ''}
             />
           )}
 
@@ -638,6 +814,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || '⚡ Please sign up or log in to view your Personal Skill Map!'}
+                problems={problems}
               />
             )
           )}
@@ -659,64 +836,56 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || '⚡ Please sign up or log in to access your Smart Revision Queue!'}
+                problems={problems}
               />
             )
           )}
 
           {currentScreen === 'daily_challenge' && (
-            <DailyChallengePage
-              user={user || {
-                id: 'guest',
-                name: 'Guest Coder',
-                username: 'guest',
-                email: 'guest@dsahack.dev',
-                role: 'student',
-                avatar: '',
-                bio: 'Ready to learn algorithms',
-                joinedDate: 'Today',
-                streak: 1,
-                maxStreak: 1,
-                xp: 0,
-                level: 1,
-                rating: 1200,
-                solvedCount: 0,
-                solvedByDifficulty: { easy: 0, medium: 0, hard: 0 },
-                totalSubmissions: 0,
-                accuracy: 100,
-                solvedProblemIds: [],
-                bookmarkedProblemIds: [],
-                wrongAnswerIds: [],
-              }}
-              problems={problems}
-              onNavigate={handleNavigate}
-              onSelectProblem={handleSelectProblem}
-              isDailySolved={isDailySolved}
-              onSolveDaily={handleSolveDaily}
-            />
+            user ? (
+              <DailyChallengePage
+                user={user}
+                problems={problems}
+                onNavigate={handleNavigate}
+                onSelectProblem={handleSelectProblem}
+                isDailySolved={isDailySolvedToday}
+                solvedDates={dailySolvedDates}
+              />
+            ) : (
+              <AuthPage
+                initialMode="signup"
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+                redirectNotice={redirectNotice || '⚡ Please sign up or log in to solve today\'s challenge and build your streak!'}
+                problems={problems}
+              />
+            )
           )}
 
           {currentScreen === 'contests' && (
             user ? (
-              <ContestsPage onNavigate={handleNavigate} />
+              <ContestsPage userId={user.id} onNavigate={handleNavigate} />
             ) : (
               <AuthPage
                 initialMode="signup"
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || '⚡ Please sign up or log in to enter the contest arena.'}
+                problems={problems}
               />
             )
           )}
 
           {currentScreen === 'leaderboard' && (
             user ? (
-              <LeaderboardPage onNavigate={handleNavigate} />
+              <LeaderboardPage user={user} onNavigate={handleNavigate} />
             ) : (
               <AuthPage
                 initialMode="signup"
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
-                redirectNotice={redirectNotice || '⚡ Please sign up or log in to view the competitive leaderboard.'}
+                redirectNotice={redirectNotice || '⚡ Please sign up or log in to view rankings.'}
+                problems={problems}
               />
             )
           )}
@@ -727,15 +896,8 @@ export default function App() {
                 user={user}
                 problems={problems}
                 bookmarkedIds={bookmarkedIds}
-                onUpdateUser={(updated) => {
-                  const newUser = { ...user, ...updated };
-                  setUser(newUser);
-                  try {
-                    localStorage.setItem('dsahack_user', JSON.stringify(newUser));
-                  } catch {
-                    // ignore
-                  }
-                }}
+                recentSubmissions={recentSubmissions}
+                onUpdateUser={handleUpdateUser}
                 onNavigate={handleNavigate}
                 onSelectProblem={handleSelectProblem}
               />
@@ -745,6 +907,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || 'Please sign up or log in to view your profile.'}
+                problems={problems}
               />
             )
           )}
@@ -753,6 +916,8 @@ export default function App() {
             user ? (
               <AchievementsPage
                 user={user}
+                submissions={recentSubmissions}
+                problems={problems}
                 onNavigate={handleNavigate}
               />
             ) : (
@@ -761,6 +926,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || '⚡ Please sign up or log in to view achievements, unlock badges, and earn XP!'}
+                problems={problems}
               />
             )
           )}
@@ -768,8 +934,10 @@ export default function App() {
           {currentScreen === 'notes' && (
             user ? (
               <PersonalNotesPage
+                userId={user.id}
                 problems={problems}
                 bookmarkedIds={bookmarkedIds}
+                wrongAnswerIds={user.wrongAnswerIds}
                 onNavigate={handleNavigate}
                 onSelectProblem={handleSelectProblem}
               />
@@ -779,6 +947,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || '⚡ Please sign up or log in to access your personal notebook and notes.'}
+                problems={problems}
               />
             )
           )}
@@ -787,15 +956,7 @@ export default function App() {
             user ? (
               <SettingsPage
                 user={user}
-                onUpdateUser={(updated) => {
-                  const newUser = { ...user, ...updated };
-                  setUser(newUser);
-                  try {
-                    localStorage.setItem('dsahack_user', JSON.stringify(newUser));
-                  } catch {
-                    // ignore
-                  }
-                }}
+                onUpdateUser={handleUpdateUser}
                 onNavigate={handleNavigate}
                 onLogout={handleLogout}
               />
@@ -805,6 +966,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 onLoginSuccess={handleLoginSuccess}
                 redirectNotice={redirectNotice || 'Please sign up or log in to manage settings.'}
+                problems={problems}
               />
             )
           )}
@@ -815,22 +977,26 @@ export default function App() {
           <Footer onNavigate={handleNavigate} />
         )}
 
-        {/* Admin Topic & Syllabus Manager Modal */}
-        <AdminTopicManagerModal
-          isOpen={isTopicManagerOpen}
-          onClose={() => setIsTopicManagerOpen(false)}
-          initialMode={topicManagerMode}
-          initialLanguage={topicManagerLang}
-          onTopicsChanged={() => setTopicsRefreshKey((k) => k + 1)}
-        />
+        {/* Admin Topic & Syllabus Manager Modal (strictly restricted to verified admins) */}
+        {user?.role === 'admin' && (
+          <AdminTopicManagerModal
+            isOpen={isTopicManagerOpen}
+            onClose={() => setIsTopicManagerOpen(false)}
+            initialMode={topicManagerMode}
+            initialLanguage={topicManagerLang}
+            onTopicsChanged={() => setTopicsRefreshKey((k) => k + 1)}
+          />
+        )}
 
-        {/* Admin Content Studio Modal (Lessons, Quizzes, Threshold, Visual Lab, Playground) */}
-        <AdminContentStudioModal
-          isOpen={isContentStudioOpen}
-          onClose={() => setIsContentStudioOpen(false)}
-          initialTab={contentStudioTab}
-          onContentChanged={() => setStudioRefreshKey((k) => k + 1)}
-        />
+        {/* Admin Content Studio Modal (strictly restricted to verified admins) */}
+        {user?.role === 'admin' && (
+          <AdminContentStudioModal
+            isOpen={isContentStudioOpen}
+            onClose={() => setIsContentStudioOpen(false)}
+            initialTab={contentStudioTab}
+            onContentChanged={() => setStudioRefreshKey((k) => k + 1)}
+          />
+        )}
 
       </div>
     </ThemeProvider>

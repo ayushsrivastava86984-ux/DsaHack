@@ -1,25 +1,26 @@
-import React from 'react';
-import { ScreenId, UserProfile } from '../types';
-import { ACHIEVEMENTS } from '../data/mockData';
+import React, { useMemo } from 'react';
+import { Problem, ScreenId, UserProfile } from '../types';
+import { ExtendedSubmission } from '../services/submissionsService';
+import { computeAchievements } from '../utils/achievements';
 import { 
   Award, 
-  Flame, 
   Trophy, 
-  Zap, 
   CheckCircle2, 
   Lock, 
-  Sparkles, 
-  Target, 
-  Crown,
-  Star
 } from 'lucide-react';
 
 interface AchievementsPageProps {
   user: UserProfile;
+  submissions?: ExtendedSubmission[];
+  problems?: Problem[];
   onNavigate: (screen: ScreenId) => void;
 }
 
-export const AchievementsPage: React.FC<AchievementsPageProps> = ({ user, onNavigate }) => {
+export const AchievementsPage: React.FC<AchievementsPageProps> = ({
+  user,
+  submissions = [],
+  problems = [],
+}) => {
   const categories = [
     { id: 'all', label: 'All Badges' },
     { id: 'streak', label: 'Streaks' },
@@ -30,12 +31,30 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({ user, onNavi
 
   const [activeCategory, setActiveCategory] = React.useState('all');
 
-  const filteredBadges = ACHIEVEMENTS.filter((b) => {
+  const achievements = useMemo(
+    () => computeAchievements(user, submissions, problems),
+    [user, submissions, problems]
+  );
+
+  const filteredBadges = achievements.filter((b) => {
     if (activeCategory === 'all') return true;
     return b.category === activeCategory;
   });
 
-  const unlockedCount = ACHIEVEMENTS.filter((b) => b.unlocked).length;
+  const unlockedCount = achievements.filter((b) => b.unlocked).length;
+  const levelStepXp = 250;
+  const levelCeil = user.level * levelStepXp;
+  const xpInCurrentLevel = Math.max(0, user.xp - (user.level - 1) * levelStepXp);
+  const levelPct = Math.min(100, Math.round((xpInCurrentLevel / levelStepXp) * 100));
+
+  const rankTitle =
+    user.level >= 15
+      ? 'Grandmaster'
+      : user.level >= 10
+      ? 'Algorithm Architect'
+      : user.level >= 5
+      ? 'Problem Solver'
+      : 'Coding Explorer';
 
   return (
     <div className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-10">
@@ -51,11 +70,11 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({ user, onNavi
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
             Level {user.level} · <br />
-            <span className="text-[#F4A6C1]">Binary Alchemist</span>
+            <span className="text-[#F4A6C1]">{rankTitle}</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
-            Conquer algorithmic challenges to unlock collectible neo-brutalist badges, earn XP bonuses, and reach the Grandmaster tier.
+            Conquer algorithmic challenges to unlock collectible neo-brutalist badges, earn XP bonuses, and advance to the next tier.
           </p>
 
           {/* XP Progress Bar */}
@@ -63,13 +82,13 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({ user, onNavi
             <div className="flex justify-between text-xs font-bold">
               <span className="text-gray-500">Progression to Level {user.level + 1}</span>
               <span className="font-mono text-[#171717] dark:text-white tabular-nums">
-                {user.xp} / 4,000 XP
+                {user.xp.toLocaleString()} / {levelCeil.toLocaleString()} XP
               </span>
             </div>
             <div className="w-full h-3 rounded-full bg-white dark:bg-[#171717] neo-border-sm overflow-hidden p-0.5">
               <div 
-                className="h-full bg-[#F4A6C1] rounded-full" 
-                style={{ width: `${(user.xp / 4000) * 100}%` }}
+                className="h-full bg-[#F4A6C1] rounded-full transition-all" 
+                style={{ width: `${levelPct}%` }}
               ></div>
             </div>
           </div>
@@ -81,7 +100,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({ user, onNavi
             <Trophy className="w-8 h-8 text-amber-600 fill-amber-400" />
           </div>
           <div>
-            <p className="text-2xl font-extrabold tabular-nums">{unlockedCount} / {ACHIEVEMENTS.length}</p>
+            <p className="text-2xl font-extrabold tabular-nums">{unlockedCount} / {achievements.length}</p>
             <p className="text-xs font-bold text-gray-700">Collectible Badges Earned</p>
           </div>
         </div>

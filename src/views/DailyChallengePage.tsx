@@ -1,16 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ScreenId, Problem, UserProfile } from '../types';
-import { 
-  Flame, 
-  Clock, 
-  Calendar, 
-  Award, 
-  CheckCircle2, 
-  Play, 
-  ArrowRight,
-  ShieldCheck,
-  Zap,
-  Sparkles
+import {
+  Flame,
+  Clock,
+  CheckCircle2,
+  Play,
 } from 'lucide-react';
 
 interface DailyChallengePageProps {
@@ -19,7 +13,19 @@ interface DailyChallengePageProps {
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
   isDailySolved: boolean;
-  onSolveDaily: () => void;
+  solvedDates?: string[];
+}
+
+function getTimeUntilMidnight() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const diffSec = Math.max(0, Math.floor((midnight.getTime() - now.getTime()) / 1000));
+  return {
+    hours: Math.floor(diffSec / 3600),
+    minutes: Math.floor((diffSec % 3600) / 60),
+    seconds: diffSec % 60,
+  };
 }
 
 export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
@@ -28,36 +34,45 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
   onNavigate,
   onSelectProblem,
   isDailySolved,
-  onSolveDaily,
+  solvedDates = [],
 }) => {
   const dailyProblem =
     problems.find((p) => p.contentType !== 'programming' && p.isPublished !== false) ||
     problems[0] ||
     null;
 
-  // Simulated live countdown timer to midnight
-  const [timeLeft, setTimeLeft] = useState({ hours: 7, minutes: 34, seconds: 12 });
+  // Real live countdown timer to local midnight
+  const [timeLeft, setTimeLeft] = useState(getTimeUntilMidnight);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: 59, seconds: 59 };
-        if (prev.hours > 0) return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        return { hours: 23, minutes: 59, seconds: 59 };
-      });
+      setTimeLeft(getTimeUntilMidnight());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // 31 days calendar history
-  const calendarDays = Array.from({ length: 30 }, (_, i) => {
-    const dayNum = i + 1;
-    const isCompleted = dayNum <= 14;
-    const isToday = dayNum === 15;
-    const isFuture = dayNum > 15;
-    return { dayNum, isCompleted, isToday, isFuture };
-  });
+  const { monthLabel, shortMonth, calendarDays } = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const monthIdx = now.getMonth();
+    const todayDate = now.getDate();
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    const solvedSet = new Set(solvedDates);
+
+    const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const abbrMonth = now.toLocaleDateString('en-US', { month: 'short' });
+
+    const days = Array.from({ length: daysInMonth }, (_, i) => {
+      const dayNum = i + 1;
+      const iso = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      const isCompleted = solvedSet.has(iso) || (dayNum === todayDate && isDailySolved);
+      const isToday = dayNum === todayDate;
+      const isFuture = dayNum > todayDate;
+      return { dayNum, iso, isCompleted, isToday, isFuture };
+    });
+
+    return { monthLabel: monthName, shortMonth: abbrMonth, calendarDays: days };
+  }, [solvedDates, isDailySolved]);
 
   return (
     <div className="py-6 sm:py-10 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-10">
@@ -133,27 +148,20 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
               className="px-6 py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center gap-2 disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>{isDailySolved ? 'Review Solved Solution' : 'Solve Mission (+50 XP)'}</span>
+              <span>{isDailySolved ? 'Review Solved Solution' : 'Solve in Coding Workspace (+50 XP)'}</span>
             </button>
 
-            {isDailySolved ? (
+            {isDailySolved && (
               <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-xs">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Mission Completed for Today! Streak preserved.</span>
               </div>
-            ) : (
-              <button
-                onClick={onSolveDaily}
-                className="px-4 py-3 rounded-xl bg-white dark:bg-[#2a2a2a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold neo-btn"
-              >
-                Simulate Direct Completion
-              </button>
             )}
           </div>
 
         </div>
 
-        {/* Streak & Freeze Status Box (4 Cols) */}
+        {/* Streak & Consistency Box (4 Cols) */}
         <div className="w-full lg:w-80 p-6 rounded-3xl bg-[#D8EEDC] neo-border neo-shadow flex flex-col justify-between space-y-6 text-[#171717]">
           
           <div className="space-y-2">
@@ -167,17 +175,21 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
             </div>
 
             <p className="text-xs text-gray-800 leading-relaxed">
-              Solve today's mission before midnight to advance your streak to <strong>{user.streak + 1} days</strong>!
+              {isDailySolved
+                ? `Today's mission is complete. Your best streak is ${user.maxStreak} days.`
+                : `Solve today's mission in the Coding Workspace before midnight to advance your streak to ${user.streak + 1} days!`}
             </p>
           </div>
 
           <div className="p-3.5 rounded-xl bg-white neo-border-sm space-y-1.5 text-xs">
             <div className="flex justify-between items-center font-bold">
-              <span>Streak Freeze Available</span>
-              <span className="px-1.5 py-0.5 rounded bg-[#FFF0B3] text-[10px]">1 Active</span>
+              <span>Longest Streak</span>
+              <span className="px-1.5 py-0.5 rounded bg-[#FFF0B3] text-[10px]">
+                {user.maxStreak} Days
+              </span>
             </div>
             <p className="text-[11px] text-gray-600">
-              Protects your streak automatically if you miss a single day.
+              Complete at least one published problem each calendar day to extend your active streak.
             </p>
           </div>
 
@@ -191,10 +203,10 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <h3 className="text-xl font-extrabold text-[#171717] dark:text-white">
-              November 2026 Daily Mission Tracker
+              {monthLabel} Daily Mission Tracker
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Consistency matrix. Color green represents completed daily challenges.
+              Consistency matrix. Green tiles represent days with completed daily challenges.
             </p>
           </div>
 
@@ -209,12 +221,12 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-gray-100 dark:bg-gray-800 border inline-block"></span>
-              <span className="text-gray-700 dark:text-gray-300">Upcoming</span>
+              <span className="text-gray-700 dark:text-gray-300">Remaining</span>
             </span>
           </div>
         </div>
 
-        {/* 30 Days Grid */}
+        {/* Days Grid */}
         <div className="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-10 gap-2.5">
           {calendarDays.map((d) => (
             <div
@@ -230,10 +242,12 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
               <div className="text-xs text-left">Day {d.dayNum}</div>
               <div className="flex justify-center">
                 {d.isCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-800" />}
-                {d.isToday && <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" />}
+                {d.isToday && !d.isCompleted && (
+                  <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" />
+                )}
               </div>
               <div className="text-[10px] font-mono">
-                {d.isCompleted ? '+50 XP' : d.isToday ? 'LIVE' : 'Nov ' + d.dayNum}
+                {d.isCompleted ? '+50 XP' : d.isToday ? 'LIVE' : `${shortMonth} ${d.dayNum}`}
               </div>
             </div>
           ))}

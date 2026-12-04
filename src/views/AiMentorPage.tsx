@@ -73,14 +73,21 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
   );
 
   useEffect(() => {
-    if (!activeProblem && (contextProblem || availableProblems[0])) {
-      const next = contextProblem || availableProblems[0];
+    const next = contextProblem || availableProblems[0];
+    if (next && (!activeProblem || (contextProblem && activeProblem.id !== contextProblem.id))) {
       setActiveProblem(next);
-      if (!userCodeInput && next) {
+      setDetectiveResult(null);
+      setDetectiveError(null);
+      if (contextCode) {
+        setUserCodeInput(contextCode);
+      } else {
         setUserCodeInput(next.starterCode[next.language || contextLanguage] || '');
       }
+    } else if (contextCode && contextCode !== userCodeInput) {
+      setUserCodeInput(contextCode);
     }
-  }, [activeProblem, contextProblem, availableProblems, contextLanguage, userCodeInput]);
+  }, [contextProblem, contextCode, availableProblems, contextLanguage, activeProblem, userCodeInput]);
+
   const [detectiveResult, setDetectiveResult] = useState<MistakeAnalysis | null>(null);
   const [detectiveError, setDetectiveError] = useState<string | null>(null);
   const [isRunningDetective, setIsRunningDetective] = useState(false);
@@ -141,21 +148,26 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
   const handleRunMistakeDetective = async () => {
     setIsRunningDetective(true);
     setDetectiveError(null);
+    const knownVerdict =
+      contextVerdict === 'Compilation Error' ||
+      contextVerdict === 'Runtime Error' ||
+      contextVerdict === 'Time Limit Exceeded' ||
+      contextVerdict === 'Wrong Answer'
+        ? contextVerdict
+        : undefined;
+
     const res = await requestMistakeDetective({
       problem: activeProblem,
       userCode: userCodeInput,
       language: contextLanguage,
       helpLevel,
-      executionResult: {
-        mode: 'run',
-        verdict:
-          contextVerdict === 'Compilation Error' ||
-          contextVerdict === 'Runtime Error' ||
-          contextVerdict === 'Time Limit Exceeded'
-            ? contextVerdict
-            : 'Wrong Answer',
-        compileOutput: contextErrorOutput || undefined,
-      },
+      executionResult: knownVerdict
+        ? {
+            mode: 'run',
+            verdict: knownVerdict,
+            compileOutput: contextErrorOutput || undefined,
+          }
+        : undefined,
     });
     setIsRunningDetective(false);
     if (!res.ok || !res.analysis) {

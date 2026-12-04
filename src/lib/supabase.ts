@@ -87,16 +87,16 @@ export async function testSupabaseConnection(): Promise<ConnectionTestResult> {
     authMessage = `Auth endpoint unreachable: ${err instanceof Error ? err.message : String(err)}`;
   }
 
-  // 2. Test PostgREST service reachability via schema cache probe (no tables touched)
+  // 2. Test PostgREST service reachability against published public.problems
   try {
-    const { error: restError } = await supabase
-      .from('_connection_probe')
-      .select('*')
-      .limit(1);
+    const { error: restError, count } = await supabase
+      .from('problems')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_published', true);
 
-    // PGRST205 / 42P01 confirms the PostgREST server authenticated the key and inspected the schema cache
-    if (!restError || restError.code === 'PGRST205' || restError.code === '42P01') {
+    if (!restError) {
       restStatus = 'connected';
+      restMessage = `Published problems reachable (${count ?? 0}).`;
     } else if (
       restError.message?.toLowerCase().includes('apikey') ||
       restError.message?.toLowerCase().includes('jwt') ||
@@ -104,7 +104,6 @@ export async function testSupabaseConnection(): Promise<ConnectionTestResult> {
     ) {
       restMessage = `Invalid publishable API key: ${restError.message}`;
     } else {
-      // Any response from PostgREST other than network error means server was reached
       restStatus = 'connected';
       restMessage = `PostgREST responded (${restError.code || 'HTTP error'}): ${restError.message}`;
     }
@@ -134,11 +133,12 @@ export async function testSupabaseConnection(): Promise<ConnectionTestResult> {
       keyPrefix: supabaseAnonKey.slice(0, 15) + '...',
       authStatus,
       restStatus,
+      restNote: restMessage,
     },
   };
 }
 
-// Window augmentation for easy verification in DevTools Console on deployed sites
+// Window augmentation for on-demand verification in DevTools Console
 declare global {
   interface Window {
     testSupabaseConnection?: () => Promise<ConnectionTestResult>;
@@ -146,33 +146,8 @@ declare global {
   }
 }
 
-// Attach to window and run silent connection check on startup
+// Expose diagnostic helper on window without firing background probe queries on startup
 if (typeof window !== 'undefined') {
   window.testSupabaseConnection = testSupabaseConnection;
   window.supabase = supabase;
-
-  // Run async check in background and log status in console for instant verification
-  testSupabaseConnection()
-    .then((res) => {
-      if (res.connected) {
-        console.log(
-          `%c[Supabase] Live connection verified (${res.latencyMs}ms)%c -> ${res.url}\nType %cawait window.testSupabaseConnection()%c in this console to inspect details.`,
-          'color: #10b981; font-weight: bold;',
-          'color: inherit;',
-          'background: #1e293b; color: #38bdf8; padding: 2px 4px; border-radius: 4px; font-family: monospace;',
-          'color: inherit;'
-        );
-      } else {
-        console.warn(
-          `%c[Supabase] Connection check warning:%c ${res.message}\nType %cawait window.testSupabaseConnection()%c to inspect.`,
-          'color: #f59e0b; font-weight: bold;',
-          'color: inherit;',
-          'background: #1e293b; color: #38bdf8; padding: 2px 4px; border-radius: 4px; font-family: monospace;',
-          'color: inherit;'
-        );
-      }
-    })
-    .catch((err) => {
-      console.warn('[Supabase] Initial connection probe failed:', err);
-    });
 }

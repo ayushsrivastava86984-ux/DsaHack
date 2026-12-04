@@ -1,25 +1,21 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScreenId, UserProfile, Problem } from '../types';
-import { ACHIEVEMENTS } from '../data/mockData';
+import { ExtendedSubmission } from '../services/submissionsService';
+import { computeAchievements } from '../utils/achievements';
+import { getTodayIsoDate } from '../utils/userData';
 import { 
-  User, 
-  Flame, 
   Award, 
   Calendar, 
   Bookmark, 
-  CheckCircle2, 
   Edit3, 
-  Code2, 
-  Clock, 
-  Sparkles,
-  Trophy,
-  ExternalLink
+  Lock,
 } from 'lucide-react';
 
 interface StudentProfilePageProps {
   user: UserProfile;
   problems?: Problem[];
   bookmarkedIds?: string[];
+  recentSubmissions?: ExtendedSubmission[];
   onUpdateUser: (updated: Partial<UserProfile>) => void;
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
@@ -29,15 +25,28 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   user,
   problems = [],
   bookmarkedIds = [],
+  recentSubmissions = [],
   onUpdateUser,
   onNavigate,
   onSelectProblem,
 }) => {
-  const bookmarkedProblems = problems.filter(
-    (p) => bookmarkedIds.includes(p.id) || user.bookmarkedProblemIds.includes(p.id)
+  const bookmarkedProblems = useMemo(
+    () =>
+      problems.filter(
+        (p) => bookmarkedIds.includes(p.id) || user.bookmarkedProblemIds.includes(p.id)
+      ),
+    [problems, bookmarkedIds, user.bookmarkedProblemIds]
   );
-  const displaySavedProblems =
-    bookmarkedProblems.length > 0 ? bookmarkedProblems.slice(0, 3) : problems.slice(0, 3);
+
+  const achievements = useMemo(
+    () => computeAchievements(user, recentSubmissions, problems),
+    [user, recentSubmissions, problems]
+  );
+  const unlockedAchievements = achievements.filter((a) => a.unlocked);
+  const previewBadges = unlockedAchievements.length > 0
+    ? unlockedAchievements.slice(0, 4)
+    : achievements.slice(0, 4);
+
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(user.name);
   const [username, setUsername] = useState(user.username);
@@ -50,14 +59,53 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
     setIsEditing(false);
   };
 
-  // Generate 52 weeks activity heatmap matrix
-  const weeks = Array.from({ length: 48 }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => {
-      const active = (w * 7 + d) % 4 === 0 || (w > 40 && (w * 7 + d) % 2 === 0);
-      const intensity = active ? ((w + d) % 3) + 1 : 0;
-      return intensity;
-    })
-  );
+  const currentYear = new Date().getFullYear();
+
+  const { weeks, currentYearCount } = useMemo(() => {
+    const countsByDate = new Map<string, number>();
+    let yearTotal = 0;
+
+    recentSubmissions.forEach((sub) => {
+      if (!sub.createdAt) return;
+      const d = new Date(sub.createdAt);
+      if (Number.isNaN(d.getTime())) return;
+      const iso = getTodayIsoDate(d);
+      countsByDate.set(iso, (countsByDate.get(iso) || 0) + 1);
+      if (d.getFullYear() === currentYear) {
+        yearTotal += 1;
+      }
+    });
+
+    // Build 48 weeks ending on the current week's Saturday
+    const today = new Date();
+    const daysToWeekEnd = 6 - today.getDay();
+    const endDate = new Date(today);
+    endDate.setDate(today.getDate() + daysToWeekEnd);
+    const totalDays = 48 * 7;
+    const startDate = new Date(endDate);
+    startDate.setDate(endDate.getDate() - totalDays + 1);
+
+    const grid = Array.from({ length: 48 }, (_, w) =>
+      Array.from({ length: 7 }, (_, d) => {
+        const cellDate = new Date(startDate);
+        cellDate.setDate(startDate.getDate() + w * 7 + d);
+        const iso = getTodayIsoDate(cellDate);
+        const count = countsByDate.get(iso) || 0;
+        const level = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : 3;
+        return { iso, count, level };
+      })
+    );
+
+    return { weeks: grid, currentYearCount: yearTotal };
+  }, [recentSubmissions, currentYear]);
+
+  const initials = user.name
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || 'DH';
 
   return (
     <div className="py-6 sm:py-10 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-8">
@@ -67,13 +115,19 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
           <div className="relative">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl neo-border overflow-hidden bg-[#F4A6C1] shadow-[3px_3px_0px_0px_#171717]">
-              <img 
-                src={user.avatar} 
-                alt={user.name} 
-                className="w-full h-full object-cover" 
-                referrerPolicy="no-referrer"
-              />
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl neo-border overflow-hidden bg-[#F4A6C1] shadow-[3px_3px_0px_0px_#171717] flex items-center justify-center">
+              {user.avatar ? (
+                <img 
+                  src={user.avatar} 
+                  alt={user.name} 
+                  className="w-full h-full object-cover" 
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#171717]">
+                  {initials}
+                </span>
+              )}
             </div>
             <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-[#D8EEDC] text-[#171717] neo-border-sm text-[10px] font-extrabold">
               Lvl {user.level}
@@ -87,7 +141,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               </h1>
               <span className="text-xs font-mono text-gray-500">@{user.username}</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#FFF0B3] text-[#171717]">
-                Student
+                {user.role === 'admin' ? 'Admin' : 'Student'}
               </span>
             </div>
 
@@ -96,8 +150,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
             </p>
 
             <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 pt-1 flex-wrap">
-              <span>{user.college}</span>
-              <span>·</span>
+              {user.college && (
+                <>
+                  <span>{user.college}</span>
+                  <span>·</span>
+                </>
+              )}
               <span>Member since {user.joinedDate}</span>
               <span>·</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-bold">
@@ -108,7 +166,13 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         </div>
 
         <button
-          onClick={() => setIsEditing(true)}
+          onClick={() => {
+            setName(user.name);
+            setUsername(user.username);
+            setBio(user.bio);
+            setCollege(user.college || '');
+            setIsEditing(true);
+          }}
           className="px-4 py-2 rounded-xl bg-[#FFF4E6] dark:bg-[#2a2a2a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold neo-btn flex items-center gap-2 shrink-0"
         >
           <Edit3 className="w-3.5 h-3.5" />
@@ -138,7 +202,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         <div className="p-5 rounded-2xl bg-[#FFF0B3] neo-border neo-shadow text-[#171717]">
           <p className="text-[11px] font-bold text-amber-900 uppercase">Total XP Points</p>
           <p className="text-3xl font-extrabold tabular-nums mt-1">{user.xp.toLocaleString()}</p>
-          <p className="text-[11px] text-gray-700 mt-1">Level {user.level} · Master Rank</p>
+          <p className="text-[11px] text-gray-700 mt-1">Level {user.level} · Verified XP</p>
         </div>
 
         <div className="p-5 rounded-2xl bg-[#F4A6C1] neo-border neo-shadow text-[#171717]">
@@ -149,17 +213,17 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
 
       </div>
 
-      {/* ACTIVITY HEATMAP (GitHub-style 52 Weeks Grid) */}
+      {/* ACTIVITY HEATMAP (GitHub-style 48 Weeks Grid) */}
       <div className="p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#F4A6C1]" />
             <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
-              Annual Coding Activity Heatmap
+              Coding Activity Heatmap
             </h3>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono text-gray-500">
-            <span>238 Solves in 2026</span>
+            <span>{currentYearCount} Submissions in {currentYear}</span>
             <span className="sm:hidden text-[10px] text-gray-400 font-sans">(Scroll →)</span>
           </div>
         </div>
@@ -168,7 +232,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           <div className="flex gap-1 min-w-[700px]">
             {weeks.map((week, wIdx) => (
               <div key={wIdx} className="flex flex-col gap-1">
-                {week.map((level, dIdx) => {
+                {week.map((cell, dIdx) => {
                   const colors = [
                     'bg-gray-100 dark:bg-[#1a1a1a]',
                     'bg-[#D8EEDC]/60',
@@ -178,8 +242,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
                   return (
                     <div
                       key={dIdx}
-                      className={`w-3 h-3 rounded-sm ${colors[level]} transition-colors`}
-                      title={`Activity Level ${level}`}
+                      className={`w-3 h-3 rounded-sm ${colors[cell.level]} transition-colors`}
+                      title={`${cell.iso}: ${cell.count} submission${cell.count === 1 ? '' : 's'}`}
                     ></div>
                   );
                 })}
@@ -205,7 +269,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         <div className="lg:col-span-6 p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
-              Unlocked Badges ({ACHIEVEMENTS.filter(a => a.unlocked).length})
+              Unlocked Badges ({unlockedAchievements.length})
             </h3>
             <button
               onClick={() => onNavigate('achievements')}
@@ -216,17 +280,29 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {ACHIEVEMENTS.slice(0, 4).map((badge) => (
+            {previewBadges.map((badge) => (
               <div 
                 key={badge.id}
-                className="p-3.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] flex items-center gap-3"
+                className={`p-3.5 rounded-xl neo-border-sm flex items-center gap-3 ${
+                  badge.unlocked
+                    ? 'bg-[#FFF4E6]/50 dark:bg-[#1a1a1a]'
+                    : 'bg-gray-50 dark:bg-[#1a1a1a]/60 opacity-75'
+                }`}
               >
-                <div className="w-10 h-10 rounded-lg bg-[#FFF0B3] neo-border-sm flex items-center justify-center font-bold shrink-0">
-                  <Award className="w-5 h-5 text-amber-700" />
+                <div className={`w-10 h-10 rounded-lg neo-border-sm flex items-center justify-center font-bold shrink-0 ${
+                  badge.unlocked ? 'bg-[#FFF0B3]' : 'bg-gray-200 dark:bg-gray-800'
+                }`}>
+                  {badge.unlocked ? (
+                    <Award className="w-5 h-5 text-amber-700" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-gray-500" />
+                  )}
                 </div>
-                <div>
-                  <p className="text-xs font-bold text-[#171717] dark:text-white">{badge.title}</p>
-                  <p className="text-[10px] text-gray-500 line-clamp-1">{badge.description}</p>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#171717] dark:text-white truncate">{badge.title}</p>
+                  <p className="text-[10px] text-gray-500 line-clamp-1">
+                    {badge.unlocked ? badge.description : `${badge.progress}/${badge.maxProgress} to unlock`}
+                  </p>
                 </div>
               </div>
             ))}
@@ -248,12 +324,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           </div>
 
           <div className="space-y-2.5">
-            {displaySavedProblems.length === 0 ? (
+            {bookmarkedProblems.length === 0 ? (
               <p className="text-xs text-gray-500">
-                Bookmark questions while solving to save them here.
+                No bookmarked problems yet. Bookmark questions while practicing to save them here.
               </p>
             ) : (
-              displaySavedProblems.map((prob) => (
+              bookmarkedProblems.slice(0, 4).map((prob) => (
                 <div 
                   key={prob.id}
                   onClick={() => {

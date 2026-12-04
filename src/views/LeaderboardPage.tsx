@@ -1,35 +1,41 @@
 import React, { useState } from 'react';
-import { ScreenId } from '../types';
-import { LEADERBOARD_DATA } from '../data/mockData';
+import { ScreenId, UserProfile } from '../types';
 import { 
   Trophy, 
-  Medal, 
-  Award, 
-  Crown, 
   Search, 
-  Building2, 
-  TrendingUp, 
-  Sparkles,
-  ArrowRight
+  Crown, 
 } from 'lucide-react';
 
 interface LeaderboardPageProps {
+  user: UserProfile;
   onNavigate: (screen: ScreenId) => void;
 }
 
-export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ onNavigate }) => {
+export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNavigate }) => {
   const [activeTab, setActiveTab] = useState<'global' | 'college' | 'weekly' | 'monthly'>('global');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const top3 = [LEADERBOARD_DATA[1], LEADERBOARD_DATA[0], LEADERBOARD_DATA[2]]; // 2nd, 1st, 3rd for podium arrangement
+  const standings = [
+    {
+      rank: 1,
+      name: user.name,
+      username: user.username,
+      rating: user.rating,
+      solved: user.solvedCount,
+      xp: user.xp,
+      college: user.college || 'Independent Learner',
+      isYou: true,
+    },
+  ];
 
-  const filteredList = LEADERBOARD_DATA.filter((user) => {
+  const filteredList = standings.filter((entry) => {
+    if (activeTab === 'college' && !user.college) return false;
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
-      user.name.toLowerCase().includes(q) ||
-      user.username.toLowerCase().includes(q) ||
-      user.college.toLowerCase().includes(q)
+      entry.name.toLowerCase().includes(q) ||
+      entry.username.toLowerCase().includes(q) ||
+      entry.college.toLowerCase().includes(q)
     );
   });
 
@@ -49,62 +55,59 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ onNavigate }) 
         </h1>
 
         <p className="text-sm text-gray-700 dark:text-gray-300">
-          Rankings computed from verified contest ratings, total algorithmic problems conquered, and streak consistency.
+          Rankings computed strictly from verified session ratings, solved challenges, and earned XP.
         </p>
       </div>
 
-      {/* TOP-THREE PODIUM (1st, 2nd, 3rd) with Neo-brutalist blocks */}
-      <div className="max-w-4xl mx-auto pt-6 pb-2">
+      {/* CURRENT STANDING SPOTLIGHT PODIUM */}
+      <div className="max-w-4xl mx-auto pt-4 pb-2">
         <div className="grid grid-cols-3 gap-3 sm:gap-6 items-end">
           
-          {/* 2nd Place (Silver) */}
+          {/* 2nd Place Slot */}
           <div className="flex flex-col items-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-sm mb-2 shadow-[2px_2px_0px_0px_#171717]">
-              {top3[0].name.slice(0, 2)}
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
+              —
             </div>
-            <p className="text-xs sm:text-sm font-bold text-center text-[#171717] dark:text-white truncate w-full">
-              {top3[0].name}
+            <p className="text-xs sm:text-sm font-bold text-center text-gray-500 truncate w-full">
+              Awaiting Peer #2
             </p>
-            <p className="text-[10px] text-gray-500 font-mono mb-2">{top3[0].rating} pts</p>
+            <p className="text-[10px] text-gray-400 font-mono mb-2">— pts</p>
 
-            {/* Podium Block 2 */}
-            <div className="w-full h-32 sm:h-40 rounded-t-2xl bg-[#D8EEDC] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow">
+            <div className="w-full h-28 sm:h-36 rounded-t-2xl bg-[#D8EEDC] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow">
               <span className="text-2xl sm:text-4xl font-extrabold">2</span>
               <span className="text-[10px] font-bold uppercase tracking-wider">Silver</span>
             </div>
           </div>
 
-          {/* 1st Place (Gold / Champion) */}
+          {/* 1st Place (Current Active Account) */}
           <div className="flex flex-col items-center -mt-6">
             <div className="relative mb-2">
-              <Crown className="w-7 h-7 text-amber-500 absolute -top-5 left-1/2 -translate-x-1/2 animate-bounce" />
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl neo-border bg-[#F4A6C1] flex items-center justify-center font-extrabold text-base shadow-[3px_3px_0px_0px_#171717]">
-                {top3[1].name.slice(0, 2)}
+              <Crown className="w-7 h-7 text-amber-500 absolute -top-5 left-1/2 -translate-x-1/2" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl neo-border bg-[#F4A6C1] flex items-center justify-center font-extrabold text-base shadow-[3px_3px_0px_0px_#171717] text-[#171717]">
+                {user.name.slice(0, 2).toUpperCase()}
               </div>
             </div>
             <p className="text-xs sm:text-base font-extrabold text-center text-[#171717] dark:text-white truncate w-full">
-              {top3[1].name}
+              {user.name}
             </p>
-            <p className="text-[11px] text-amber-600 font-mono font-bold mb-2">{top3[1].rating} pts</p>
+            <p className="text-[11px] text-amber-600 font-mono font-bold mb-2">{user.rating} pts</p>
 
-            {/* Podium Block 1 */}
-            <div className="w-full h-44 sm:h-52 rounded-t-2xl bg-[#FFF0B3] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow-lg">
+            <div className="w-full h-40 sm:h-48 rounded-t-2xl bg-[#FFF0B3] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow-lg">
               <span className="text-3xl sm:text-5xl font-extrabold">1</span>
-              <span className="text-xs font-bold uppercase tracking-wider">Champion</span>
+              <span className="text-xs font-bold uppercase tracking-wider">Your Standing</span>
             </div>
           </div>
 
-          {/* 3rd Place (Bronze) */}
+          {/* 3rd Place Slot */}
           <div className="flex flex-col items-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-sm mb-2 shadow-[2px_2px_0px_0px_#171717]">
-              {top3[2].name.slice(0, 2)}
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
+              —
             </div>
-            <p className="text-xs sm:text-sm font-bold text-center text-[#171717] dark:text-white truncate w-full">
-              {top3[2].name}
+            <p className="text-xs sm:text-sm font-bold text-center text-gray-500 truncate w-full">
+              Awaiting Peer #3
             </p>
-            <p className="text-[10px] text-gray-500 font-mono mb-2">{top3[2].rating} pts</p>
+            <p className="text-[10px] text-gray-400 font-mono mb-2">— pts</p>
 
-            {/* Podium Block 3 */}
             <div className="w-full h-24 sm:h-32 rounded-t-2xl bg-[#F4A6C1] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow">
               <span className="text-2xl sm:text-4xl font-extrabold">3</span>
               <span className="text-[10px] font-bold uppercase tracking-wider">Bronze</span>
@@ -117,7 +120,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ onNavigate }) 
       {/* FILTER BAR: Global · College · Weekly · Monthly */}
       <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col sm:flex-row items-center justify-between gap-4">
         
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-center">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-center overflow-x-auto">
           {[
             { id: 'global', label: 'Global Ranking' },
             { id: 'college', label: 'College Teams' },
@@ -127,7 +130,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ onNavigate }) 
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
+              className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'bg-[#171717] text-white shadow-sm dark:bg-[#F4A6C1] dark:text-[#171717]'
                   : 'text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white'
@@ -154,152 +157,134 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ onNavigate }) 
       {/* FULL LEADERBOARD - RESPONSIVE DUAL VIEW */}
       <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
         
-        {/* MOBILE CARDS VIEW (< md) */}
-        <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
-          {filteredList.map((user) => {
-            const isYou = user.name.includes('(You)');
-
-            return (
-              <div 
-                key={user.rank}
-                className={`p-3.5 space-y-2.5 transition-colors ${
-                  isYou ? 'bg-[#FFF0B3]/40 dark:bg-amber-950/20' : 'hover:bg-gray-50 dark:hover:bg-[#262626]'
-                }`}
+        {filteredList.length === 0 ? (
+          <div className="p-8 text-center space-y-2">
+            <p className="text-sm font-bold text-[#171717] dark:text-white">
+              {activeTab === 'college' && !user.college
+                ? 'Add your College / University in your Profile to view collegiate standings.'
+                : 'No leaderboard entries match your search.'}
+            </p>
+            {activeTab === 'college' && !user.college && (
+              <button
+                onClick={() => onNavigate('profile')}
+                className="px-4 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold neo-btn"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="shrink-0">
-                      {user.rank <= 3 ? (
-                        <span className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-extrabold text-xs shadow-sm ${
-                          user.rank === 1 
-                            ? 'bg-amber-400 text-black' 
-                            : user.rank === 2 
-                            ? 'bg-gray-300 text-black' 
-                            : 'bg-amber-700 text-white'
-                        }`}>
-                          {user.rank}
-                        </span>
-                      ) : (
-                        <span className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-800 inline-flex items-center justify-center font-mono text-xs font-bold text-gray-500">
-                          #{user.rank}
-                        </span>
-                      )}
-                    </div>
+                Update Profile
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* MOBILE CARDS VIEW (< md) */}
+            <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
+              {filteredList.map((entry) => (
+                <div 
+                  key={entry.rank}
+                  className="p-3.5 space-y-2.5 bg-[#FFF0B3]/40 dark:bg-amber-950/20 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-7 h-7 rounded-full inline-flex items-center justify-center font-extrabold text-xs shadow-sm bg-amber-400 text-black shrink-0">
+                        {entry.rank}
+                      </span>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="font-extrabold text-xs text-[#171717] dark:text-white truncate">
-                          {user.name}
-                        </p>
-                        {isYou && (
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-extrabold text-xs text-[#171717] dark:text-white truncate">
+                            {entry.name}
+                          </p>
                           <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#F4A6C1] text-[#171717]">
                             You
                           </span>
-                        )}
+                        </div>
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
+                          {entry.college}
+                        </p>
                       </div>
-                      <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
-                        {user.college}
-                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm font-mono font-extrabold text-xs text-[#171717] dark:text-white inline-block">
+                        {entry.rating} pts
+                      </span>
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm font-mono font-extrabold text-xs text-[#171717] dark:text-white inline-block">
-                      {user.rating} pts
-                    </span>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-800">
+                    <span>{entry.solved} Solved</span>
+                    <span className="font-bold text-amber-600">{entry.xp.toLocaleString()} XP</span>
                   </div>
                 </div>
+              ))}
+            </div>
 
-                <div className="flex items-center justify-between text-[11px] font-mono text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-800">
-                  <span>{user.solved} Solved</span>
-                  <span className="font-bold text-amber-600">{user.xp.toLocaleString()} XP</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* DESKTOP TABLE VIEW (>= md) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b-2 border-[#171717] dark:border-[#383838] bg-[#FFF4E6] dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300 font-extrabold uppercase tracking-wider">
-              <tr>
-                <th className="py-3.5 px-4 w-16 text-center">Rank</th>
-                <th className="py-3.5 px-4">Student</th>
-                <th className="py-3.5 px-4">College</th>
-                <th className="py-3.5 px-4">Problems Solved</th>
-                <th className="py-3.5 px-4">XP Points</th>
-                <th className="py-3.5 px-4 text-right">Contest Rating</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {filteredList.map((user) => {
-                const isYou = user.name.includes('(You)');
-
-                return (
-                  <tr 
-                    key={user.rank}
-                    className={`transition-colors ${
-                      isYou 
-                        ? 'bg-[#FFF0B3]/40 dark:bg-amber-950/20 font-bold' 
-                        : 'hover:bg-gray-50 dark:hover:bg-[#282828]'
-                    }`}
-                  >
-                    <td className="py-3.5 px-4 text-center font-extrabold">
-                      {user.rank <= 3 ? (
-                        <span className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-bold text-xs ${
-                          user.rank === 1 
-                            ? 'bg-amber-400 text-black' 
-                            : user.rank === 2 
-                            ? 'bg-gray-300 text-black' 
-                            : 'bg-amber-700 text-white'
-                        }`}>
-                          {user.rank}
+            {/* DESKTOP TABLE VIEW (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b-2 border-[#171717] dark:border-[#383838] bg-[#FFF4E6] dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300 font-extrabold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3.5 px-4 w-16 text-center">Rank</th>
+                    <th className="py-3.5 px-4">Student</th>
+                    <th className="py-3.5 px-4">College</th>
+                    <th className="py-3.5 px-4">Problems Solved</th>
+                    <th className="py-3.5 px-4">XP Points</th>
+                    <th className="py-3.5 px-4 text-right">Contest Rating</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {filteredList.map((entry) => (
+                    <tr 
+                      key={entry.rank}
+                      className="bg-[#FFF0B3]/40 dark:bg-amber-950/20 font-bold transition-colors"
+                    >
+                      <td className="py-3.5 px-4 text-center font-extrabold">
+                        <span className="w-6 h-6 rounded-full inline-flex items-center justify-center font-bold text-xs bg-amber-400 text-black">
+                          {entry.rank}
                         </span>
-                      ) : (
-                        <span className="text-gray-500 font-mono">#{user.rank}</span>
-                      )}
-                    </td>
+                      </td>
 
-                    <td className="py-3.5 px-4 font-bold text-[#171717] dark:text-white">
-                      <div className="flex items-center gap-2">
-                        <span className="w-7 h-7 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[11px] text-[#171717]">
-                          {user.name.slice(0, 2)}
-                        </span>
-                        <div>
-                          <p className="leading-none">{user.name}</p>
-                          <p className="text-[10px] text-gray-500 font-normal mt-0.5">@{user.username}</p>
-                        </div>
-                        {isYou && (
+                      <td className="py-3.5 px-4 font-bold text-[#171717] dark:text-white">
+                        <div className="flex items-center gap-2">
+                          <span className="w-7 h-7 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[11px] text-[#171717]">
+                            {entry.name.slice(0, 2).toUpperCase()}
+                          </span>
+                          <div>
+                            <p className="leading-none">{entry.name}</p>
+                            <p className="text-[10px] text-gray-500 font-normal mt-0.5">@{entry.username}</p>
+                          </div>
                           <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#F4A6C1] text-[#171717]">
                             You
                           </span>
-                        )}
-                      </div>
-                    </td>
+                        </div>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-gray-600 dark:text-gray-400">
-                      {user.college}
-                    </td>
+                      <td className="py-3.5 px-4 text-gray-600 dark:text-gray-400">
+                        {entry.college}
+                      </td>
 
-                    <td className="py-3.5 px-4 font-mono tabular-nums text-gray-700 dark:text-gray-300">
-                      {user.solved} Solved
-                    </td>
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-gray-700 dark:text-gray-300">
+                        {entry.solved} Solved
+                      </td>
 
-                    <td className="py-3.5 px-4 font-mono font-bold text-amber-600 tabular-nums">
-                      {user.xp.toLocaleString()} XP
-                    </td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-amber-600 tabular-nums">
+                        {entry.xp.toLocaleString()} XP
+                      </td>
 
-                    <td className="py-3.5 px-4 text-right">
-                      <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm font-mono font-extrabold text-xs text-[#171717] dark:text-white">
-                        {user.rating}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <td className="py-3.5 px-4 text-right">
+                        <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm font-mono font-extrabold text-xs text-[#171717] dark:text-white">
+                          {entry.rating}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-[#FFF4E6]/30 dark:bg-[#1a1a1a] text-[11px] text-gray-600 dark:text-gray-400 text-center">
+          Global peer rankings appear here once shared public user profiles are enabled on the backend. Your own verified stats update automatically after every submission.
         </div>
       </div>
 

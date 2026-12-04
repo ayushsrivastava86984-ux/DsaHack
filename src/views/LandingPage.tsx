@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ScreenId, Language } from '../types';
-import { PROGRAMMING_LANGUAGES, DSA_TOPICS } from '../data/mockData';
+import { ScreenId, Language, Problem } from '../types';
+import { DSA_TOPICS } from '../data/mockData';
+import { matchesTopic } from '../services/problemsService';
 import { 
   ArrowRight, 
   Terminal, 
@@ -32,12 +33,14 @@ interface LandingPageProps {
   onNavigate: (screen: ScreenId) => void;
   onSelectLanguage?: (langId: string) => void;
   onSelectTopic?: (topicName: string) => void;
+  problems?: Problem[];
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ 
   onNavigate, 
   onSelectLanguage, 
-  onSelectTopic 
+  onSelectTopic,
+  problems = [],
 }) => {
   // Interactive demo state for live code preview on the home page
   const [activePreviewTab, setActivePreviewTab] = useState<'editor' | 'ai' | 'topics' | 'contests'>('editor');
@@ -54,7 +57,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   const handleSimulateRun = () => {
-    setDemoRunOutput('Running tests...\n✓ Testcase 1 Passed: [0, 1]\n✓ Testcase 2 Passed: [1, 2]\nAll tests passed in 38ms! (+50 XP)');
+    setDemoRunOutput(
+      'Code execution is currently unavailable in preview.\nSign up free to open the Monaco Coding Workspace, save drafts, and practice with Gemini AI Mentor.'
+    );
   };
 
   return (
@@ -167,8 +172,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <Flame className="w-4 h-4 text-orange-600 fill-orange-500" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#171717] dark:text-white">Daily Coding Streak</p>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">14 days unbroken · +50 XP Today</p>
+                    <p className="text-xs font-bold text-[#171717] dark:text-white">Daily Coding Mission</p>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400">Build your streak · +50 XP per solve</p>
                   </div>
                 </div>
                 <button
@@ -184,8 +189,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="hidden sm:flex absolute -bottom-5 -left-6 bg-[#D8EEDC] neo-border rounded-xl p-3 neo-shadow items-center gap-3 text-[#171717] animate-bounce [animation-duration:3s]">
               <Trophy className="w-6 h-6 text-amber-700 fill-amber-400" />
               <div>
-                <p className="text-xs font-extrabold leading-none">Weekly Clash #412</p>
-                <p className="text-[10px] font-bold text-gray-700 mt-0.5">Registration Open · Live Sat 8PM</p>
+                <p className="text-xs font-extrabold leading-none">Competitive Arena</p>
+                <p className="text-[10px] font-bold text-gray-700 mt-0.5">Weekly Contests &amp; XP</p>
               </div>
             </div>
           </div>
@@ -533,7 +538,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               {demoRunOutput && (
-                <div className="p-4 bg-[#141414] border-t border-[#333333] font-mono text-xs text-emerald-400 whitespace-pre-wrap">
+                <div className="p-4 bg-[#141414] border-t border-[#333333] font-mono text-xs text-amber-300 whitespace-pre-wrap">
                   {demoRunOutput}
                 </div>
               )}
@@ -600,23 +605,29 @@ for i, num in enumerate(nums):
           {/* Tab 3: 18 Topic Catalog Preview */}
           {activePreviewTab === 'topics' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 max-w-5xl mx-auto">
-              {DSA_TOPICS.slice(0, 12).map((t) => (
-                <div
-                  key={t.name}
-                  onClick={() => {
-                    if (onSelectTopic) onSelectTopic(t.name);
-                    onNavigate('dsa_questions');
-                  }}
-                  className="p-3.5 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-center cursor-pointer hover:bg-[#F4A6C1] transition-colors group"
-                >
-                  <p className="text-xs font-extrabold text-[#171717] dark:text-white group-hover:text-[#171717] truncate">
-                    {t.name}
-                  </p>
-                  <p className="text-[10px] text-gray-500 group-hover:text-[#171717] mt-0.5 font-mono">
-                    {t.totalQuestions} Questions
-                  </p>
-                </div>
-              ))}
+              {DSA_TOPICS.slice(0, 12).map((t) => {
+                const count = problems.filter((p) =>
+                  matchesTopic(p.topics && p.topics.length > 0 ? p.topics : [p.topic], t.name)
+                ).length;
+
+                return (
+                  <div
+                    key={t.name}
+                    onClick={() => {
+                      if (onSelectTopic) onSelectTopic(t.name);
+                      onNavigate('dsa_questions');
+                    }}
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-center cursor-pointer hover:bg-[#F4A6C1] transition-colors group"
+                  >
+                    <p className="text-xs font-extrabold text-[#171717] dark:text-white group-hover:text-[#171717] truncate">
+                      {t.name}
+                    </p>
+                    <p className="text-[10px] text-gray-500 group-hover:text-[#171717] mt-0.5 font-mono">
+                      {count} {count === 1 ? 'Question' : 'Questions'}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -625,13 +636,13 @@ for i, num in enumerate(nums):
             <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="space-y-2">
                 <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-[#FFF0B3] text-[#171717]">
-                  Upcoming Contest
+                  Contest Track
                 </span>
                 <h4 className="text-xl font-extrabold text-[#171717] dark:text-white">
-                  DsaHack Weekly Clash 412
+                  Scheduled Algorithmic Contests
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Saturday 8:00 PM EST · 4 Algorithmic Problems · 90 Minutes · +500 XP
+                  Register for upcoming coding rounds, practice timed problem sets, and track XP milestones.
                 </p>
               </div>
 
@@ -639,7 +650,7 @@ for i, num in enumerate(nums):
                 onClick={() => onNavigate('contests')}
                 className="px-5 py-2.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-extrabold text-xs neo-btn whitespace-nowrap"
               >
-                Register Free
+                Open Contest Arena
               </button>
             </div>
           )}

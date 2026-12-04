@@ -8,6 +8,7 @@ export interface ExtendedSubmission extends Submission {
   problemKey: string;
   passedCount?: number;
   totalCount?: number;
+  createdAt?: string;
 }
 
 function readLocalSubmissions(): ExtendedSubmission[] {
@@ -89,6 +90,7 @@ export async function recordSubmission(params: {
     memory: memoryMb,
     passedCount: params.passedCount,
     totalCount: params.totalCount,
+    createdAt: now.toISOString(),
     timestamp: formattedTime,
     code: params.code,
   };

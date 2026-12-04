@@ -1,37 +1,39 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenId, PersonalNote, Problem, TopicName } from '../types';
-import { PERSONAL_NOTES } from '../data/mockData';
+import { getUserNotes, saveUserNotes } from '../utils/userData';
 import { 
   BookOpen, 
-  Bookmark, 
-  AlertTriangle, 
   Plus, 
   Play, 
   Trash2, 
-  Tag, 
-  Edit3, 
-  CheckCircle2, 
   Search,
-  Sparkles
 } from 'lucide-react';
 
 interface PersonalNotesPageProps {
+  userId?: string;
   problems?: Problem[];
   bookmarkedIds?: string[];
+  wrongAnswerIds?: string[];
   onNavigate: (screen: ScreenId) => void;
   onSelectProblem: (problem: Problem) => void;
 }
 
 export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
+  userId = '',
   problems = [],
   bookmarkedIds = [],
+  wrongAnswerIds = [],
   onNavigate,
   onSelectProblem,
 }) => {
   const [activeTab, setActiveTab] = useState<'gotchas' | 'notes' | 'saved' | 'revision'>('gotchas');
-  const [notesList, setNotesList] = useState<PersonalNote[]>(PERSONAL_NOTES);
+  const [notesList, setNotesList] = useState<PersonalNote[]>(() => getUserNotes(userId));
   const [searchQuery, setSearchQuery] = useState('');
-  
+
+  useEffect(() => {
+    setNotesList(getUserNotes(userId));
+  }, [userId]);
+
   // New Note Modal
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -41,27 +43,39 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
 
   const handleCreateNote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle || !newContent) return;
+    if (!newTitle.trim() || !newContent.trim()) return;
+
+    const matchedProblem = problems.find((p) =>
+      p.title.toLowerCase().includes(newTitle.trim().toLowerCase())
+    );
 
     const newNote: PersonalNote = {
       id: `not-${Date.now()}`,
-      problemId: 'prob-1',
-      problemTitle: newTitle,
+      problemId: matchedProblem?.id || '',
+      problemTitle: newTitle.trim(),
       topic: newTopic,
-      content: newContent,
+      content: newContent.trim(),
       isGotcha: newIsGotcha,
-      lastUpdated: 'Just now',
+      lastUpdated: new Date().toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
       tags: [newTopic, newIsGotcha ? 'Gotcha' : 'Concept'],
     };
 
-    setNotesList([newNote, ...notesList]);
+    const next = [newNote, ...notesList];
+    setNotesList(next);
+    if (userId) saveUserNotes(userId, next);
     setIsAddingNote(false);
     setNewTitle('');
     setNewContent('');
   };
 
   const handleDeleteNote = (id: string) => {
-    setNotesList((prev) => prev.filter((n) => n.id !== id));
+    const next = notesList.filter((n) => n.id !== id);
+    setNotesList(next);
+    if (userId) saveUserNotes(userId, next);
   };
 
   const filteredNotes = notesList.filter((n) => {
@@ -76,6 +90,25 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
       );
     }
     return true;
+  });
+
+  const savedProblemsList = problems.filter((p) => {
+    if (!bookmarkedIds.includes(p.id)) return false;
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return p.title.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q);
+  });
+
+  const gotchaTitles = new Set(
+    notesList.filter((n) => n.isGotcha).map((n) => n.problemTitle.toLowerCase())
+  );
+  const revisionProblemsList = problems.filter((p) => {
+    const matchesWrong = wrongAnswerIds.includes(p.id);
+    const matchesGotcha = gotchaTitles.has(p.title.toLowerCase());
+    if (!matchesWrong && !matchesGotcha) return false;
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return p.title.toLowerCase().includes(q) || p.topic.toLowerCase().includes(q);
   });
 
   return (
@@ -148,104 +181,112 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
       {/* NOTES LIST */}
       {(activeTab === 'gotchas' || activeTab === 'notes') && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredNotes.map((note) => (
-            <div
-              key={note.id}
-              className={`p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 ${
-                note.isGotcha
-                  ? 'bg-[#FFF0B3]/40 dark:bg-[#28261e]'
-                  : 'bg-white dark:bg-[#212121]'
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {note.isGotcha ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white">
-                        GOTCHA
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#D8EEDC] text-[#171717]">
-                        NOTE
-                      </span>
-                    )}
-                    <span className="text-xs font-bold text-gray-500">{note.topic}</span>
+          {filteredNotes.length === 0 ? (
+            <div className="md:col-span-2 p-8 rounded-2xl bg-white dark:bg-[#212121] neo-border text-center space-y-2">
+              <p className="text-sm font-bold text-[#171717] dark:text-white">
+                {activeTab === 'gotchas' ? 'No gotchas recorded yet.' : 'No theory notes saved yet.'}
+              </p>
+              <p className="text-xs text-gray-500">
+                Click "New Gotcha / Note" to document an edge case, pitfall, or concept from your practice.
+              </p>
+            </div>
+          ) : (
+            filteredNotes.map((note) => (
+              <div
+                key={note.id}
+                className={`p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 ${
+                  note.isGotcha
+                    ? 'bg-[#FFF0B3]/40 dark:bg-[#28261e]'
+                    : 'bg-white dark:bg-[#212121]'
+                }`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {note.isGotcha ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white">
+                          GOTCHA
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#D8EEDC] text-[#171717]">
+                          NOTE
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-gray-500">{note.topic}</span>
+                    </div>
+
+                    <span className="text-[10px] text-gray-400 font-mono">{note.lastUpdated}</span>
                   </div>
 
-                  <span className="text-[10px] text-gray-400 font-mono">{note.lastUpdated}</span>
+                  <h3 className="text-lg font-extrabold text-[#171717] dark:text-white">
+                    {note.problemTitle}
+                  </h3>
+
+                  <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed font-sans whitespace-pre-wrap">
+                    {note.content}
+                  </p>
+
+                  {/* Tag pills */}
+                  <div className="flex items-center gap-1.5 flex-wrap pt-2">
+                    {note.tags.map((t) => (
+                      <span 
+                        key={t}
+                        className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400"
+                      >
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
                 </div>
 
-                <h3 className="text-lg font-extrabold text-[#171717] dark:text-white">
-                  {note.problemTitle}
-                </h3>
+                {/* Bottom Actions */}
+                <div className="pt-3 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                  <button
+                    onClick={() => {
+                      const prob =
+                        problems.find((p) => p.id === note.problemId) ||
+                        problems.find((p) =>
+                          p.title.toLowerCase().includes(note.problemTitle.toLowerCase())
+                        );
+                      if (prob) {
+                        onSelectProblem(prob);
+                        onNavigate('problem_detail');
+                      } else {
+                        onNavigate('dsa_questions');
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold neo-btn flex items-center gap-1.5"
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    <span>Reattempt Problem</span>
+                  </button>
 
-                <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed font-sans whitespace-pre-wrap">
-                  {note.content}
-                </p>
-
-                {/* Tag pills */}
-                <div className="flex items-center gap-1.5 flex-wrap pt-2">
-                  {note.tags.map((t) => (
-                    <span 
-                      key={t}
-                      className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-400"
-                    >
-                      #{t}
-                    </span>
-                  ))}
+                  <button
+                    onClick={() => handleDeleteNote(note.id)}
+                    className="text-gray-400 hover:text-rose-500 transition-colors p-1"
+                    title="Delete Note"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
+
               </div>
-
-              {/* Bottom Actions */}
-              <div className="pt-3 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    const prob =
-                      problems.find((p) =>
-                        p.title.toLowerCase().includes(note.problemTitle.toLowerCase())
-                      ) || problems[0];
-                    if (prob) {
-                      onSelectProblem(prob);
-                      onNavigate('problem_detail');
-                    } else {
-                      onNavigate('dsa_questions');
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold neo-btn flex items-center gap-1.5"
-                >
-                  <Play className="w-3 h-3 fill-current" />
-                  <span>Reattempt Problem</span>
-                </button>
-
-                <button
-                  onClick={() => handleDeleteNote(note.id)}
-                  className="text-gray-400 hover:text-rose-500 transition-colors p-1"
-                  title="Delete Note"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-
-            </div>
-          ))}
+            ))
+          )}
         </div>
       )}
 
       {/* SAVED & REVISION VIEW */}
       {(activeTab === 'saved' || activeTab === 'revision') && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(activeTab === 'saved' && bookmarkedIds.length > 0
-            ? problems.filter((p) => bookmarkedIds.includes(p.id))
-            : problems.slice(0, 4)
-          ).length === 0 ? (
+          {((activeTab === 'saved' ? savedProblemsList : revisionProblemsList)).length === 0 ? (
             <div className="md:col-span-2 p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border text-xs text-gray-500 text-center">
-              No saved questions yet. Bookmark questions in Programming or DSA tracks to review them here.
+              {activeTab === 'saved'
+                ? 'No saved questions yet. Bookmark questions in Programming or DSA tracks to review them here.'
+                : 'No questions flagged for revision yet. Failed attempts and high-priority Gotcha notes appear here automatically.'}
             </div>
           ) : (
-            (activeTab === 'saved' && bookmarkedIds.length > 0
-              ? problems.filter((p) => bookmarkedIds.includes(p.id))
-              : problems.slice(0, 4)
-            ).map((prob) => (
+            (activeTab === 'saved' ? savedProblemsList : revisionProblemsList).map((prob) => (
               <div
                 key={prob.id}
                 className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex items-center justify-between"
@@ -259,7 +300,7 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
                     <span>·</span>
                     <span>{prob.topic}</span>
                     <span>·</span>
-                    <span>Scheduled for 3-Day Spaced Repetition</span>
+                    <span>{activeTab === 'saved' ? 'Bookmarked' : 'Queued for Review'}</span>
                   </div>
                 </div>
 
