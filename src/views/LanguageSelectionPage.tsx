@@ -44,13 +44,13 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
         <div className="max-w-2xl space-y-3 min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-800 shrink-0" aria-hidden="true" />
             <span>5 Independent Language Libraries</span>
           </div>
 
           <h1 className="text-[clamp(1.75rem,4.5vw,3rem)] font-extrabold text-[#171717] dark:text-white tracking-tight leading-tight">
             Learn Programming <br />
-            <span className="text-[#F4A6C1]">Language by Language.</span>
+            <span className="text-[#b82964] dark:text-[#F4A6C1]">Language by Language.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -61,19 +61,21 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {onOpenManageTopics && (
             <button
+              type="button"
               onClick={() => onOpenManageTopics('programming', 'java')}
               className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#212121] text-[#171717] dark:text-white neo-border-sm text-xs font-extrabold flex items-center gap-1.5 hover:bg-[#FFF0B3] dark:hover:bg-[#2b2b2b] transition-colors shadow-[2px_2px_0px_0px_#171717]"
             >
-              <FolderCog className="w-4 h-4" />
+              <FolderCog className="w-4 h-4" aria-hidden="true" />
               <span>Manage Topics</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => onNavigate('dsa_topics')}
             className="px-3.5 py-2.5 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition-opacity shadow-[2px_2px_0px_0px_#171717]"
           >
-            <BookOpen className="w-4 h-4" />
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
             <span>Switch to DSA Track →</span>
           </button>
         </div>
@@ -83,42 +85,42 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Language Tracks
             </p>
             <p className="text-2xl font-black text-[#171717] dark:text-white mt-0.5">
               5 Languages
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#FFF0B3] neo-border-sm flex items-center justify-center text-[#171717]">
+          <div className="w-10 h-10 rounded-xl bg-[#FFF0B3] neo-border-sm flex items-center justify-center text-[#171717]" aria-hidden="true">
             <Code2 className="w-5 h-5" />
           </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Language Questions
             </p>
             <p className="text-2xl font-black text-[#171717] dark:text-white mt-0.5">
               {programmingProblems.length} Published
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#F4A6C1] neo-border-sm flex items-center justify-center text-[#171717] font-mono font-black text-xs">
+          <div className="w-10 h-10 rounded-xl bg-[#F4A6C1] neo-border-sm flex items-center justify-center text-[#171717] font-mono font-black text-xs" aria-hidden="true">
             Q&A
           </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Your Progress
             </p>
             <p className="text-2xl font-black text-[#171717] dark:text-white mt-0.5">
               {totalSolvedProgramming} Solved
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#D8EEDC] neo-border-sm flex items-center justify-center text-emerald-900">
+          <div className="w-10 h-10 rounded-xl bg-[#D8EEDC] neo-border-sm flex items-center justify-center text-emerald-900" aria-hidden="true">
             <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
@@ -140,26 +142,28 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
           const advCount = langTopics.filter((t) => t.level === 'Advanced').length;
 
           return (
-            <div
+            <button
               key={langId}
+              type="button"
               onClick={() => onSelectLanguage(langId)}
-              className="min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-5 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
+              className="text-left w-full min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-5 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
             >
-              <div className="space-y-4 min-w-0">
+              <div className="space-y-4 min-w-0 w-full">
                 {/* Language Header & Version Badge */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl neo-border-sm flex items-center justify-center font-black text-base text-[#171717] shadow-[2px_2px_0px_0px_#171717] shrink-0"
                       style={{ backgroundColor: meta.color }}
+                      aria-hidden="true"
                     >
                       {meta.shortBadge}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors truncate">
+                      <h2 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#9d2757] dark:group-hover:text-[#F4A6C1] transition-colors truncate">
                         {meta.name}
                       </h2>
-                      <p className="text-[11px] font-mono text-gray-500">
+                      <p className="text-[11px] font-mono text-gray-600 dark:text-gray-400">
                         {langTopics.length} Topics · {langProblems.length}{' '}
                         {langProblems.length === 1 ? 'Question' : 'Questions'}
                       </p>
@@ -196,7 +200,7 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
                 {/* Progress bar */}
                 <div className="space-y-1.5 pt-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-gray-500">Solved</span>
+                    <span className="text-gray-600 dark:text-gray-400">Solved</span>
                     <span className="text-[#171717] dark:text-white tabular-nums font-mono">
                       {langSolved} / {langProblems.length} ({completionPct}%)
                     </span>
@@ -211,16 +215,16 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
               </div>
 
               {/* Card Footer CTA */}
-              <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs font-bold text-[#171717] dark:text-white">
-                <span className="text-gray-500 text-[11px]">
+              <div className="w-full pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs font-bold text-[#171717] dark:text-white">
+                <span className="text-gray-600 dark:text-gray-400 text-[11px]">
                   Topic-wise {meta.name} Track
                 </span>
                 <span className="px-3 py-1.5 rounded-lg bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm group-hover:bg-[#F4A6C1] group-hover:text-[#171717] transition-colors inline-flex items-center gap-1">
                   <span>Open {meta.name}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

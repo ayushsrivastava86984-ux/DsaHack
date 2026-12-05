@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScreenId, UserProfile, Problem } from '../types';
 import { ExtendedSubmission } from '../services/submissionsService';
 import { computeAchievements } from '../utils/achievements';
@@ -8,7 +8,7 @@ import {
   Calendar, 
   Bookmark, 
   Edit3, 
-  Lock,
+  Lock, 
 } from 'lucide-react';
 
 interface StudentProfilePageProps {
@@ -52,6 +52,15 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   const [username, setUsername] = useState(user.username);
   const [bio, setBio] = useState(user.bio);
   const [college, setCollege] = useState(user.college || '');
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsEditing(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isEditing]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +148,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white">
                 {user.name}
               </h1>
-              <span className="text-xs font-mono text-gray-500">@{user.username}</span>
+              <span className="text-xs font-mono text-gray-600 dark:text-gray-400">@{user.username}</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#FFF0B3] text-[#171717]">
                 {user.role === 'admin' ? 'Admin' : 'Student'}
               </span>
@@ -154,15 +163,15 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               {user.bio}
             </p>
 
-            <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 pt-1 flex-wrap">
+            <div className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-400 pt-1 flex-wrap">
               {user.college && (
                 <>
                   <span>{user.college}</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                 </>
               )}
               <span>Member since {user.joinedDate}</span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                 Contest Rating: {user.rating}
               </span>
@@ -171,6 +180,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         </div>
 
         <button
+          type="button"
           onClick={() => {
             setName(user.name);
             setUsername(user.username);
@@ -180,7 +190,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           }}
           className="px-4 py-2 rounded-xl bg-[#FFF4E6] dark:bg-[#2a2a2a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold neo-btn flex items-center gap-2 shrink-0"
         >
-          <Edit3 className="w-3.5 h-3.5" />
+          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Edit Profile</span>
         </button>
 
@@ -190,9 +200,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         
         <div className="p-5 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow text-[#171717] dark:text-white">
-          <p className="text-[11px] font-bold text-gray-500 uppercase">Solved Count</p>
+          <p className="text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase">Solved Count</p>
           <p className="text-3xl font-extrabold tabular-nums mt-1">{user.solvedCount}</p>
-          <p className="text-[11px] text-gray-500 mt-1">Easy: {user.solvedByDifficulty.easy} · Med: {user.solvedByDifficulty.medium} · Hard: {user.solvedByDifficulty.hard}</p>
+          <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1">Easy: {user.solvedByDifficulty.easy} · Med: {user.solvedByDifficulty.medium} · Hard: {user.solvedByDifficulty.hard}</p>
         </div>
 
         <div className="p-5 rounded-2xl bg-[#D8EEDC] neo-border neo-shadow text-[#171717]">
@@ -224,14 +234,14 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#F4A6C1]" />
-            <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
+            <Calendar className="w-4 h-4 text-[#9d2757] dark:text-[#F4A6C1]" aria-hidden="true" />
+            <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
               Coding Activity Heatmap
-            </h3>
+            </h2>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono text-gray-500">
+          <div className="flex items-center gap-2 text-xs font-mono text-gray-600 dark:text-gray-400">
             <span>{currentYearCount} Submissions in {currentYear}</span>
-            <span className="sm:hidden text-[10px] text-gray-400 font-sans">(Scroll →)</span>
+            <span className="sm:hidden text-[10px] text-gray-600 dark:text-gray-400 font-sans">(Scroll →)</span>
           </div>
         </div>
 
@@ -259,12 +269,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 text-[10px] text-gray-500 font-bold">
+        <div className="flex items-center justify-end gap-2 text-[10px] text-gray-600 dark:text-gray-400 font-bold">
           <span>Less</span>
-          <div className="w-2.5 h-2.5 rounded-sm bg-gray-100 dark:bg-[#1a1a1a]"></div>
-          <div className="w-2.5 h-2.5 rounded-sm bg-[#D8EEDC]/60"></div>
-          <div className="w-2.5 h-2.5 rounded-sm bg-[#D8EEDC]"></div>
-          <div className="w-2.5 h-2.5 rounded-sm bg-[#F4A6C1]"></div>
+          <div className="w-2.5 h-2.5 rounded-sm bg-gray-100 dark:bg-[#1a1a1a]" aria-hidden="true"></div>
+          <div className="w-2.5 h-2.5 rounded-sm bg-[#D8EEDC]/60" aria-hidden="true"></div>
+          <div className="w-2.5 h-2.5 rounded-sm bg-[#D8EEDC]" aria-hidden="true"></div>
+          <div className="w-2.5 h-2.5 rounded-sm bg-[#F4A6C1]" aria-hidden="true"></div>
           <span>More</span>
         </div>
       </div>
@@ -275,10 +285,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         {/* Unlocked Badges (6 Cols) */}
         <div className="lg:col-span-6 min-w-0 p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
+            <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
               Unlocked Badges ({unlockedAchievements.length})
-            </h3>
+            </h2>
             <button
+              type="button"
               onClick={() => onNavigate('achievements')}
               className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
             >
@@ -293,21 +304,21 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
                 className={`p-3.5 rounded-xl neo-border-sm flex items-center gap-3 ${
                   badge.unlocked
                     ? 'bg-[#FFF4E6]/50 dark:bg-[#1a1a1a]'
-                    : 'bg-gray-50 dark:bg-[#1a1a1a]/60 opacity-75'
+                    : 'bg-gray-50 dark:bg-[#1a1a1a]/60 opacity-80'
                 }`}
               >
                 <div className={`w-10 h-10 rounded-lg neo-border-sm flex items-center justify-center font-bold shrink-0 ${
                   badge.unlocked ? 'bg-[#FFF0B3]' : 'bg-gray-200 dark:bg-gray-800'
                 }`}>
                   {badge.unlocked ? (
-                    <Award className="w-5 h-5 text-amber-700" />
+                    <Award className="w-5 h-5 text-amber-800" aria-hidden="true" />
                   ) : (
-                    <Lock className="w-4 h-4 text-gray-500" />
+                    <Lock className="w-4 h-4 text-gray-600 dark:text-gray-400" aria-hidden="true" />
                   )}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[#171717] dark:text-white truncate">{badge.title}</p>
-                  <p className="text-[10px] text-gray-500 line-clamp-1">
+                  <p className="text-[10px] text-gray-600 dark:text-gray-400 line-clamp-1">
                     {badge.unlocked ? badge.description : `${badge.progress}/${badge.maxProgress} to unlock`}
                   </p>
                 </div>
@@ -319,10 +330,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         {/* Bookmarked Problems (6 Cols) */}
         <div className="lg:col-span-6 min-w-0 p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
+            <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
               Bookmarked Problems ({bookmarkedProblems.length})
-            </h3>
+            </h2>
             <button
+              type="button"
               onClick={() => onNavigate('notes')}
               className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
             >
@@ -332,31 +344,32 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
 
           <div className="space-y-2.5">
             {bookmarkedProblems.length === 0 ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-600 dark:text-gray-400">
                 No bookmarked problems yet. Bookmark questions while practicing to save them here.
               </p>
             ) : (
               bookmarkedProblems.slice(0, 4).map((prob) => (
-                <div 
+                <button
+                  type="button"
                   key={prob.id}
                   onClick={() => {
                     onSelectProblem(prob);
                     onNavigate('problem_detail');
                   }}
-                  className="p-3 rounded-xl neo-border-sm bg-gray-50 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 cursor-pointer flex items-center justify-between gap-2 text-xs transition-colors"
+                  className="w-full text-left p-3 rounded-xl neo-border-sm bg-gray-50 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 cursor-pointer flex items-center justify-between gap-2 text-xs transition-colors"
                 >
                   <div className="min-w-0">
                     <span className="font-bold text-[#171717] dark:text-white break-words">
                       {prob.problemId || `#${prob.number}`}. {prob.title}
                     </span>
-                    <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
-                      <span className="font-semibold text-amber-600">{prob.difficulty}</span>
-                      <span>·</span>
+                    <div className="flex items-center gap-2 text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">
+                      <span className="font-semibold text-amber-800 dark:text-amber-400">{prob.difficulty}</span>
+                      <span aria-hidden="true">·</span>
                       <span>{prob.topic}</span>
                     </div>
                   </div>
-                  <Bookmark className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
-                </div>
+                  <Bookmark className="w-4 h-4 text-amber-600 fill-amber-500 shrink-0" aria-hidden="true" />
+                </button>
               ))
             )}
           </div>
@@ -366,11 +379,16 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
 
       {/* EDIT PROFILE MODAL */}
       {isEditing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs"
+        >
           <div className="bg-white dark:bg-[#212121] neo-border rounded-2xl neo-shadow-lg p-4 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-4">
-            <h3 className="text-xl font-extrabold text-[#171717] dark:text-white">
+            <h2 id="edit-profile-modal-title" className="text-xl font-extrabold text-[#171717] dark:text-white">
               Edit Student Profile
-            </h3>
+            </h2>
 
             {user.isDemo && (
               <div className="p-2.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-[11px] font-bold text-[#171717]">
@@ -380,8 +398,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
 
             <form onSubmit={handleSaveProfile} className="space-y-3 text-xs font-bold">
               <div>
-                <label className="block text-gray-700 dark:text-gray-300 mb-1">Full Name</label>
+                <label htmlFor="profile-name" className="block text-gray-700 dark:text-gray-300 mb-1">Full Name</label>
                 <input
+                  id="profile-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -390,8 +409,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                <label htmlFor="profile-username" className="block text-gray-700 dark:text-gray-300 mb-1">Username</label>
                 <input
+                  id="profile-username"
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -400,8 +420,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-gray-700 dark:text-gray-300 mb-1">College / University</label>
+                <label htmlFor="profile-college" className="block text-gray-700 dark:text-gray-300 mb-1">College / University</label>
                 <input
+                  id="profile-college"
                   type="text"
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
@@ -410,8 +431,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-gray-700 dark:text-gray-300 mb-1">Bio</label>
+                <label htmlFor="profile-bio" className="block text-gray-700 dark:text-gray-300 mb-1">Bio</label>
                 <textarea
+                  id="profile-bio"
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   rows={3}

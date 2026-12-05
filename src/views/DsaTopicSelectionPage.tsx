@@ -83,13 +83,13 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
         <div className="max-w-2xl space-y-3 min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-amber-800 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-800 shrink-0" aria-hidden="true" />
             <span>Structured DSA Interview Curriculum</span>
           </div>
 
           <h1 className="text-[clamp(1.75rem,4.5vw,3rem)] font-extrabold text-[#171717] dark:text-white tracking-tight leading-tight">
             Master the Art of <br />
-            <span className="text-[#F4A6C1]">Problem Solving.</span>
+            <span className="text-[#b82964] dark:text-[#F4A6C1]">Problem Solving.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -102,10 +102,11 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {onOpenManageTopics && (
               <button
+                type="button"
                 onClick={() => onOpenManageTopics('dsa')}
                 className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#212121] text-xs font-extrabold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-[#FFF0B3] dark:hover:bg-[#2a2a2a] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
               >
-                <FolderCog className="w-3.5 h-3.5" />
+                <FolderCog className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Manage DSA Topics</span>
               </button>
             )}
@@ -113,18 +114,21 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative min-w-0">
-              <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+              <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-500 dark:text-gray-400" aria-hidden="true" />
               <input
                 type="text"
+                aria-label={`Search ${dsaTopics.length} DSA topics`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Search ${dsaTopics.length} DSA topics...`}
-                className="pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#212121] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1] w-full sm:w-64"
+                className="pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#212121] text-xs font-medium text-[#171717] dark:text-white focus:ring-2 focus:ring-[#F4A6C1] w-full sm:w-64"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-xs font-bold max-w-full">
               <button
+                type="button"
+                aria-pressed={filterMode === 'all'}
                 onClick={() => setFilterMode('all')}
                 className={`px-3 py-1.5 rounded-lg transition-colors ${
                   filterMode === 'all'
@@ -135,6 +139,8 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
                 All ({dsaTopics.length})
               </button>
               <button
+                type="button"
+                aria-pressed={filterMode === 'high_yield'}
                 onClick={() => setFilterMode('high_yield')}
                 className={`px-3 py-1.5 rounded-lg transition-colors ${
                   filterMode === 'high_yield'
@@ -158,34 +164,36 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
           const cardBg = bgAccents[idx % bgAccents.length];
 
           return (
-            <div
+            <button
               key={topic.id}
+              type="button"
               onClick={() => {
                 onSelectTopic(topic.name);
                 onNavigate('dsa_questions');
               }}
-              className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-6 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
+              className="text-left w-full p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-6 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
             >
-              <div className="space-y-4 min-w-0">
+              <div className="space-y-4 min-w-0 w-full">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className="w-10 h-10 rounded-xl neo-border-sm flex items-center justify-center font-extrabold text-sm text-[#171717] shadow-[1.5px_1.5px_0px_0px_#171717] shrink-0"
                       style={{ backgroundColor: cardBg }}
+                      aria-hidden="true"
                     >
                       {String(idx + 1).padStart(2, '0')}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors truncate">
+                      <h2 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#9d2757] dark:group-hover:text-[#F4A6C1] transition-colors truncate">
                         {topic.name}
-                      </h3>
-                      <p className="text-[11px] font-mono text-gray-500">
+                      </h2>
+                      <p className="text-[11px] font-mono text-gray-600 dark:text-gray-400">
                         {totalQuestions} Questions Available
                       </p>
                     </div>
                   </div>
 
-                  <span className="text-xs font-bold text-gray-400 group-hover:text-[#171717] dark:group-hover:text-white transition-colors shrink-0">
+                  <span className="text-xs font-bold text-gray-600 dark:text-gray-400 group-hover:text-[#171717] dark:group-hover:text-white transition-colors shrink-0" aria-hidden="true">
                     <ArrowRight className="w-4 h-4" />
                   </span>
                 </div>
@@ -196,7 +204,7 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
 
                 <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-800">
                   <div className="flex justify-between text-xs font-bold">
-                    <span className="text-gray-500">Solved</span>
+                    <span className="text-gray-600 dark:text-gray-400">Solved</span>
                     <span className="text-[#171717] dark:text-white tabular-nums">
                       {solvedCount} / {totalQuestions} ({completionPct}%)
                     </span>
@@ -209,21 +217,21 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
                     ></div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] font-mono text-gray-500 pt-1">
-                    <span className="text-emerald-600 font-semibold">{split.easy} Easy</span>
-                    <span className="text-amber-600 font-semibold">{split.medium} Med</span>
-                    <span className="text-rose-600 font-semibold">{split.hard} Hard</span>
+                  <div className="flex items-center justify-between text-[10px] font-mono pt-1">
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{split.easy} Easy</span>
+                    <span className="text-amber-800 dark:text-amber-400 font-semibold">{split.medium} Med</span>
+                    <span className="text-rose-700 dark:text-rose-400 font-semibold">{split.hard} Hard</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-between text-xs font-bold text-[#171717] dark:text-white">
-                <span className="text-gray-500 text-[11px]">View Problem Roster</span>
+              <div className="w-full pt-2 flex items-center justify-between text-xs font-bold text-[#171717] dark:text-white">
+                <span className="text-gray-600 dark:text-gray-400 text-[11px]">View Problem Roster</span>
                 <span className="px-2.5 py-1 rounded-md bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm group-hover:bg-[#F4A6C1] group-hover:text-[#171717] transition-colors">
                   Explore Track →
                 </span>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

@@ -175,6 +175,18 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Allow Escape key to exit fullscreen editor
+  useEffect(() => {
+    if (!isFullscreenEditor) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreenEditor(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreenEditor]);
+
   // Sync language: locked for Programming questions, follows initialLanguage for DSA
   useEffect(() => {
     if (isLanguageLocked && problem.language) {
@@ -230,6 +242,16 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     window.addEventListener('mouseup', onMouseUp);
   }, []);
 
+  const handleHorizontalKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setLeftPanePct((prev) => Math.max(25, prev - 2));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setLeftPanePct((prev) => Math.min(65, prev + 2));
+    }
+  }, []);
+
   // Vertical splitter drag handler (Desktop editor vs console)
   const startVerticalResize = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -249,6 +271,16 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+  }, []);
+
+  const handleVerticalKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setConsoleHeightPx((prev) => Math.min(480, prev + 16));
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setConsoleHeightPx((prev) => Math.max(150, prev - 16));
+    }
   }, []);
 
   const handleLanguageSelect = (lang: Language) => {
@@ -452,6 +484,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         {/* Left: Problem Quick Title & Difficulty */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
+            type="button"
             onClick={() => {
               if (isFullscreenEditor) {
                 setIsFullscreenEditor(false);
@@ -460,6 +493,13 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               }
             }}
             className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-[#171717] dark:text-white shrink-0"
+            aria-label={
+              isFullscreenEditor
+                ? 'Exit Fullscreen'
+                : backScreen === 'languages' || backScreen === 'programming' || backScreen === 'language_practice'
+                ? 'Return to Language Practice'
+                : 'Return to DSA Problem Library'
+            }
             title={
               isFullscreenEditor
                 ? 'Exit Fullscreen'
@@ -468,7 +508,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 : 'Return to DSA Problem Library'
             }
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
@@ -477,9 +517,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 {problem.problemId}
               </span>
             )}
-            <span className="text-xs sm:text-sm font-extrabold text-[#171717] dark:text-white truncate">
+            <h1 className="text-xs sm:text-sm font-extrabold text-[#171717] dark:text-white truncate">
               {problem.title}
-            </span>
+            </h1>
 
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${
@@ -494,8 +534,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             </span>
 
             {isSolved && (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Solved</span>
               </span>
             )}
@@ -505,6 +545,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         {/* Right: Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => {
               if (onOpenAiMentorWithContext) {
                 onOpenAiMentorWithContext(
@@ -520,57 +561,72 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-bold flex items-center gap-1 sm:gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
             title="Ask AI Mentor for a progressive hint or complexity review"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden xs:inline">AI Hint</span>
           </button>
 
           <button
+            type="button"
             onClick={() => onToggleBookmark(problem.id)}
             className="p-1.5 rounded-lg neo-border-sm bg-white dark:bg-[#2a2a2a] text-[#171717] dark:text-white hover:bg-gray-100"
             title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
-            aria-label="Bookmark Problem"
+            aria-label={isBookmarked ? `Remove bookmark for ${problem.title}` : `Bookmark ${problem.title}`}
+            aria-pressed={isBookmarked}
           >
-            <Bookmark className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} />
+            <Bookmark className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* MOBILE SEGMENTED VIEW SWITCHER (< lg screens) */}
       {!isFullscreenEditor && (
-        <div className="lg:hidden h-10 px-2 bg-[#252525] border-b border-[#383838] flex items-center justify-around shrink-0 text-xs font-bold text-gray-300">
+        <div
+          role="tablist"
+          aria-label="Workspace sections"
+          className="lg:hidden h-10 px-2 bg-[#252525] border-b border-[#383838] flex items-center justify-around shrink-0 text-xs font-bold text-gray-300"
+        >
           <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === 'problem'}
             onClick={() => setMobileView('problem')}
             className={`flex-1 py-1.5 px-2 text-center rounded-md transition-colors flex items-center justify-center gap-1.5 ${
               mobileView === 'problem'
                 ? 'bg-[#171717] text-white neo-border-sm font-extrabold'
-                : 'text-gray-400 hover:text-white'
+                : 'text-gray-300 hover:text-white'
             }`}
           >
-            <FileText className="w-3.5 h-3.5" />
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Description</span>
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === 'editor'}
             onClick={() => setMobileView('editor')}
             className={`flex-1 py-1.5 px-2 text-center rounded-md transition-colors flex items-center justify-center gap-1.5 ${
               mobileView === 'editor'
                 ? 'bg-[#171717] text-white neo-border-sm font-extrabold text-[#F4A6C1]'
-                : 'text-gray-400 hover:text-white'
+                : 'text-gray-300 hover:text-white'
             }`}
           >
-            <Code2 className="w-3.5 h-3.5" />
+            <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Code</span>
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === 'console'}
             onClick={() => setMobileView('console')}
             className={`flex-1 py-1.5 px-2 text-center rounded-md transition-colors flex items-center justify-center gap-1.5 ${
               mobileView === 'console'
                 ? 'bg-[#171717] text-white neo-border-sm font-extrabold'
-                : 'text-gray-400 hover:text-white'
+                : 'text-gray-300 hover:text-white'
             }`}
           >
-            <Terminal className="w-3.5 h-3.5" />
+            <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Console</span>
           </button>
         </div>
@@ -587,8 +643,15 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             }`}
           >
             {/* Subheader tabs */}
-            <div className="flex items-center border-b border-gray-200 dark:border-gray-800 px-3 sm:px-4 bg-gray-50/50 dark:bg-[#202020] text-xs font-bold text-gray-500">
+            <div
+              role="tablist"
+              aria-label="Problem details tabs"
+              className="flex items-center border-b border-gray-200 dark:border-gray-800 px-3 sm:px-4 bg-gray-50/50 dark:bg-[#202020] text-xs font-bold text-gray-600 dark:text-gray-400"
+            >
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'description'}
                 onClick={() => setActiveTab('description')}
                 className={`py-3 px-3 border-b-2 transition-colors ${
                   activeTab === 'description'
@@ -599,6 +662,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 Description
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'hints'}
                 onClick={() => setActiveTab('hints')}
                 className={`py-3 px-3 border-b-2 transition-colors flex items-center gap-1 ${
                   activeTab === 'hints'
@@ -607,9 +673,12 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 }`}
               >
                 <span>Hints ({problem.hints.length})</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F4A6C1]"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F4A6C1]" aria-hidden="true"></span>
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'submissions'}
                 onClick={() => setActiveTab('submissions')}
                 className={`py-3 px-3 border-b-2 transition-colors ${
                   activeTab === 'submissions'
@@ -677,9 +746,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   {/* Input Format & Output Format */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#242424] neo-border-sm space-y-1 text-xs">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                      <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                         Input Format
-                      </h4>
+                      </h3>
                       <p className="text-gray-700 dark:text-gray-200 whitespace-pre-wrap">
                         {problem.inputFormat ||
                           (executionMode === 'function'
@@ -689,9 +758,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                     </div>
 
                     <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#242424] neo-border-sm space-y-1 text-xs">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                      <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                         Output Format
-                      </h4>
+                      </h3>
                       <p className="text-gray-700 dark:text-gray-200 whitespace-pre-wrap">
                         {problem.outputFormat ||
                           (executionMode === 'function'
@@ -703,11 +772,11 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
                   {/* Examples */}
                   <div className="space-y-3 pt-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                       Examples
-                    </h4>
+                    </h3>
                     {sampleExamples.length === 0 ? (
-                      <div className="p-3.5 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#242424] neo-border-sm text-xs text-gray-500 dark:text-gray-400">
+                      <div className="p-3.5 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#242424] neo-border-sm text-xs text-gray-600 dark:text-gray-400">
                         No sample test cases available yet.
                       </div>
                     ) : (
@@ -716,7 +785,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           key={idx}
                           className="p-3.5 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#242424] neo-border-sm space-y-2 text-xs"
                         >
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                             Example {idx + 1}
                           </div>
                           <div className="font-mono whitespace-pre-wrap break-words">
@@ -725,12 +794,12 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           </div>
                           <div className="font-mono whitespace-pre-wrap break-words">
                             <strong className="text-gray-700 dark:text-gray-300">Output: </strong>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                            <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                               {ex.output !== '' ? ex.output : '(empty)'}
                             </span>
                           </div>
                           {ex.explanation && (
-                            <div className="text-gray-500 dark:text-gray-400 text-[11px] pt-1 border-t border-gray-200 dark:border-gray-700">
+                            <div className="text-gray-600 dark:text-gray-400 text-[11px] pt-1 border-t border-gray-200 dark:border-gray-700">
                               <strong>Explanation: </strong> {ex.explanation}
                             </div>
                           )}
@@ -741,9 +810,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
                   {/* Constraints */}
                   <div className="space-y-2 pt-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                       Constraints
-                    </h4>
+                    </h3>
                     <ul className="list-disc pl-5 space-y-1 text-xs font-mono text-gray-600 dark:text-gray-400">
                       {problem.constraints.map((c, idx) => (
                         <li key={idx}>{c}</li>
@@ -754,10 +823,11 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   {/* Mobile direct button to code */}
                   <div className="lg:hidden pt-4">
                     <button
+                      type="button"
                       onClick={() => setMobileView('editor')}
                       className="w-full py-3 rounded-xl bg-[#F4A6C1] text-[#171717] font-extrabold text-xs neo-border-sm flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#171717]"
                     >
-                      <Code2 className="w-4 h-4" />
+                      <Code2 className="w-4 h-4" aria-hidden="true" />
                       <span>Open Code Editor</span>
                     </button>
                   </div>
@@ -768,14 +838,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               {activeTab === 'hints' && (
                 <div className="space-y-4">
                   <div className="p-3 rounded-xl bg-[#FFF0B3] text-[#171717] text-xs font-medium neo-border-sm flex items-start gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
+                    <Sparkles className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
                     <p>
                       Progressive hints reveal logic step-by-step without giving away the full answer.
                     </p>
                   </div>
 
                   {problem.hints.length === 0 ? (
-                    <p className="text-xs text-gray-500">No hints provided for this problem yet.</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">No hints provided for this problem yet.</p>
                   ) : (
                     problem.hints.map((hint, idx) => {
                       const isRevealed = revealedHintIndex >= idx;
@@ -787,9 +857,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           <div className="p-3 bg-gray-50 dark:bg-[#282828] flex items-center justify-between text-xs font-bold">
                             <span>Hint {idx + 1}</span>
                             {isRevealed ? (
-                              <span className="text-emerald-600 text-[10px] font-bold">Revealed</span>
+                              <span className="text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">Revealed</span>
                             ) : (
                               <button
+                                type="button"
                                 onClick={() => setRevealedHintIndex(Math.max(revealedHintIndex, idx))}
                                 className="px-2.5 py-1 rounded bg-[#F4A6C1] text-[#171717] neo-border-sm text-[11px] font-bold neo-btn"
                               >
@@ -809,6 +880,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   )}
 
                   <button
+                    type="button"
                     onClick={() => {
                       if (onOpenAiMentorWithContext) {
                         onOpenAiMentorWithContext(problem, code, selectedLanguage);
@@ -825,7 +897,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               {/* SUBMISSIONS TAB */}
               {activeTab === 'submissions' && (
                 <div className="space-y-3">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
                     History of your submissions for <strong>{problem.title}</strong>:
                   </p>
 
@@ -843,10 +915,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           <span
                             className={`font-extrabold ${
                               sub.status === 'Accepted'
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : sub.status === 'Wrong Answer' || sub.status === 'Time Limit Exceeded'
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-rose-600 dark:text-rose-400'
+                                ? 'text-amber-800 dark:text-amber-400'
+                                : 'text-rose-700 dark:text-rose-400'
                             }`}
                           >
                             {sub.status}
@@ -854,7 +926,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                               ? ` (${sub.passedCount}/${sub.totalCount})`
                               : ''}
                           </span>
-                          <span className="text-gray-400 font-mono text-[11px]">{sub.timestamp}</span>
+                          <span className="text-gray-600 dark:text-gray-400 font-mono text-[11px]">{sub.timestamp}</span>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -862,13 +934,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                             <span className="uppercase font-bold text-[#171717] dark:text-gray-200">
                               {sub.language === 'cpp' ? 'C++' : sub.language}
                             </span>
-                            <span>·</span>
+                            <span aria-hidden="true">·</span>
                             <span>Runtime: {sub.runtime}</span>
-                            <span>·</span>
+                            <span aria-hidden="true">·</span>
                             <span>Memory: {sub.memory}</span>
                           </div>
 
                           <button
+                            type="button"
                             onClick={() => {
                               handleLanguageSelect(sub.language);
                               handleCodeChange(sub.code);
@@ -892,9 +965,15 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         {!isFullscreenEditor && (
           <div
             onMouseDown={startHorizontalResize}
+            onKeyDown={handleHorizontalKeyDown}
+            tabIndex={0}
             role="separator"
             aria-orientation="vertical"
-            title="Drag to resize problem and editor panels"
+            aria-label="Resize problem description and code editor panels"
+            aria-valuenow={Math.round(leftPanePct)}
+            aria-valuemin={25}
+            aria-valuemax={65}
+            title="Drag or use Left/Right arrow keys to resize problem and editor panels"
             className="hidden lg:flex w-1.5 bg-[#2a2a2a] hover:bg-[#F4A6C1] cursor-col-resize transition-colors shrink-0 items-center justify-center"
           >
             <div className="w-0.5 h-8 rounded bg-gray-500/60" />
@@ -912,7 +991,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           <div className="px-2 sm:px-3 py-1.5 bg-[#212121] border-b border-[#333333] flex flex-wrap items-center justify-between shrink-0 text-xs gap-1.5 sm:gap-2">
             {/* Left: Language Selector + Mode & Draft Status */}
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-full">
-              <Code2 className="w-4 h-4 text-[#F4A6C1] shrink-0" />
+              <Code2 className="w-4 h-4 text-[#F4A6C1] shrink-0" aria-hidden="true" />
               {isLanguageLocked ? (
                 <span className="px-2 sm:px-2.5 py-1 rounded bg-[#171717] text-[#F4A6C1] border border-[#404040] text-xs font-extrabold truncate">
                   {LANGUAGE_OPTIONS.find((opt) => opt.id === selectedLanguage)?.label ||
@@ -923,7 +1002,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   aria-label="Select programming language"
                   value={selectedLanguage}
                   onChange={(e) => handleLanguageSelect(e.target.value as Language)}
-                  className="bg-[#171717] text-white border border-[#404040] rounded px-2 py-1 text-xs font-bold focus:outline-none focus:border-[#F4A6C1] max-w-[155px] xs:max-w-none"
+                  className="bg-[#171717] text-white border border-[#404040] rounded px-2 py-1 text-xs font-bold focus:border-[#F4A6C1] max-w-[155px] xs:max-w-none"
                 >
                   {LANGUAGE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -958,8 +1037,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 className="p-1.5 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors"
                 title={`Switch Editor Theme (Current: ${editorTheme === 'light' ? 'VS Light' : 'DsaHack Dark'})`}
                 aria-label="Toggle editor theme"
+                aria-pressed={editorTheme === 'light'}
               >
-                {editorTheme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+                {editorTheme === 'light' ? <Moon className="w-3.5 h-3.5" aria-hidden="true" /> : <Sun className="w-3.5 h-3.5" aria-hidden="true" />}
               </button>
 
               {/* Font Size Controls */}
@@ -969,6 +1049,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   onClick={() => setFontSize((s) => Math.max(11, s - 1))}
                   className="px-1.5 py-0.5 rounded hover:bg-[#333333]"
                   title="Decrease font size"
+                  aria-label="Decrease editor font size"
                 >
                   A-
                 </button>
@@ -978,6 +1059,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   onClick={() => setFontSize((s) => Math.min(20, s + 1))}
                   className="px-1.5 py-0.5 rounded hover:bg-[#333333]"
                   title="Increase font size"
+                  aria-label="Increase editor font size"
                 >
                   A+
                 </button>
@@ -994,8 +1076,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 }`}
                 title="Toggle Word Wrap"
                 aria-label="Toggle Word Wrap"
+                aria-pressed={wordWrap}
               >
-                <WrapText className="w-3.5 h-3.5" />
+                <WrapText className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
               {/* Minimap Toggle */}
@@ -1009,8 +1092,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 }`}
                 title="Toggle Minimap"
                 aria-label="Toggle Minimap"
+                aria-pressed={minimapEnabled}
               >
-                <MapIcon className="w-3.5 h-3.5" />
+                <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
               {/* Find & Replace */}
@@ -1021,7 +1105,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 title="Find & Replace (Ctrl/Cmd + F)"
                 aria-label="Find and Replace"
               >
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
               {/* Format Code */}
@@ -1032,7 +1116,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 title="Format Code"
                 aria-label="Format Code"
               >
-                <Wand2 className="w-3.5 h-3.5" />
+                <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
               {/* Reset Starter Code */}
@@ -1042,7 +1126,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 className="px-2 py-1 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors flex items-center gap-1 text-[11px] font-bold"
                 title={`Reset ${selectedLanguage} code to starter template`}
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span className="hidden md:inline">Reset</span>
               </button>
 
@@ -1053,8 +1137,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                 className="inline-flex p-1.5 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors"
                 title={isFullscreenEditor ? 'Exit Fullscreen' : 'Fullscreen Editor'}
                 aria-label="Toggle Fullscreen Editor"
+                aria-pressed={isFullscreenEditor}
               >
-                {isFullscreenEditor ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                {isFullscreenEditor ? <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />}
               </button>
 
               {/* Toolbar Run & Submit */}
@@ -1105,9 +1190,15 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           {/* DESKTOP VERTICAL RESIZE SPLITTER */}
           <div
             onMouseDown={startVerticalResize}
+            onKeyDown={handleVerticalKeyDown}
+            tabIndex={0}
             role="separator"
             aria-orientation="horizontal"
-            title="Drag to resize editor and output console"
+            aria-label="Resize code editor and output console panels"
+            aria-valuenow={Math.round(consoleHeightPx)}
+            aria-valuemin={150}
+            aria-valuemax={480}
+            title="Drag or use Up/Down arrow keys to resize editor and output console"
             className="hidden lg:flex h-1.5 bg-[#2a2a2a] hover:bg-[#F4A6C1] cursor-row-resize transition-colors shrink-0 items-center justify-center"
           >
             <div className="h-0.5 w-10 rounded bg-gray-500/60" />
@@ -1122,7 +1213,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           >
             {/* 5 Console Tabs + Case Selector */}
             <div className="px-3 py-1.5 bg-[#252525] border-b border-[#383838] flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-1 overflow-x-auto">
+              <div role="tablist" aria-label="Console views" className="flex items-center gap-1 overflow-x-auto">
                 {(
                   [
                     { id: 'sample_input', label: 'Sample Input' },
@@ -1135,6 +1226,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    id={`console-tab-${tab.id}`}
+                    aria-selected={consoleView === tab.id}
+                    aria-controls="workspace-console-panel"
                     onClick={() => setConsoleView(tab.id)}
                     className={`px-2.5 py-1 rounded text-xs font-bold transition-colors whitespace-nowrap ${
                       consoleView === tab.id
@@ -1143,7 +1238,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           : tab.id === 'test_results'
                           ? 'bg-[#171717] text-[#F4A6C1] border border-[#4a4a4a]'
                           : 'bg-[#171717] text-white border border-[#4a4a4a]'
-                        : 'text-gray-400 hover:text-white'
+                        : 'text-gray-300 hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -1159,6 +1254,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                       <button
                         key={idx}
                         type="button"
+                        aria-pressed={safeCaseIdx === idx}
                         onClick={() => setActiveTestCaseIndex(idx)}
                         className={`px-2 py-0.5 rounded text-[11px] font-bold transition-colors whitespace-nowrap ${
                           safeCaseIdx === idx
@@ -1174,7 +1270,12 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             </div>
 
             {/* Console Content Body */}
-            <div className="flex-1 p-3 sm:p-4 overflow-y-auto font-mono text-xs space-y-2.5">
+            <div
+              id="workspace-console-panel"
+              role="tabpanel"
+              aria-labelledby={`console-tab-${consoleView}`}
+              className="flex-1 p-3 sm:p-4 overflow-y-auto font-mono text-xs space-y-2.5"
+            >
               {/* TAB 1: SAMPLE INPUT */}
               {consoleView === 'sample_input' && (
                 sampleExamples.length === 0 ? (
@@ -1237,7 +1338,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                         : 'Enter custom stdin input here...'
                     }
                     rows={4}
-                    className="flex-1 w-full p-2.5 rounded bg-[#141414] text-gray-200 border border-[#2d2d2d] focus:outline-none focus:border-[#F4A6C1] resize-none"
+                    className="flex-1 w-full p-2.5 rounded bg-[#141414] text-gray-200 border border-[#2d2d2d] focus:border-[#F4A6C1] resize-none"
                   />
                 </div>
               )}
@@ -1270,10 +1371,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
               {/* TAB 4: ACTUAL OUTPUT */}
               {consoleView === 'actual_output' && (
-                <div className="space-y-2.5">
+                <div className="space-y-2.5" role="status" aria-live="polite">
                   {isRunning || isSubmitting ? (
                     <div className="flex items-center gap-2.5 text-gray-300 py-4">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" aria-hidden="true" />
                       <span>Executing code...</span>
                     </div>
                   ) : !executionResult ? (
@@ -1352,10 +1453,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
 
               {/* TAB 5: TEST RESULTS */}
               {consoleView === 'test_results' && (
-                <div className="space-y-3">
+                <div className="space-y-3" role="status" aria-live="polite">
                   {isRunning || isSubmitting ? (
                     <div className="flex items-center gap-2.5 text-gray-300 py-4">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" aria-hidden="true" />
                       <span>
                         {isSubmitting
                           ? 'Evaluating against test cases...'
@@ -1497,6 +1598,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                                 <button
                                   key={lvl}
                                   type="button"
+                                  aria-label={`Mistake Detective Help Level ${lvl}`}
+                                  aria-pressed={detectiveLevel === lvl}
                                   onClick={() => handleRunMistakeDetective(lvl)}
                                   disabled={detectiveLoading}
                                   className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
@@ -1515,9 +1618,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                                 className="px-2.5 py-1 rounded bg-[#FFF0B3] text-[#171717] font-extrabold text-[10px] flex items-center gap-1"
                               >
                                 {detectiveLoading ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                  <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
                                 ) : (
-                                  <Sparkles className="w-3 h-3" />
+                                  <Sparkles className="w-3 h-3" aria-hidden="true" />
                                 )}
                                 <span>{detectiveLoading ? 'Analyzing...' : 'Diagnose Error'}</span>
                               </button>
@@ -1525,13 +1628,13 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           </div>
 
                           {detectiveError && (
-                            <div className="p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-200 text-[11px]">
+                            <div role="alert" className="p-2.5 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-200 text-[11px]">
                               {detectiveError}
                             </div>
                           )}
 
                           {detectiveAnalysis && (
-                            <div className="p-3 rounded-lg bg-[#141414] border border-[#2d2d2d] space-y-1.5 text-[11px] font-sans text-gray-200 leading-relaxed">
+                            <div role="status" aria-live="polite" className="p-3 rounded-lg bg-[#141414] border border-[#2d2d2d] space-y-1.5 text-[11px] font-sans text-gray-200 leading-relaxed">
                               <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-[#2d2d2d]">
                                 <span className="px-2 py-0.5 rounded bg-[#D8EEDC] text-[#171717] font-extrabold text-[10px]">
                                   Concept: {detectiveAnalysis.conceptInvolved}

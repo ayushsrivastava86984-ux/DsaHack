@@ -227,16 +227,19 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
             <button
+              type="button"
               onClick={() => onNavigate('languages')}
               className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors shrink-0"
               title="Back to All 5 Languages"
+              aria-label="Back to All 5 Languages"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <div
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl neo-border-sm flex items-center justify-center font-black text-sm text-[#171717] shrink-0 shadow-[2px_2px_0px_0px_#171717]"
               style={{ backgroundColor: meta.color }}
+              aria-hidden="true"
             >
               {meta.shortBadge}
             </div>
@@ -253,7 +256,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                   {languageTopics.length} Topics · {languageProblems.length} Questions
                 </span>
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                 {meta.description}
               </p>
             </div>
@@ -263,21 +266,25 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {onOpenManageTopics && (
               <button
+                type="button"
                 onClick={() => onOpenManageTopics('programming', selectedLanguage)}
                 className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF0B3] text-[#171717] text-xs font-extrabold flex items-center gap-1.5 hover:bg-[#ffe58f] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717]"
               >
-                <FolderCog className="w-3.5 h-3.5" />
+                <FolderCog className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Manage {meta.name} Topics</span>
               </button>
             )}
 
             <button
+              type="button"
               onClick={handleRefresh}
               disabled={combinedLoading || isRefreshing}
+              aria-label={`Sync ${meta.name} problems from Supabase`}
               className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${combinedLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
+                aria-hidden="true"
               />
               <span className="hidden sm:inline">Sync</span>
             </button>
@@ -286,14 +293,16 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
 
         {/* 5-Language Quick Switcher + Language Progress */}
         <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-bold text-gray-500 mr-1">Switch Language:</span>
+          <div role="group" aria-label="Switch programming language" className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-bold text-gray-600 dark:text-gray-400 mr-1">Switch Language:</span>
             {LANGUAGE_ORDER.map((langId) => {
               const langMeta = LANGUAGE_METADATA[langId];
               const active = langId === selectedLanguage;
               return (
                 <button
                   key={langId}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => handleSwitchLanguage(langId)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-extrabold neo-border-sm transition-all ${
                     active
@@ -308,7 +317,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
           </div>
 
           <div className="flex items-center gap-3 w-full md:w-auto md:min-w-[220px]">
-            <span className="text-xs font-bold text-gray-500 whitespace-nowrap">
+            <span className="text-xs font-bold text-gray-600 dark:text-gray-400 whitespace-nowrap">
               {meta.name} Progress:
             </span>
             <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden min-w-[60px]">
@@ -353,13 +362,15 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
         ).map(({ tier, stats, activeBg, labelColor, subtitle }) => {
           const isSelected = selectedLevel === tier;
           return (
-            <div
+            <button
               key={tier}
+              type="button"
+              aria-pressed={isSelected}
               onClick={() => {
                 setSelectedLevel(isSelected ? 'All' : tier);
                 setSelectedTopic('All');
               }}
-              className={`p-4 rounded-xl neo-border-sm transition-all cursor-pointer ${
+              className={`text-left w-full p-4 rounded-xl neo-border-sm transition-all cursor-pointer ${
                 isSelected
                   ? `${activeBg} neo-shadow text-[#171717]`
                   : 'bg-white dark:bg-[#212121] hover:bg-gray-50 dark:hover:bg-[#282828]'
@@ -373,11 +384,11 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                   {stats.solved}/{stats.total} Solved
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-[#171717] dark:text-white">{subtitle}</h4>
+              <h2 className="text-sm font-bold text-[#171717] dark:text-white">{subtitle}</h2>
               <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1 truncate">
                 {stats.preview || `Add ${tier} topics in Manage Topics`}
               </p>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -389,13 +400,14 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             <span className="text-xs font-extrabold uppercase tracking-wider text-[#171717] dark:text-white">
               {meta.name} Topics
             </span>
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="text-[11px] text-gray-600 dark:text-gray-400">
               {selectedLevel === 'All' ? 'All Levels' : `${selectedLevel} Level`}
             </span>
           </div>
 
           {(selectedLevel !== 'All' || selectedTopic !== 'All') && (
             <button
+              type="button"
               onClick={() => {
                 setSelectedLevel('All');
                 setSelectedTopic('All');
@@ -407,8 +419,10 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={`Filter by ${meta.name} topic`} className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
+            aria-pressed={selectedTopic === 'All'}
             onClick={() => setSelectedTopic('All')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold neo-border-sm transition-all ${
               selectedTopic === 'All'
@@ -428,6 +442,8 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             return (
               <button
                 key={topicObj.id}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => setSelectedTopic(isActive ? 'All' : topicObj.name)}
                 title={topicObj.description || topicObj.name}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold neo-border-sm transition-all flex items-center gap-1.5 ${
@@ -448,21 +464,24 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
       <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4">
           <div className="relative w-full lg:w-96">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-500 dark:text-gray-400" aria-hidden="true" />
             <input
               type="text"
+              aria-label={`Search ${meta.name} problems, IDs, or topics`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search ${meta.name} problems, IDs, or topics...`}
-              className="w-full pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+              className="w-full pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] text-xs font-medium text-[#171717] dark:text-white focus:ring-2 focus:ring-[#F4A6C1]"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
+            <div role="group" aria-label="Filter by difficulty" className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
                 <button
                   key={diff}
+                  type="button"
+                  aria-pressed={difficultyFilter === diff}
                   onClick={() => setDifficultyFilter(diff)}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors text-[11px] sm:text-xs ${
                     difficultyFilter === diff
@@ -475,7 +494,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
+            <div role="group" aria-label="Filter by completion status" className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {[
                 { id: 'all', label: 'All' },
                 { id: 'solved', label: 'Solved' },
@@ -484,6 +503,8 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               ].map((st) => (
                 <button
                   key={st.id}
+                  type="button"
+                  aria-pressed={statusFilter === st.id}
                   onClick={() => setStatusFilter(st.id as typeof statusFilter)}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors text-[11px] sm:text-xs ${
                     statusFilter === st.id
@@ -501,19 +522,20 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
 
       {/* Error Alert */}
       {combinedError && (
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
+        <div role="alert" className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" aria-hidden="true" />
             <div>
               <p className="text-xs font-bold">Database connection notice</p>
               <p className="text-[11px] opacity-80 mt-0.5">{combinedError}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={handleRefresh}
             className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry</span>
           </button>
         </div>
@@ -543,14 +565,14 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               ? `${meta.name} Question Library`
               : `${meta.name} · ${selectedTopic}`} ({filteredProblems.length})
           </span>
-          <span className="text-gray-500 font-normal">
+          <span className="text-gray-600 dark:text-gray-400 font-normal">
             Opens locked to {meta.name} inside Universal Code Workspace
           </span>
         </div>
 
         {combinedLoading && languageProblems.length === 0 ? (
-          <div className="py-16 px-4 text-center space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" />
+          <div role="status" aria-live="polite" className="py-16 px-4 text-center space-y-3">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" aria-hidden="true" />
             <p className="text-sm font-bold text-[#171717] dark:text-white">
               Loading {meta.name} practice library from Supabase...
             </p>
@@ -561,7 +583,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               No {meta.name} questions published for{' '}
               {selectedTopic !== 'All' ? selectedTopic : 'this filter'} yet
             </p>
-            <p className="text-xs text-gray-500 max-w-md mx-auto">
+            <p className="text-xs text-gray-600 dark:text-gray-400 max-w-md mx-auto">
               {schemaUpgradeNeeded && languageProblems.length === 0
                 ? `Run the classification migration on public.problems and insert ${meta.name} questions with section = 'programming', language = '${selectedLanguage}', and is_published = true in Supabase Table Editor.`
                 : `Published ${meta.name} questions added in Supabase Table Editor (public.problems) will appear here automatically.`}
@@ -573,6 +595,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                 selectedTopic !== 'All' ||
                 statusFilter !== 'all') && (
                 <button
+                  type="button"
                   onClick={() => {
                     setSearchQuery('');
                     setDifficultyFilter('All');
@@ -587,10 +610,11 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               )}
 
               <button
+                type="button"
                 onClick={handleRefresh}
                 className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1a1a1a] text-xs font-bold neo-border-sm flex items-center gap-1.5"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Refresh from Supabase</span>
               </button>
             </div>
@@ -642,32 +666,37 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                         </div>
 
                         <button
+                          type="button"
                           onClick={() => {
                             onSelectProblem(p);
                             onNavigate('problem_detail');
                           }}
-                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1 break-words"
+                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#b82964] transition-colors block pt-1 break-words"
                         >
                           {p.title}
                         </button>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => onToggleBookmark(p.id)}
-                        className="p-2 rounded-lg text-gray-400 hover:text-amber-500 transition-colors shrink-0"
+                        className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:text-amber-600 transition-colors shrink-0"
                         title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
+                        aria-label={isBookmarked ? `Remove bookmark for ${p.title}` : `Bookmark ${p.title}`}
+                        aria-pressed={isBookmarked}
                       >
                         <Bookmark
-                          className={`w-5 h-5 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                          className={`w-5 h-5 ${isBookmarked ? 'text-amber-600 fill-amber-500' : ''}`}
+                          aria-hidden="true"
                         />
                       </button>
                     </div>
 
                     <div className="flex items-center justify-between pt-1 gap-2">
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
                         {isSolved ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Solved</span>
                           </span>
                         ) : (
@@ -677,13 +706,14 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
 
                       <div className="flex items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => {
                             onSelectProblem(p);
                             onNavigate('problem_detail');
                           }}
                           className="min-h-[38px] px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
                         >
-                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                           <span>Solve</span>
                         </button>
                       </div>
@@ -696,7 +726,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             {/* Desktop Question Table (>= lg) */}
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider bg-gray-50/50 dark:bg-transparent">
+                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-400 font-bold uppercase tracking-wider bg-gray-50/50 dark:bg-transparent">
                   <tr>
                     <th className="py-3 px-4 w-12 text-center">Status</th>
                     <th className="py-3 px-4 w-24">ID</th>
@@ -720,14 +750,15 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                         className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors"
                       >
                         <td className="py-3.5 px-4 text-center">
+                          <span className="sr-only">{isSolved ? 'Solved' : 'Not solved'}</span>
                           {isSolved ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 mx-auto" />
+                            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 mx-auto" aria-hidden="true" />
                           ) : (
-                            <span className="w-2.5 h-2.5 rounded-full border border-gray-400 inline-block"></span>
+                            <span className="w-2.5 h-2.5 rounded-full border border-gray-500 inline-block" aria-hidden="true"></span>
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 font-mono font-bold text-gray-500 dark:text-gray-400 text-[11px]">
+                        <td className="py-3.5 px-4 font-mono font-bold text-gray-600 dark:text-gray-400 text-[11px]">
                           <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800">
                             {p.problemId || `#${p.number}`}
                           </span>
@@ -735,11 +766,12 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
 
                         <td className="py-3.5 px-4 font-bold text-[#171717] dark:text-white">
                           <button
+                            type="button"
                             onClick={() => {
                               onSelectProblem(p);
                               onNavigate('problem_detail');
                             }}
-                            className="flex items-center gap-2 text-left hover:text-[#e05688] transition-colors group"
+                            className="flex items-center gap-2 text-left hover:text-[#b82964] transition-colors group"
                           >
                             <span className="group-hover:underline">{p.title}</span>
                           </button>
@@ -776,10 +808,10 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                           <span
                             className={
                               p.difficulty === 'Easy'
-                                ? 'text-emerald-600 dark:text-emerald-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : p.difficulty === 'Medium'
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-rose-600 dark:text-rose-400'
+                                ? 'text-amber-800 dark:text-amber-400'
+                                : 'text-rose-700 dark:text-rose-400'
                             }
                           >
                             {p.difficulty}
@@ -788,12 +820,16 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
 
                         <td className="py-3.5 px-4 text-center">
                           <button
+                            type="button"
                             onClick={() => onToggleBookmark(p.id)}
-                            className="text-gray-400 hover:text-amber-500 transition-colors p-1"
+                            className="text-gray-600 dark:text-gray-400 hover:text-amber-600 transition-colors p-1"
                             title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
+                            aria-label={isBookmarked ? `Remove bookmark for ${p.title}` : `Bookmark ${p.title}`}
+                            aria-pressed={isBookmarked}
                           >
                             <Bookmark
-                              className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                              className={`w-4 h-4 ${isBookmarked ? 'text-amber-600 fill-amber-500' : ''}`}
+                              aria-hidden="true"
                             />
                           </button>
                         </td>
@@ -801,13 +837,14 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <button
+                              type="button"
                               onClick={() => {
                                 onSelectProblem(p);
                                 onNavigate('problem_detail');
                               }}
                               className="px-3.5 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
                             >
-                              <Play className="w-3 h-3 fill-current" />
+                              <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                               <span>Solve</span>
                             </button>
                           </div>

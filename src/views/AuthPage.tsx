@@ -494,11 +494,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <div className="lg:col-span-5 min-w-0 bg-[#FFF4E6] dark:bg-[#1a1a1a] p-4 sm:p-8 lg:p-12 flex flex-col justify-between border-b-2 lg:border-b-0 lg:border-r-2 border-[#171717] dark:border-[#383838] relative overflow-hidden">
           
           <div className="space-y-4 relative z-10">
-            <button 
+            <button
+              type="button"
               onClick={() => onNavigate('landing')}
               className="inline-flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white mb-2"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Back to Home</span>
             </button>
 
@@ -560,7 +561,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 >
                   {mode === 'demo_signup' ? 'Demo Mode · No OTP' : 'Student Portal'}
                 </span>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-gray-600 dark:text-gray-400">
                   {mode === 'login' && 'Sign in to continue your streak'}
                   {mode === 'signup' && 'Create your student account'}
                   {mode === 'demo_signup' && 'Temporary showcase account'}
@@ -570,14 +571,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </span>
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white">
                 {mode === 'login' && 'Welcome Back, Coder'}
                 {mode === 'signup' && 'Join DsaHack Today'}
                 {mode === 'demo_signup' && 'Create Demo Account'}
                 {mode === 'forgot_password' && 'Forgot Password'}
                 {mode === 'reset_password' && 'Reset Your Password'}
                 {mode === 'verify_email' && 'Check Your Email'}
-              </h2>
+              </h1>
             </div>
 
             {/* Active Demo Session Quick Resume Banner */}
@@ -621,23 +622,23 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
             {/* Prompt Notice for First-Time / Unauthenticated Access */}
             {redirectNotice && (
-              <div className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2.5 shadow-[2px_2px_0px_0px_#171717]">
-                <Sparkles className="w-4 h-4 text-amber-700 shrink-0" />
+              <div role="status" aria-live="polite" className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2.5 shadow-[2px_2px_0px_0px_#171717]">
+                <Sparkles className="w-4 h-4 text-amber-800 shrink-0" aria-hidden="true" />
                 <span>{redirectNotice}</span>
               </div>
             )}
 
             {/* Notification & Error Banners */}
             {statusMessage && (
-              <div className="p-3 rounded-xl bg-[#D8EEDC] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-800 shrink-0" />
+              <div role="status" aria-live="polite" className="p-3 rounded-xl bg-[#D8EEDC] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-800 shrink-0" aria-hidden="true" />
                 <span>{statusMessage}</span>
               </div>
             )}
 
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950/40 neo-border-sm text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+              <div role="alert" aria-live="assertive" className="p-3 rounded-xl bg-rose-100 dark:bg-rose-950/40 neo-border-sm text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" aria-hidden="true" />
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -646,25 +647,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             {mode === 'login' && (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="login-email" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="login-email"
                       type="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="alex@dsahack.dev"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                    <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
                       Password
                     </label>
                     <button
@@ -676,14 +679,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </button>
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="login-password"
                       type="password"
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••••"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                     />
                   </div>
                 </div>
@@ -695,13 +700,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Signing In...</span>
                     </>
                   ) : (
                     <>
                       <span>Sign In & Continue Streak</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </>
                   )}
                 </button>
@@ -709,7 +714,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 {/* OR Divider + Innovation Carnival Demo Mode Access */}
                 <div className="relative flex items-center py-2">
                   <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
-                  <span className="shrink mx-3 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  <span className="shrink mx-3 text-[11px] font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                     OR
                   </span>
                   <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
@@ -741,70 +746,78 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               <form onSubmit={handleSignupSubmit} className="space-y-4">
                 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="signup-fullname" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <User className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="signup-fullname"
                       type="text"
+                      autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Alex Chen"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="signup-email" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="signup-email"
                       type="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="alex@example.com"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                    <label htmlFor="signup-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                       Password
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                      <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                       <input
+                        id="signup-password"
                         type="password"
+                        autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                    <label htmlFor="signup-confirm-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                       Confirm Password
                     </label>
                     <div className="relative">
-                      <KeyRound className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                      <KeyRound className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                       <input
+                        id="signup-confirm-password"
                         type="password"
+                        autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                       />
                     </div>
                   </div>
@@ -821,13 +834,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Creating Account...</span>
                     </>
                   ) : (
                     <>
                       <span>Create Student Account</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </>
                   )}
                 </button>
@@ -835,7 +848,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 {/* OR Divider + Quick Demo Access */}
                 <div className="relative flex items-center py-2">
                   <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
-                  <span className="shrink mx-3 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  <span className="shrink mx-3 text-[11px] font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                     OR
                   </span>
                   <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
@@ -856,7 +869,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     className="w-full py-2.5 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-1.5"
                   >
                     <span>Create Demo Account (No OTP)</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </form>
@@ -870,70 +883,78 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="demo-fullname" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <User className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="demo-fullname"
                       type="text"
+                      autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Alex Demo"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="demo-email" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="demo-email"
                       type="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="judge@carnival.demo"
                       required
-                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                    <label htmlFor="demo-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                       Password
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                      <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                       <input
+                        id="demo-password"
                         type="password"
+                        autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Min 6 chars"
                         required
-                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                    <label htmlFor="demo-confirm-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                       Confirm Password
                     </label>
                     <div className="relative">
-                      <KeyRound className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                      <KeyRound className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                       <input
+                        id="demo-confirm-password"
                         type="password"
+                        autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Repeat password"
                         required
-                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:ring-2 focus:ring-[#F4A6C1]"
                       />
                     </div>
                   </div>
@@ -944,7 +965,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   className="w-full py-3.5 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 mt-2"
                 >
                   <span>Create Demo Account &amp; Enter Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -974,13 +995,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </p>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="forgot-email" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Your Email
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
                     <input
+                      id="forgot-email"
                       type="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="alex@dsahack.dev"
@@ -997,7 +1020,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Sending Reset Email...</span>
                     </>
                   ) : (
@@ -1011,11 +1034,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             {mode === 'reset_password' && (
               <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="reset-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     New Password
                   </label>
                   <input
+                    id="reset-password"
                     type="password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="New secure password (min 6 chars)"
@@ -1025,11 +1050,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                  <label htmlFor="reset-confirm-password" className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
                     Confirm New Password
                   </label>
                   <input
+                    id="reset-confirm-password"
                     type="password"
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repeat new password"
@@ -1045,7 +1072,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Saving Password...</span>
                     </>
                   ) : (
@@ -1072,7 +1099,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     >
                       6-Digit Email OTP
                     </label>
-                    <span className="text-[11px] font-bold text-gray-500">
+                    <span className="text-[11px] font-bold text-gray-600 dark:text-gray-400">
                       {verificationCode.length}/6 digits
                     </span>
                   </div>
@@ -1089,7 +1116,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     placeholder="000000"
                     maxLength={6}
                     required
-                    className="w-full text-center tracking-[0.22em] xs:tracking-[0.35em] sm:tracking-[0.45em] text-lg sm:text-xl py-3 sm:py-3.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono font-extrabold text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                    className="w-full text-center tracking-[0.22em] xs:tracking-[0.35em] sm:tracking-[0.45em] text-lg sm:text-xl py-3 sm:py-3.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono font-extrabold text-[#171717] dark:text-white focus:ring-2 focus:ring-[#F4A6C1]"
                   />
                 </div>
 
@@ -1100,7 +1127,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                       <span>Verifying OTP...</span>
                     </>
                   ) : (
@@ -1115,7 +1142,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     disabled={isResending || resendCooldown > 0}
                     className="w-full py-2.5 px-3 rounded-xl bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} aria-hidden="true" />
                     <span>
                       {isResending
                         ? 'Sending...'
@@ -1131,7 +1158,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     disabled={isSubmitting}
                     className="w-full py-2.5 px-3 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Change Email</span>
                   </button>
                 </div>

@@ -17,11 +17,25 @@
   --color-white: #FFFFFF;
 }
 
+html {
+  scroll-padding-top: 5rem;
+}
+
 html, body {
   max-width: 100%;
   overflow-x: hidden;
   width: 100%;
   position: relative;
+}
+
+:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline: 2px solid #F4A6C1;
+  outline-offset: 2px;
 }
 
 #root {

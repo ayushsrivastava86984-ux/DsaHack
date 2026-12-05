@@ -118,13 +118,13 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
         
         <div className="space-y-4 max-w-2xl min-w-0 w-full">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold">
-            <Trophy className="w-3.5 h-3.5 text-amber-900" />
+            <Trophy className="w-3.5 h-3.5 text-amber-900" aria-hidden="true" />
             <span>Competitive Programming Arena</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
             Code Fast. Compete Hard. <br />
-            <span className="text-[#F4A6C1]">Conquer The Arena.</span>
+            <span className="text-[#b82964] dark:text-[#F4A6C1]">Conquer The Arena.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -133,9 +133,9 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs font-bold text-gray-700 dark:text-gray-300 pt-2">
             <span>● Timed Problem Sets</span>
-            <span className="hidden xs:inline">·</span>
+            <span className="hidden xs:inline" aria-hidden="true">·</span>
             <span>● Verified XP Progression</span>
-            <span className="hidden xs:inline">·</span>
+            <span className="hidden xs:inline" aria-hidden="true">·</span>
             <span>● Virtual Practice Archive</span>
           </div>
         </div>
@@ -150,13 +150,14 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
           </div>
 
           <div>
-            <h3 className="text-lg font-extrabold">Timed DSA Practice</h3>
+            <h2 className="text-lg font-extrabold">Timed DSA Practice</h2>
             <p className="text-xs text-gray-800 mt-1">
               {registeredIds.length} contest{registeredIds.length === 1 ? '' : 's'} saved to your schedule
             </p>
           </div>
 
           <button
+            type="button"
             onClick={() => onNavigate('dsa_questions')}
             className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn text-center shadow-[1.5px_1.5px_0px_0px_#171717]"
           >
@@ -167,7 +168,7 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
       </div>
 
       {demoNotice && (
-        <div className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717]">
+        <div role="status" aria-live="polite" className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717]">
           🎓 {demoNotice}
         </div>
       )}
@@ -175,9 +176,12 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
       {/* TABS: All · Upcoming · Past */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b-2 border-[#171717] dark:border-[#383838] pb-4">
         
-        <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Contest schedule filters" className="flex flex-wrap items-center gap-2">
           {(['all', 'upcoming', 'past'] as const).map((tab) => (
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all ${
@@ -192,11 +196,12 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
         </div>
 
         <button
+          type="button"
           onClick={() => onNavigate('leaderboard')}
           className="text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:underline"
         >
           <span>View Contest Leaderboards</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
 
       </div>
@@ -231,11 +236,11 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
                 </div>
 
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
                     {cnt.title}
-                  </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5 shrink-0" />
+                  </h2>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{cnt.scheduleLabel}</span>
                   </p>
                 </div>
@@ -243,16 +248,16 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
                 {/* Contest Metadata Strip */}
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-2.5 sm:p-3 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] neo-border-sm text-center text-[11px] sm:text-xs">
                   <div className="min-w-0">
-                    <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase">Duration</p>
+                    <p className="text-[9px] sm:text-[10px] text-gray-600 dark:text-gray-400 font-bold uppercase">Duration</p>
                     <p className="font-extrabold text-[#171717] dark:text-white mt-0.5">{cnt.duration}</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase">Problems</p>
+                    <p className="text-[9px] sm:text-[10px] text-gray-600 dark:text-gray-400 font-bold uppercase">Problems</p>
                     <p className="font-extrabold text-[#171717] dark:text-white mt-0.5">{cnt.problemsCount} Questions</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase">Bonus XP</p>
-                    <p className="font-extrabold text-amber-600 mt-0.5">+{cnt.prizeXp} XP</p>
+                    <p className="text-[9px] sm:text-[10px] text-gray-600 dark:text-gray-400 font-bold uppercase">Bonus XP</p>
+                    <p className="font-extrabold text-amber-800 dark:text-amber-400 mt-0.5">+{cnt.prizeXp} XP</p>
                   </div>
                 </div>
 
@@ -260,12 +265,13 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
 
               {/* Bottom Actions */}
               <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-gray-600 dark:text-gray-400">
                   {isRegistered ? 'Saved to your contest schedule' : 'Open to all registered learners'}
                 </span>
 
                 {cnt.status === 'past' ? (
                   <button
+                    type="button"
                     onClick={() => onNavigate('dsa_questions')}
                     className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold text-[#171717] dark:text-white neo-border-sm hover:bg-gray-200"
                   >
@@ -273,6 +279,8 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
                   </button>
                 ) : (
                   <button
+                    type="button"
+                    aria-pressed={isRegistered}
                     onClick={() => toggleRegister(cnt.id)}
                     className={`px-4 py-2 rounded-xl text-xs font-extrabold neo-border-sm neo-btn flex items-center gap-1.5 ${
                       isRegistered
@@ -282,7 +290,7 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
                   >
                     {isRegistered ? (
                       <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800" aria-hidden="true" />
                         <span>Registered</span>
                       </>
                     ) : (

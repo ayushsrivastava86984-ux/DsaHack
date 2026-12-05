@@ -108,16 +108,17 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
+            aria-label="Back to Dashboard"
             className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors shrink-0"
             title="Back to Dashboard"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-[11px] font-extrabold">
-                <FlaskConical className="w-3.5 h-3.5 text-amber-800" />
+                <FlaskConical className="w-3.5 h-3.5 text-amber-800" aria-hidden="true" />
                 <span>Visual Code Lab</span>
               </span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-emerald-950">
@@ -154,13 +155,14 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
       </div>
 
       {/* 9 Category Selector Pills */}
-      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div role="group" aria-label="Visual concept categories" className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {VISUAL_CATEGORIES.map((cat) => {
           const active = cat.id === selectedCategory;
           return (
             <button
               key={cat.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setSelectedCategory(cat.id)}
               className={`p-3 rounded-xl neo-border-sm text-left transition-all min-w-0 ${
                 active
@@ -169,7 +171,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
               }`}
             >
               <div className="text-xs font-extrabold truncate">{cat.label}</div>
-              <div className="text-[10px] opacity-75 truncate mt-0.5">{cat.shortDesc}</div>
+              <div className="text-[10px] opacity-85 truncate mt-0.5">{cat.shortDesc}</div>
             </button>
           );
         })}
@@ -178,14 +180,15 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
       {/* Preset & Editable Parameters Bar */}
       <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+          <div role="group" aria-label="Program presets" className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Program Preset:
             </span>
             {categoryPresets.map((p) => (
               <button
                 key={p.id}
                 type="button"
+                aria-pressed={p.id === activePreset.id}
                 onClick={() => setSelectedPresetId(p.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold neo-border-sm transition-colors ${
                   p.id === activePreset.id
@@ -203,7 +206,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             onClick={handleStartVisualization}
             className="px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-black neo-btn flex items-center justify-center gap-1.5 shadow-[2px_2px_0px_0px_#171717]"
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
+            <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>Start Visualization</span>
           </button>
         </div>
@@ -212,16 +215,17 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
           {Object.entries(activePreset.paramLabels).map(([key, label]) => (
             <div key={key} className="space-y-1">
-              <label className="block text-[11px] font-bold text-gray-600 dark:text-gray-300">
+              <label htmlFor={`visual-param-${key}`} className="block text-[11px] font-bold text-gray-600 dark:text-gray-300">
                 {label}
               </label>
               <input
+                id={`visual-param-${key}`}
                 type="text"
                 value={paramValues[key] ?? ''}
                 onChange={(e) =>
                   setParamValues((prev) => ({ ...prev, [key]: e.target.value }))
                 }
-                className="w-full px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono text-xs text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                className="w-full px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono text-xs text-[#171717] dark:text-white focus:ring-2 focus:ring-[#F4A6C1]"
               />
             </div>
           ))}
@@ -230,8 +234,8 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
 
       {/* Unsupported Guard */}
       {!trace.supported && (
-        <div className="p-4 rounded-2xl bg-[#FFF0B3] text-[#171717] neo-border flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" />
+        <div role="alert" className="p-4 rounded-2xl bg-[#FFF0B3] text-[#171717] neo-border flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-xs space-y-1">
             <p className="font-extrabold">Unsupported Program Pattern</p>
             <p>{trace.unsupportedReason}</p>
@@ -248,7 +252,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
               onClick={handleReset}
               className="px-3 py-2 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm text-xs font-bold flex items-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset</span>
             </button>
 
@@ -261,7 +265,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
               }}
               className="px-3 py-2 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm text-xs font-bold flex items-center gap-1 disabled:opacity-40"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               <span>Prev Step</span>
             </button>
 
@@ -273,7 +277,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
               }}
               className="px-4 py-2 rounded-xl bg-[#171717] text-white neo-border-sm text-xs font-extrabold flex items-center gap-1.5"
             >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+              {isPlaying ? <Pause className="w-3.5 h-3.5" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />}
               <span>{isPlaying ? 'Pause' : 'Auto Play'}</span>
             </button>
 
@@ -287,18 +291,19 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
               className="px-3 py-2 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-extrabold flex items-center gap-1 disabled:opacity-40"
             >
               <span>Next Step</span>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-2 text-xs font-bold">
-              <Sliders className="w-3.5 h-3.5 text-gray-500" />
+            <div role="group" aria-label="Playback speed" className="flex items-center gap-2 text-xs font-bold">
+              <Sliders className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400" aria-hidden="true" />
               <span>Speed:</span>
               {[0.5, 1, 1.5, 2, 3].map((spd) => (
                 <button
                   key={spd}
                   type="button"
+                  aria-pressed={speedMultiplier === spd}
                   onClick={() => setSpeedMultiplier(spd)}
                   className={`px-2 py-1 rounded text-[11px] font-mono neo-border-sm ${
                     speedMultiplier === spd
@@ -338,13 +343,14 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
                   return (
                     <div
                       key={lineNum}
+                      aria-current={isActive ? 'step' : undefined}
                       className={`flex items-start gap-3 px-2 py-1 rounded transition-colors ${
                         isActive
                           ? 'bg-[#F4A6C1]/25 border-l-4 border-[#F4A6C1] text-white font-bold'
-                          : 'text-gray-400'
+                          : 'text-gray-300'
                       }`}
                     >
-                      <span className="w-5 text-right select-none text-gray-600 shrink-0">
+                      <span className="w-5 text-right select-none text-gray-400 shrink-0">
                         {lineNum}
                       </span>
                       <span className="whitespace-pre">{line || ' '}</span>
@@ -355,9 +361,9 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             </div>
 
             {/* Step Status & Plain-English Explanation */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-2">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-2" aria-live="polite">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                   Execution Narrative
                 </span>
                 <span
@@ -396,9 +402,9 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             {currentStep.arrayState && (
               <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                     Array State: <span className="font-mono text-[#171717] dark:text-white">{currentStep.arrayState.name}</span>
-                  </h3>
+                  </h2>
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] font-bold">
                     <span className="px-2 py-0.5 rounded bg-[#FFF0B3] text-[#171717]">Active/Compare</span>
                     <span className="px-2 py-0.5 rounded bg-[#F4A6C1] text-[#171717]">Swapped</span>
@@ -424,7 +430,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
 
                     return (
                       <div key={idx} className="flex flex-col items-center gap-1 min-w-[44px] sm:min-w-[52px]">
-                        <div className="h-4 text-[10px] font-mono font-black text-rose-600 dark:text-[#F4A6C1]">
+                        <div className="h-4 text-[10px] font-mono font-black text-rose-700 dark:text-[#F4A6C1]">
                           {pointersForCell.join(',')}
                         </div>
                         <div
@@ -432,7 +438,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
                         >
                           {val}
                         </div>
-                        <span className="text-[10px] font-mono text-gray-500">[{idx}]</span>
+                        <span className="text-[10px] font-mono text-gray-600 dark:text-gray-400">[{idx}]</span>
                       </div>
                     );
                   })}
@@ -443,11 +449,11 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             {/* Stack LIFO Visualizer */}
             {currentStep.stackState && (
               <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                   Stack Container (LIFO — Top on Top)
-                </h3>
+                </h2>
                 {currentStep.stackState.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#1a1a1a] neo-border-sm text-xs font-mono text-gray-500 text-center">
+                  <div className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#1a1a1a] neo-border-sm text-xs font-mono text-gray-600 dark:text-gray-400 text-center">
                     Stack is empty
                   </div>
                 ) : (
@@ -476,18 +482,18 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             {/* Queue FIFO Visualizer */}
             {currentStep.queueState && (
               <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                   Queue Container (FIFO — Front → Back)
-                </h3>
+                </h2>
                 {currentStep.queueState.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#1a1a1a] neo-border-sm text-xs font-mono text-gray-500 text-center">
+                  <div className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#1a1a1a] neo-border-sm text-xs font-mono text-gray-600 dark:text-gray-400 text-center">
                     Queue is empty
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     {currentStep.queueState.map((item, idx) => (
                       <div key={idx} className="flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-mono font-bold text-gray-500">
+                        <span className="text-[10px] font-mono font-bold text-gray-600 dark:text-gray-400">
                           {idx === 0 ? 'FRONT' : idx === currentStep.queueState!.length - 1 ? 'BACK' : ''}
                         </span>
                         <div
@@ -510,10 +516,10 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             {currentStep.callStack.length > 0 && (
               <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#F4A6C1]" />
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                  <Layers className="w-4 h-4 text-[#9d2757] dark:text-[#F4A6C1]" aria-hidden="true" />
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                     Active Call Stack ({currentStep.callStack.length} Frames)
-                  </h3>
+                  </h2>
                 </div>
                 <div className="flex flex-col-reverse gap-2">
                   {currentStep.callStack.map((frame, fIdx) => (
@@ -538,9 +544,9 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             {/* Variables Watch Table & Console Output */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                   Live Variables
-                </h3>
+                </h2>
                 <div className="space-y-1.5 font-mono text-xs">
                   {Object.entries(currentStep.variables).map(([name, val]) => {
                     const changed = currentStep.changedVars.includes(name);
@@ -561,9 +567,9 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#171717] text-gray-100 neo-border neo-shadow space-y-2">
+              <div className="p-4 rounded-2xl bg-[#171717] text-gray-100 neo-border neo-shadow space-y-2" aria-live="polite">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#D8EEDC]">
-                  <Terminal className="w-3.5 h-3.5" />
+                  <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Console Output (stdout)</span>
                 </div>
                 <pre className="p-3 rounded-xl bg-[#111111] border border-[#2d2d2d] font-mono text-xs text-emerald-300 min-h-[110px] whitespace-pre-wrap">

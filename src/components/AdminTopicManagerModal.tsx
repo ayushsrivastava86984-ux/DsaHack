@@ -89,6 +89,15 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
     }
   }, [language, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const notify = (msg: string) => {
@@ -195,29 +204,35 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="topic-manager-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+    >
       <div className="relative w-full max-w-3xl bg-white dark:bg-[#1e1e1e] rounded-2xl neo-border neo-shadow p-4 sm:p-6 my-4 sm:my-6 text-[#171717] dark:text-white space-y-5 max-h-[90dvh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b-2 border-[#171717] dark:border-[#383838]">
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#FFF0B3] text-[#171717] text-[10px] font-mono font-bold neo-border-sm">
-              <FolderCog className="w-3 h-3 text-amber-800" />
+              <FolderCog className="w-3 h-3 text-amber-800" aria-hidden="true" />
               <span>Admin Topic &amp; Syllabus Manager</span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-black">
+            <h2 id="topic-manager-title" className="text-lg sm:text-2xl font-black">
               Manage Programming &amp; DSA Topics
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-600 dark:text-gray-400">
               Programming language topics and DSA interview tracks are strictly independent. Add, edit, reorder, or remove topics below.
             </p>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-[#2c2c2c] transition-colors shrink-0"
-            aria-label="Close"
+            aria-label="Close Topic Manager"
           >
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5 text-gray-600 dark:text-gray-400" aria-hidden="true" />
           </button>
         </div>
 
@@ -226,6 +241,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#252525] neo-border-sm text-xs font-extrabold max-w-full">
             <button
               type="button"
+              aria-pressed={mode === 'programming'}
               onClick={() => setMode('programming')}
               className={`px-3.5 py-1.5 rounded-lg transition-colors ${
                 mode === 'programming'
@@ -237,6 +253,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={mode === 'dsa'}
               onClick={() => setMode('dsa')}
               className={`px-3.5 py-1.5 rounded-lg transition-colors ${
                 mode === 'dsa'
@@ -250,10 +267,11 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
 
           <button
             type="button"
+            aria-expanded={showSql}
             onClick={() => setShowSql(!showSql)}
             className="px-3 py-1.5 rounded-xl bg-[#FFF4E6] dark:bg-[#262626] neo-border-sm text-xs font-bold flex items-center gap-1.5"
           >
-            <Database className="w-3.5 h-3.5 text-amber-700" />
+            <Database className="w-3.5 h-3.5 text-amber-800 dark:text-amber-400" aria-hidden="true" />
             <span>{showSql ? 'Hide Supabase SQL' : 'Supabase Schema SQL'}</span>
           </button>
         </div>
@@ -294,6 +312,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                   <button
                     key={langId}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setLanguage(langId)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold neo-border-sm transition-all ${
                       active
@@ -313,14 +332,14 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
               className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1a1a1a] neo-border-sm text-[11px] font-bold flex items-center gap-1 hover:bg-gray-100"
               title={`Reset ${LANGUAGE_METADATA[language].name} topics to defaults`}
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3 h-3" aria-hidden="true" />
               <span>Restore Defaults</span>
             </button>
           </div>
         )}
 
         {statusNotice && (
-          <div className="p-2.5 rounded-xl bg-[#D8EEDC] text-emerald-950 neo-border-sm text-xs font-bold">
+          <div role="status" aria-live="polite" className="p-2.5 rounded-xl bg-[#D8EEDC] text-emerald-950 neo-border-sm text-xs font-bold">
             {statusNotice}
           </div>
         )}
@@ -338,10 +357,11 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
               type="text"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
+              aria-label={mode === 'programming' ? 'New topic name' : 'New DSA topic name'}
               placeholder={
                 mode === 'programming' ? 'Topic name (e.g. Generics)' : 'DSA topic (e.g. Segment Trees)'
               }
-              className="sm:col-span-4 px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold focus:outline-none"
+              className="sm:col-span-4 px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold"
               required
             />
 
@@ -349,7 +369,8 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
               <select
                 value={newLevel}
                 onChange={(e) => setNewLevel(e.target.value as ProgrammingLevel)}
-                className="sm:col-span-3 px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold focus:outline-none"
+                aria-label="Topic difficulty level"
+                className="sm:col-span-3 px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold"
               >
                 <option value="Basic">Basic</option>
                 <option value="Intermediate">Intermediate</option>
@@ -361,17 +382,18 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
               type="text"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
+              aria-label="Short syllabus description"
               placeholder="Short syllabus description..."
               className={`${
                 mode === 'programming' ? 'sm:col-span-3' : 'sm:col-span-6'
-              } px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs focus:outline-none`}
+              } px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs`}
             />
 
             <button
               type="submit"
               className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-black flex items-center justify-center gap-1"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Add</span>
             </button>
           </div>
@@ -393,11 +415,13 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
+                          aria-label="Edit topic name"
                           className="sm:col-span-4 px-2.5 py-1.5 rounded neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#242424] font-bold"
                         />
                         <select
                           value={editLevel}
                           onChange={(e) => setEditLevel(e.target.value as ProgrammingLevel)}
+                          aria-label="Edit topic difficulty level"
                           className="sm:col-span-3 px-2.5 py-1.5 rounded neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#242424] font-bold"
                         >
                           <option value="Basic">Basic</option>
@@ -408,6 +432,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                           type="text"
                           value={editDesc}
                           onChange={(e) => setEditDesc(e.target.value)}
+                          aria-label="Edit topic description"
                           className="sm:col-span-3 px-2.5 py-1.5 rounded neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#242424]"
                         />
                         <div className="sm:col-span-2 flex gap-1 justify-end">
@@ -431,7 +456,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                       <>
                         <div className="space-y-0.5 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] text-gray-400">
+                            <span className="font-mono text-[10px] text-gray-600 dark:text-gray-400">
                               #{idx + 1}
                             </span>
                             <span className="font-extrabold text-[#171717] dark:text-white">
@@ -450,7 +475,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                             </span>
                           </div>
                           {t.description && (
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                            <p className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
                               {t.description}
                             </p>
                           )}
@@ -461,35 +486,39 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                             type="button"
                             onClick={() => handleMove(idx, -1)}
                             disabled={idx === 0}
+                            aria-label={`Move ${t.name} up`}
                             className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] disabled:opacity-30"
                             title="Move Up"
                           >
-                            <ArrowUp className="w-3.5 h-3.5" />
+                            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleMove(idx, 1)}
                             disabled={idx === langTopics.length - 1}
+                            aria-label={`Move ${t.name} down`}
                             className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] disabled:opacity-30"
                             title="Move Down"
                           >
-                            <ArrowDown className="w-3.5 h-3.5" />
+                            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => startEditLangTopic(t)}
+                            aria-label={`Edit ${t.name}`}
                             className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] hover:bg-[#FFF0B3] hover:text-[#171717]"
                             title="Edit Topic"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDelete(t.id, t.name)}
-                            className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] text-rose-600 hover:bg-rose-50"
+                            aria-label={`Delete ${t.name}`}
+                            className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] text-rose-700 dark:text-rose-400 hover:bg-rose-50"
                             title="Delete Topic"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </>
@@ -510,12 +539,14 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
+                          aria-label="Edit DSA topic name"
                           className="sm:col-span-4 px-2.5 py-1.5 rounded neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#242424] font-bold"
                         />
                         <input
                           type="text"
                           value={editDesc}
                           onChange={(e) => setEditDesc(e.target.value)}
+                          aria-label="Edit DSA topic description"
                           className="sm:col-span-6 px-2.5 py-1.5 rounded neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#242424]"
                         />
                         <div className="sm:col-span-2 flex gap-1 justify-end">
@@ -539,7 +570,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                       <>
                         <div className="space-y-0.5 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] text-gray-400">
+                            <span className="font-mono text-[10px] text-gray-600 dark:text-gray-400">
                               #{idx + 1}
                             </span>
                             <span className="font-extrabold text-[#171717] dark:text-white">
@@ -547,7 +578,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                             </span>
                           </div>
                           {t.description && (
-                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                            <p className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
                               {t.description}
                             </p>
                           )}
@@ -558,35 +589,39 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                             type="button"
                             onClick={() => handleMove(idx, -1)}
                             disabled={idx === 0}
+                            aria-label={`Move ${t.name} up`}
                             className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] disabled:opacity-30"
                             title="Move Up"
                           >
-                            <ArrowUp className="w-3.5 h-3.5" />
+                            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleMove(idx, 1)}
                             disabled={idx === dsaTopics.length - 1}
+                            aria-label={`Move ${t.name} down`}
                             className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] disabled:opacity-30"
                             title="Move Down"
                           >
-                            <ArrowDown className="w-3.5 h-3.5" />
+                            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => startEditDsaTopic(t)}
+                            aria-label={`Edit ${t.name}`}
                             className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] hover:bg-[#FFF0B3] hover:text-[#171717]"
                             title="Edit DSA Topic"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDelete(t.id, t.name)}
-                            className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] text-rose-600 hover:bg-rose-50"
+                            aria-label={`Delete ${t.name}`}
+                            className="p-1.5 rounded bg-gray-100 dark:bg-[#262626] text-rose-700 dark:text-rose-400 hover:bg-rose-50"
                             title="Delete DSA Topic"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </>

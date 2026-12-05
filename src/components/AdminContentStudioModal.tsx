@@ -125,6 +125,15 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
     }
   }, [isOpen, initialTab]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const flash = (msg: string) => {
@@ -276,19 +285,24 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="content-studio-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+    >
       <div className="relative w-full max-w-4xl bg-white dark:bg-[#1e1e1e] rounded-2xl neo-border neo-shadow p-4 sm:p-6 my-4 sm:my-6 text-[#171717] dark:text-white space-y-5 max-h-[90dvh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b-2 border-[#171717] dark:border-[#383838]">
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F4A6C1] text-[#171717] text-[10px] font-mono font-bold neo-border-sm">
-              <Layers className="w-3 h-3" />
+              <Layers className="w-3 h-3" aria-hidden="true" />
               <span>Admin Content Studio</span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-black">
+            <h2 id="content-studio-title" className="text-lg sm:text-2xl font-black">
               Manage Lessons, Assessments, Visual Lab &amp; Playground
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-gray-600 dark:text-gray-400">
               Publish or update learning tracks and configure the mastery threshold while keeping Programming and DSA strictly independent.
             </p>
           </div>
@@ -299,12 +313,12 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
             className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-[#2c2c2c] shrink-0"
             aria-label="Close Studio"
           >
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5 text-gray-600 dark:text-gray-400" aria-hidden="true" />
           </button>
         </div>
 
         {/* Studio Tabs */}
-        <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-extrabold">
+        <div role="tablist" aria-label="Content studio sections" className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-extrabold">
           {[
             { id: 'lessons' as const, label: 'Lessons', icon: BookOpen },
             { id: 'assessments' as const, label: 'Quizzes & Mastery', icon: ClipboardCheck },
@@ -317,6 +331,8 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={`p-2.5 rounded-xl neo-border-sm flex items-center justify-center gap-1.5 transition-colors ${
                   active
@@ -324,7 +340,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                     : 'bg-[#FFF4E6] dark:bg-[#262626] text-[#171717] dark:text-gray-200'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -332,14 +348,14 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
         </div>
 
         {notice && (
-          <div className="p-2.5 rounded-xl bg-[#D8EEDC] text-emerald-950 neo-border-sm text-xs font-bold">
+          <div role="status" aria-live="polite" className="p-2.5 rounded-xl bg-[#D8EEDC] text-emerald-950 neo-border-sm text-xs font-bold">
             {notice}
           </div>
         )}
 
         {/* TAB 1: LESSONS */}
         {activeTab === 'lessons' && (
-          <div className="space-y-4">
+          <div role="tabpanel" aria-label="Lessons" className="space-y-4">
             <form
               onSubmit={handleCreateLesson}
               className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#252525] neo-border-sm space-y-3 text-xs"
@@ -351,6 +367,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 <select
                   value={lessonSection}
                   onChange={(e) => setLessonSection(e.target.value as 'programming' | 'dsa')}
+                  aria-label="Lesson section"
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 >
                   <option value="programming">Programming</option>
@@ -360,6 +377,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   <select
                     value={lessonLang}
                     onChange={(e) => setLessonLang(e.target.value as Language)}
+                    aria-label="Lesson language"
                     className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   >
                     {LANGUAGES.map((l) => (
@@ -373,6 +391,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={lessonTopic}
                   onChange={(e) => setLessonTopic(e.target.value)}
+                  aria-label="Lesson topic"
                   placeholder="Topic (e.g. Arrays)"
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   required
@@ -381,6 +400,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   <select
                     value={lessonLevel}
                     onChange={(e) => setLessonLevel(e.target.value as ProgrammingLevel)}
+                    aria-label="Lesson difficulty level"
                     className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   >
                     <option value="Basic">Basic</option>
@@ -393,6 +413,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="text"
                 value={lessonTitle}
                 onChange={(e) => setLessonTitle(e.target.value)}
+                aria-label="Lesson title"
                 placeholder="Lesson title..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 required
@@ -401,6 +422,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="text"
                 value={lessonSummary}
                 onChange={(e) => setLessonSummary(e.target.value)}
+                aria-label="Lesson summary"
                 placeholder="One-sentence summary..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
               />
@@ -408,6 +430,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 value={lessonExplanation}
                 onChange={(e) => setLessonExplanation(e.target.value)}
                 rows={2}
+                aria-label="Lesson explanation"
                 placeholder="Beginner-friendly concept explanation..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
               />
@@ -416,6 +439,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={lessonAnalogy}
                   onChange={(e) => setLessonAnalogy(e.target.value)}
+                  aria-label="Real-world analogy"
                   placeholder="Real-world analogy..."
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 />
@@ -423,6 +447,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={lessonMistakesRaw}
                   onChange={(e) => setLessonMistakesRaw(e.target.value)}
+                  aria-label="Common beginner mistakes"
                   placeholder="Common mistake note..."
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 />
@@ -431,7 +456,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-black flex items-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Save Lesson</span>
               </button>
             </form>
@@ -444,7 +469,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 >
                   <div className="min-w-0">
                     <div className="font-extrabold truncate">{l.title}</div>
-                    <div className="text-[11px] text-gray-500">
+                    <div className="text-[11px] text-gray-600 dark:text-gray-400">
                       {l.section.toUpperCase()}
                       {l.language ? ` · ${l.language.toUpperCase()}` : ''} · {l.topic}
                     </div>
@@ -453,11 +478,12 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                     <button
                       type="button"
                       onClick={() => handleToggleLessonPublish(l)}
+                      aria-label={`${l.isPublished === false ? 'Publish' : 'Hide'} ${l.title}`}
                       className={`px-2 py-1 rounded neo-border-sm font-bold flex items-center gap-1 ${
-                        l.isPublished === false ? 'bg-gray-200 text-gray-700' : 'bg-[#D8EEDC] text-[#171717]'
+                        l.isPublished === false ? 'bg-gray-200 text-gray-800' : 'bg-[#D8EEDC] text-[#171717]'
                       }`}
                     >
-                      {l.isPublished === false ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      {l.isPublished === false ? <EyeOff className="w-3 h-3" aria-hidden="true" /> : <Eye className="w-3 h-3" aria-hidden="true" />}
                       <span>{l.isPublished === false ? 'Hidden' : 'Published'}</span>
                     </button>
                     {l.id.startsWith('lesson-custom-') && (
@@ -468,10 +494,11 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                           setLessons(getAllAdminLessons());
                           flash('Deleted custom lesson.');
                         }}
-                        className="p-1.5 rounded bg-rose-100 text-rose-700"
+                        aria-label={`Delete lesson ${l.title}`}
+                        className="p-1.5 rounded bg-rose-100 text-rose-800"
                         title="Delete custom lesson"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -483,14 +510,14 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
 
         {/* TAB 2: ASSESSMENTS & MASTERY THRESHOLD */}
         {activeTab === 'assessments' && (
-          <div className="space-y-4">
+          <div role="tabpanel" aria-label="Quizzes and Mastery" className="space-y-4">
             <div className="p-4 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="space-y-0.5">
                 <div className="font-black flex items-center gap-1.5">
-                  <Sliders className="w-4 h-4" />
+                  <Sliders className="w-4 h-4" aria-hidden="true" />
                   <span>Configurable Mastery Pass Threshold</span>
                 </div>
-                <p className="text-[11px] text-emerald-950/80">
+                <p className="text-[11px] text-emerald-950/90">
                   Students must score at least this percentage on Stage 3 Master Quizzes to unlock Topic Mastery.
                 </p>
               </div>
@@ -501,6 +528,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   max={100}
                   value={threshold}
                   onChange={(e) => setThreshold(Number(e.target.value))}
+                  aria-label="Mastery pass threshold percentage"
                   className="w-20 px-2.5 py-1.5 rounded-lg neo-border-sm bg-white font-mono font-black text-center"
                 />
                 <span className="font-bold">%</span>
@@ -525,6 +553,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 <select
                   value={assessSection}
                   onChange={(e) => setAssessSection(e.target.value as 'programming' | 'dsa')}
+                  aria-label="Assessment section"
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 >
                   <option value="programming">Programming</option>
@@ -534,6 +563,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   <select
                     value={assessLang}
                     onChange={(e) => setAssessLang(e.target.value as Language)}
+                    aria-label="Assessment language"
                     className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   >
                     {LANGUAGES.map((l) => (
@@ -547,6 +577,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={assessTopic}
                   onChange={(e) => setAssessTopic(e.target.value)}
+                  aria-label="Assessment topic"
                   placeholder="Topic (e.g. Arrays)"
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   required
@@ -556,6 +587,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="text"
                 value={assessTitle}
                 onChange={(e) => setAssessTitle(e.target.value)}
+                aria-label="Assessment title"
                 placeholder="Assessment Title..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 required
@@ -564,6 +596,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="text"
                 value={quizQuestion}
                 onChange={(e) => setQuizQuestion(e.target.value)}
+                aria-label="Multiple-choice question"
                 placeholder="Multiple-choice question..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 required
@@ -573,6 +606,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={quizOptA}
                   onChange={(e) => setQuizOptA(e.target.value)}
+                  aria-label="Quiz option 1"
                   placeholder="Option 1"
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                   required
@@ -581,6 +615,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={quizOptB}
                   onChange={(e) => setQuizOptB(e.target.value)}
+                  aria-label="Quiz option 2"
                   placeholder="Option 2"
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                   required
@@ -589,6 +624,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={quizOptC}
                   onChange={(e) => setQuizOptC(e.target.value)}
+                  aria-label="Quiz option 3"
                   placeholder="Option 3 (optional)"
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 />
@@ -596,6 +632,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={quizOptD}
                   onChange={(e) => setQuizOptD(e.target.value)}
+                  aria-label="Quiz option 4"
                   placeholder="Option 4 (optional)"
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 />
@@ -604,6 +641,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 <select
                   value={quizCorrectIdx}
                   onChange={(e) => setQuizCorrectIdx(Number(e.target.value))}
+                  aria-label="Correct option index"
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 >
                   <option value={0}>Correct: Option 1</option>
@@ -615,6 +653,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={quizExplanation}
                   onChange={(e) => setQuizExplanation(e.target.value)}
+                  aria-label="Answer explanation"
                   placeholder="Answer explanation..."
                   className="sm:col-span-2 px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 />
@@ -623,7 +662,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm font-black flex items-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Create Quiz Assessment</span>
               </button>
             </form>
@@ -637,20 +676,21 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   >
                     <div className="min-w-0">
                       <div className="font-extrabold truncate">{a.title}</div>
-                      <div className="text-[11px] text-gray-500">
+                      <div className="text-[11px] text-gray-600 dark:text-gray-400">
                         {a.section.toUpperCase()} {a.language ? `(${a.language})` : ''} · {a.topic} ·{' '}
                         {a.questions.length} question(s)
                       </div>
                     </div>
                     <button
                       type="button"
+                      aria-label={`Delete assessment ${a.title}`}
                       onClick={() => {
                         setAssessments(deleteAdminAssessment(a.id));
                         flash('Removed custom assessment.');
                       }}
-                      className="p-1.5 rounded bg-rose-100 text-rose-700 shrink-0"
+                      className="p-1.5 rounded bg-rose-100 text-rose-800 shrink-0"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -661,7 +701,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
 
         {/* TAB 3: VISUAL LAB EXAMPLES */}
         {activeTab === 'visual_lab' && (
-          <div className="space-y-4">
+          <div role="tabpanel" aria-label="Visual Lab" className="space-y-4">
             <form
               onSubmit={handleCreateVisualPreset}
               className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#252525] neo-border-sm space-y-3 text-xs"
@@ -673,6 +713,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 <select
                   value={visCategory}
                   onChange={(e) => setVisCategory(e.target.value as VisualConceptCategory)}
+                  aria-label="Visual preset category"
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 >
                   {VISUAL_CATEGORIES.map((c) => (
@@ -684,6 +725,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 <select
                   value={visLang}
                   onChange={(e) => setVisLang(e.target.value as Language)}
+                  aria-label="Visual preset language"
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                 >
                   {LANGUAGES.map((l) => (
@@ -696,6 +738,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={visTitle}
                   onChange={(e) => setVisTitle(e.target.value)}
+                  aria-label="Visual preset title"
                   placeholder="Preset title..."
                   className="px-2.5 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   required
@@ -705,6 +748,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="text"
                 value={visSubtitle}
                 onChange={(e) => setVisSubtitle(e.target.value)}
+                aria-label="Visual preset subtitle"
                 placeholder="Short subtitle..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
               />
@@ -712,6 +756,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 value={visCode}
                 onChange={(e) => setVisCode(e.target.value)}
                 rows={4}
+                aria-label="Visual preset code snippet"
                 placeholder="Code snippet to display alongside tracer..."
                 className="w-full px-3 py-2 rounded-lg neo-border-sm bg-[#171717] text-gray-200 font-mono"
                 required
@@ -720,7 +765,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm font-black flex items-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Visual Example</span>
               </button>
             </form>
@@ -733,7 +778,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 >
                   <div className="min-w-0">
                     <div className="font-extrabold truncate">{p.title}</div>
-                    <div className="text-[11px] text-gray-500">
+                    <div className="text-[11px] text-gray-600 dark:text-gray-400">
                       {p.category.toUpperCase()} · {p.language.toUpperCase()}
                     </div>
                   </div>
@@ -746,7 +791,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                         flash('Updated preset visibility.');
                       }}
                       className={`px-2 py-1 rounded neo-border-sm font-bold ${
-                        p.isPublished === false ? 'bg-gray-200 text-gray-700' : 'bg-[#D8EEDC] text-[#171717]'
+                        p.isPublished === false ? 'bg-gray-200 text-gray-800' : 'bg-[#D8EEDC] text-[#171717]'
                       }`}
                     >
                       {p.isPublished === false ? 'Hidden' : 'Published'}
@@ -754,14 +799,15 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                     {p.id.startsWith('vis-custom-') && (
                       <button
                         type="button"
+                        aria-label={`Delete visual preset ${p.title}`}
                         onClick={() => {
                           deleteAdminVisualPreset(p.id);
                           setVisualPresets(getAllVisualPresetsAdmin());
                           flash('Deleted custom preset.');
                         }}
-                        className="p-1.5 rounded bg-rose-100 text-rose-700"
+                        className="p-1.5 rounded bg-rose-100 text-rose-800"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -773,7 +819,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
 
         {/* TAB 4: PLAYGROUND CONCEPTS */}
         {activeTab === 'playground' && (
-          <div className="space-y-4">
+          <div role="tabpanel" aria-label="Playground" className="space-y-4">
             <form
               onSubmit={handleCreatePlaygroundConcept}
               className="p-4 rounded-xl bg-[#FFF4E6]/60 dark:bg-[#252525] neo-border-sm space-y-3 text-xs"
@@ -786,6 +832,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={pgTitle}
                   onChange={(e) => setPgTitle(e.target.value)}
+                  aria-label="Playground concept title"
                   placeholder="Concept Title (e.g. Recursion Factorial)"
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a] font-bold"
                   required
@@ -794,6 +841,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   type="text"
                   value={pgDesc}
                   onChange={(e) => setPgDesc(e.target.value)}
+                  aria-label="Playground concept description"
                   placeholder="Short description..."
                   className="px-3 py-2 rounded-lg neo-border-sm bg-white dark:bg-[#1a1a1a]"
                 />
@@ -803,6 +851,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   value={pgJava}
                   onChange={(e) => setPgJava(e.target.value)}
                   rows={2}
+                  aria-label="Java starter code"
                   placeholder="Java starter..."
                   className="px-2.5 py-1.5 rounded-lg neo-border-sm bg-[#171717] text-gray-200"
                 />
@@ -810,6 +859,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   value={pgPython}
                   onChange={(e) => setPgPython(e.target.value)}
                   rows={2}
+                  aria-label="Python starter code"
                   placeholder="Python starter..."
                   className="px-2.5 py-1.5 rounded-lg neo-border-sm bg-[#171717] text-gray-200"
                 />
@@ -817,6 +867,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   value={pgC}
                   onChange={(e) => setPgC(e.target.value)}
                   rows={2}
+                  aria-label="C starter code"
                   placeholder="C starter..."
                   className="px-2.5 py-1.5 rounded-lg neo-border-sm bg-[#171717] text-gray-200"
                 />
@@ -824,6 +875,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                   value={pgCpp}
                   onChange={(e) => setPgCpp(e.target.value)}
                   rows={2}
+                  aria-label="C++ starter code"
                   placeholder="C++ starter..."
                   className="px-2.5 py-1.5 rounded-lg neo-border-sm bg-[#171717] text-gray-200"
                 />
@@ -832,6 +884,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 value={pgJs}
                 onChange={(e) => setPgJs(e.target.value)}
                 rows={2}
+                aria-label="JavaScript starter code"
                 placeholder="JavaScript starter..."
                 className="w-full px-2.5 py-1.5 rounded-lg neo-border-sm bg-[#171717] text-gray-200 font-mono"
               />
@@ -839,7 +892,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-black flex items-center gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Playground Concept</span>
               </button>
             </form>
@@ -852,7 +905,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 >
                   <div className="min-w-0">
                     <div className="font-extrabold truncate">{c.title}</div>
-                    <div className="text-[11px] text-gray-500 truncate">{c.description}</div>
+                    <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">{c.description}</div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -863,7 +916,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                         flash('Updated concept visibility.');
                       }}
                       className={`px-2 py-1 rounded neo-border-sm font-bold ${
-                        c.isPublished === false ? 'bg-gray-200 text-gray-700' : 'bg-[#D8EEDC] text-[#171717]'
+                        c.isPublished === false ? 'bg-gray-200 text-gray-800' : 'bg-[#D8EEDC] text-[#171717]'
                       }`}
                     >
                       {c.isPublished === false ? 'Hidden' : 'Published'}
@@ -871,14 +924,15 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                     {c.id.startsWith('pg-custom-') && (
                       <button
                         type="button"
+                        aria-label={`Delete playground concept ${c.title}`}
                         onClick={() => {
                           deleteAdminPlaygroundConcept(c.id);
                           setPgConcepts(getAllPlaygroundConceptsAdmin());
                           flash('Deleted custom concept.');
                         }}
-                        className="p-1.5 rounded bg-rose-100 text-rose-700"
+                        className="p-1.5 rounded bg-rose-100 text-rose-800"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>

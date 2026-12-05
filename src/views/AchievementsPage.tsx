@@ -64,13 +64,13 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
         
         <div className="space-y-4 max-w-2xl min-w-0 w-full">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
-            <Award className="w-3.5 h-3.5 text-amber-800" />
+            <Award className="w-3.5 h-3.5 text-amber-800" aria-hidden="true" />
             <span>Gamification & Trophy Room</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
             Level {user.level} · <br />
-            <span className="text-[#F4A6C1]">{rankTitle}</span>
+            <span className="text-[#b82964] dark:text-[#F4A6C1]">{rankTitle}</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -80,7 +80,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
           {/* XP Progress Bar */}
           <div className="space-y-2 pt-2 max-w-md">
             <div className="flex justify-between text-xs font-bold">
-              <span className="text-gray-500">Progression to Level {user.level + 1}</span>
+              <span className="text-gray-600 dark:text-gray-400">Progression to Level {user.level + 1}</span>
               <span className="font-mono text-[#171717] dark:text-white tabular-nums">
                 {user.xp.toLocaleString()} / {levelCeil.toLocaleString()} XP
               </span>
@@ -97,7 +97,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
         {/* Big Trophy Tile */}
         <div className="w-full md:w-64 p-5 sm:p-6 rounded-2xl bg-[#D8EEDC] neo-border neo-shadow text-[#171717] text-center space-y-3 shrink-0">
           <div className="w-16 h-16 rounded-2xl bg-white neo-border-sm flex items-center justify-center mx-auto">
-            <Trophy className="w-8 h-8 text-amber-600 fill-amber-400" />
+            <Trophy className="w-8 h-8 text-amber-700 fill-amber-400" aria-hidden="true" />
           </div>
           <div>
             <p className="text-2xl font-extrabold tabular-nums">{unlockedCount} / {achievements.length}</p>
@@ -108,9 +108,12 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
       </div>
 
       {/* CATEGORY TABS */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b-2 border-[#171717] dark:border-[#383838]">
+      <div role="tablist" aria-label="Achievement categories" className="flex items-center gap-2 overflow-x-auto pb-2 border-b-2 border-[#171717] dark:border-[#383838]">
         {categories.map((cat) => (
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === cat.id}
             key={cat.id}
             onClick={() => setActiveCategory(cat.id)}
             className={`px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
@@ -135,7 +138,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
               className={`p-4 sm:p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 transition-all hover:-translate-y-1 ${
                 badge.unlocked
                   ? 'bg-white dark:bg-[#212121]'
-                  : 'bg-gray-50/70 dark:bg-[#1a1a1a]/60 opacity-70'
+                  : 'bg-gray-50/70 dark:bg-[#1a1a1a]/60 opacity-80'
               }`}
             >
               <div className="space-y-3">
@@ -145,9 +148,9 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
                     badge.unlocked ? 'bg-[#FFF0B3]' : 'bg-gray-200 dark:bg-gray-800'
                   }`}>
                     {badge.unlocked ? (
-                      <Award className="w-6 h-6 text-amber-700" />
+                      <Award className="w-6 h-6 text-amber-800" aria-hidden="true" />
                     ) : (
-                      <Lock className="w-5 h-5 text-gray-500" />
+                      <Lock className="w-5 h-5 text-gray-600 dark:text-gray-400" aria-hidden="true" />
                     )}
                   </div>
 
@@ -157,9 +160,9 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
                 </div>
 
                 <div>
-                  <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
+                  <h2 className="text-base font-extrabold text-[#171717] dark:text-white">
                     {badge.title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 leading-relaxed">
                     {badge.description}
                   </p>
@@ -168,7 +171,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
                 {/* Progress bar */}
                 <div className="space-y-1.5 pt-2">
                   <div className="flex justify-between text-[11px] font-bold">
-                    <span className="text-gray-500">{badge.unlocked ? 'Conquered' : 'Progress'}</span>
+                    <span className="text-gray-600 dark:text-gray-400">{badge.unlocked ? 'Conquered' : 'Progress'}</span>
                     <span className="font-mono text-gray-700 dark:text-gray-300 tabular-nums">
                       {badge.progress} / {badge.maxProgress}
                     </span>
@@ -183,10 +186,10 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
 
               </div>
 
-              <div className="text-[10px] text-gray-500 pt-2 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center font-bold">
+              <div className="text-[10px] text-gray-600 dark:text-gray-400 pt-2 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center font-bold">
                 {badge.unlocked ? (
-                  <span className="text-emerald-600 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Unlocked {badge.dateUnlocked}</span>
                   </span>
                 ) : (

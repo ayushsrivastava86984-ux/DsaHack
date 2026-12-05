@@ -173,11 +173,13 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <button
+            type="button"
             onClick={() => onNavigate('dsa_topics')}
             className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors shrink-0"
             title="Back to DSA Topics"
+            aria-label="Back to DSA Topics"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +193,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                 {dsaProblems.length === 1 ? 'Question' : 'Questions'}
               </span>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
               Algorithmic &amp; Data Structure problems — solve in Java, Python, C, C++, or JavaScript inside the Universal Code Editor.
             </p>
           </div>
@@ -199,21 +201,25 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-gray-800 w-full md:w-auto">
           <button
+            type="button"
             onClick={handleRefresh}
             disabled={combinedLoading || isRefreshing}
             className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50 shrink-0"
             title="Refresh questions from Supabase"
+            aria-label="Sync DSA questions from Supabase"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${combinedLoading || isRefreshing ? 'animate-spin text-[#F4A6C1]' : ''}`}
+              aria-hidden="true"
             />
             <span className="hidden xs:inline">Sync Questions</span>
           </button>
 
           <select
+            aria-label="Filter by DSA topic"
             value={selectedTopic}
             onChange={(e) => onSelectTopic(e.target.value)}
-            className="flex-1 sm:flex-initial w-full sm:w-auto max-w-full min-w-0 px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none"
+            className="flex-1 sm:flex-initial w-full sm:w-auto max-w-full min-w-0 px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white"
           >
             <option value="All">All DSA Problems</option>
             {dynamicTopics
@@ -231,21 +237,24 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 sm:space-y-4">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4">
           <div className="relative w-full lg:w-80 min-w-0">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-500 dark:text-gray-400" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Search DSA questions by title, problem ID, or topic"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by title, problem ID, topic..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+              className="w-full pl-10 pr-4 py-2 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] text-xs font-medium text-[#171717] dark:text-white focus:ring-2 focus:ring-[#F4A6C1]"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-start">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
+            <div role="group" aria-label="Filter by difficulty" className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
                 <button
                   key={diff}
+                  type="button"
+                  aria-pressed={difficultyFilter === diff}
                   onClick={() => setDifficultyFilter(diff)}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors text-[11px] sm:text-xs ${
                     difficultyFilter === diff
@@ -258,7 +267,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
+            <div role="group" aria-label="Filter by completion status" className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {[
                 { id: 'all', label: 'All' },
                 { id: 'solved', label: 'Solved' },
@@ -267,6 +276,8 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               ].map((st) => (
                 <button
                   key={st.id}
+                  type="button"
+                  aria-pressed={statusFilter === st.id}
                   onClick={() => setStatusFilter(st.id as any)}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors text-[11px] sm:text-xs ${
                     statusFilter === st.id
@@ -282,20 +293,22 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-gray-100 dark:border-gray-800 pb-1">
-          <div className="flex items-center gap-1 text-xs font-bold text-gray-500 shrink-0">
-            <Building2 className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1 text-xs font-bold text-gray-600 dark:text-gray-400 shrink-0">
+            <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Company:</span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div role="group" aria-label="Filter by company tag" className="flex items-center gap-1.5 shrink-0">
             {companies.map((comp) => (
               <button
                 key={comp}
+                type="button"
+                aria-pressed={selectedCompany === comp}
                 onClick={() => setSelectedCompany(comp)}
                 className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap ${
                   selectedCompany === comp
                     ? 'bg-[#FFF0B3] text-[#171717] neo-border-sm shadow-[1.5px_1.5px_0px_0px_#171717]'
-                    : 'bg-gray-100 dark:bg-[#1a1a1a] text-gray-600 dark:text-gray-300 hover:bg-gray-200'
+                    : 'bg-gray-100 dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300 hover:bg-gray-200'
                 }`}
               >
                 {comp}
@@ -307,19 +320,20 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
       {/* ERROR ALERT */}
       {combinedError && (
-        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
+        <div role="alert" className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 neo-border border-rose-600 text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 neo-shadow">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0" aria-hidden="true" />
             <div>
               <p className="text-xs font-bold">Failed to load problems from Supabase database</p>
               <p className="text-[11px] opacity-80 mt-0.5">{combinedError}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={handleRefresh}
             className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 shrink-0"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry</span>
           </button>
         </div>
@@ -349,12 +363,12 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
         practiseContent={
           <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden">
         {combinedLoading && filteredProblems.length === 0 ? (
-          <div className="py-20 px-4 text-center space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" />
+          <div role="status" aria-live="polite" className="py-20 px-4 text-center space-y-3">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#171717] dark:text-white" aria-hidden="true" />
             <p className="text-sm font-bold text-[#171717] dark:text-white">
               Fetching published DSA questions from Supabase...
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600 dark:text-gray-400">
               Querying <span className="font-mono">public.problems</span> where{' '}
               <span className="font-mono">is_published = true</span>
             </p>
@@ -364,7 +378,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
             <p className="text-base font-extrabold text-[#171717] dark:text-white">
               No DSA questions found
             </p>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto">
+            <p className="text-xs text-gray-600 dark:text-gray-400 max-w-sm mx-auto">
               {searchQuery ||
               difficultyFilter !== 'All' ||
               selectedCompany !== 'All' ||
@@ -380,6 +394,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                 selectedTopic !== 'All' ||
                 statusFilter !== 'all') && (
                 <button
+                  type="button"
                   onClick={() => {
                     setSearchQuery('');
                     setDifficultyFilter('All');
@@ -393,10 +408,11 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                 </button>
               )}
               <button
+                type="button"
                 onClick={handleRefresh}
                 className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1a1a1a] text-xs font-bold neo-border-sm flex items-center gap-1.5"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Check Supabase Again</span>
               </button>
             </div>
@@ -444,33 +460,37 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         </div>
 
                         <button
+                          type="button"
                           onClick={() => {
                             onSelectProblem(p);
                             onNavigate('problem_detail');
                           }}
-                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1 break-words"
+                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#b82964] transition-colors block pt-1 break-words"
                         >
                           {p.number}. {p.title}
                         </button>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => onToggleBookmark(p.id)}
-                        className="p-2 rounded-lg text-gray-400 hover:text-amber-500 transition-colors shrink-0"
+                        className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:text-amber-600 transition-colors shrink-0"
                         title={isBookmarked ? 'Remove bookmark' : 'Bookmark problem'}
-                        aria-label="Bookmark problem"
+                        aria-label={isBookmarked ? `Remove bookmark for ${p.title}` : `Bookmark ${p.title}`}
+                        aria-pressed={isBookmarked}
                       >
                         <Bookmark
-                          className={`w-5 h-5 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                          className={`w-5 h-5 ${isBookmarked ? 'text-amber-600 fill-amber-500' : ''}`}
+                          aria-hidden="true"
                         />
                       </button>
                     </div>
 
                     <div className="flex items-center justify-between pt-1 gap-2">
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
                         {isSolved ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Solved</span>
                           </span>
                         ) : (
@@ -480,13 +500,14 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
                       <div className="flex items-center gap-1.5">
                         <button
+                          type="button"
                           onClick={() => {
                             onSelectProblem(p);
                             onNavigate('problem_detail');
                           }}
                           className="min-h-[38px] px-4 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
                         >
-                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                           <span>Solve</span>
                         </button>
                       </div>
@@ -522,14 +543,15 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors"
                       >
                         <td className="py-3.5 px-4 text-center">
+                          <span className="sr-only">{isSolved ? 'Solved' : 'Not solved'}</span>
                           {isSolved ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 mx-auto" />
+                            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 mx-auto" aria-hidden="true" />
                           ) : (
-                            <span className="w-2.5 h-2.5 rounded-full border border-gray-400 inline-block"></span>
+                            <span className="w-2.5 h-2.5 rounded-full border border-gray-500 inline-block" aria-hidden="true"></span>
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 font-mono font-bold text-gray-500 dark:text-gray-400 text-[11px]">
+                        <td className="py-3.5 px-4 font-mono font-bold text-gray-600 dark:text-gray-400 text-[11px]">
                           <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800">
                             {p.problemId || `#${p.number}`}
                           </span>
@@ -537,11 +559,12 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
                         <td className="py-3.5 px-4 font-bold text-[#171717] dark:text-white">
                           <button
+                            type="button"
                             onClick={() => {
                               onSelectProblem(p);
                               onNavigate('problem_detail');
                             }}
-                            className="flex items-center gap-2 text-left hover:text-[#e05688] transition-colors group"
+                            className="flex items-center gap-2 text-left hover:text-[#b82964] transition-colors group"
                           >
                             <span className="group-hover:underline">
                               {p.number}. {p.title}
@@ -571,10 +594,10 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                           <span
                             className={
                               p.difficulty === 'Easy'
-                                ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
+                                ? 'text-emerald-700 dark:text-emerald-400 font-extrabold'
                                 : p.difficulty === 'Medium'
-                                ? 'text-amber-600 dark:text-amber-400 font-extrabold'
-                                : 'text-rose-600 dark:text-rose-400 font-extrabold'
+                                ? 'text-amber-800 dark:text-amber-400 font-extrabold'
+                                : 'text-rose-700 dark:text-rose-400 font-extrabold'
                             }
                           >
                             {p.difficulty}
@@ -587,13 +610,16 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
 
                         <td className="py-3.5 px-4 text-center">
                           <button
+                            type="button"
                             onClick={() => onToggleBookmark(p.id)}
-                            className="text-gray-400 hover:text-amber-500 transition-colors p-1"
+                            className="text-gray-600 dark:text-gray-400 hover:text-amber-600 transition-colors p-1"
                             title={isBookmarked ? 'Remove bookmark' : 'Bookmark problem'}
-                            aria-label="Bookmark problem"
+                            aria-label={isBookmarked ? `Remove bookmark for ${p.title}` : `Bookmark ${p.title}`}
+                            aria-pressed={isBookmarked}
                           >
                             <Bookmark
-                              className={`w-4 h-4 ${isBookmarked ? 'text-amber-500 fill-amber-500' : ''}`}
+                              className={`w-4 h-4 ${isBookmarked ? 'text-amber-600 fill-amber-500' : ''}`}
+                              aria-hidden="true"
                             />
                           </button>
                         </td>
@@ -601,13 +627,14 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <button
+                              type="button"
                               onClick={() => {
                                 onSelectProblem(p);
                                 onNavigate('problem_detail');
                               }}
                               className="px-3.5 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm neo-btn text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717]"
                             >
-                              <Play className="w-3 h-3 fill-current" />
+                              <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                               <span>Solve</span>
                             </button>
                           </div>

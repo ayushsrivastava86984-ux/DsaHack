@@ -91,13 +91,13 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
 
               {/* Countdown */}
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white dark:bg-[#171717] neo-border-sm text-xs font-mono font-bold text-[#171717] dark:text-white">
-                <Clock className="w-3.5 h-3.5 text-rose-500" />
+                <Clock className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                 <span className="tabular-nums">
                   {String(timeLeft.hours).padStart(2, '0')}:
                   {String(timeLeft.minutes).padStart(2, '0')}:
                   {String(timeLeft.seconds).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] text-gray-500 font-sans">remaining</span>
+                <span className="text-[10px] text-gray-600 dark:text-gray-400 font-sans">remaining</span>
               </div>
             </div>
 
@@ -107,10 +107,10 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
                   <span className="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#D8EEDC] text-emerald-950 neo-border-sm">
                     {dailyProblem.difficulty}
                   </span>
-                  <span className="text-xs font-mono font-bold text-gray-500">
+                  <span className="text-xs font-mono font-bold text-gray-600 dark:text-gray-400">
                     {dailyProblem.problemId || `Problem #${dailyProblem.number}`}
                   </span>
-                  <span className="text-xs text-gray-500">·</span>
+                  <span className="text-xs text-gray-600 dark:text-gray-400" aria-hidden="true">·</span>
                   <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
                     {dailyProblem.topic}
                   </span>
@@ -139,6 +139,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
           {/* Action Row */}
           <div className="pt-4 flex flex-wrap items-center gap-4">
             <button
+              type="button"
               disabled={!dailyProblem}
               onClick={() => {
                 if (!dailyProblem) return;
@@ -147,13 +148,13 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
               }}
               className="px-6 py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center gap-2 disabled:opacity-50"
             >
-              <Play className="w-4 h-4 fill-current" />
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />
               <span>{isDailySolved ? 'Review Solved Solution' : 'Solve in Coding Workspace (+50 XP)'}</span>
             </button>
 
             {isDailySolved && (
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-xs">
-                <CheckCircle2 className="w-4 h-4" />
+              <div role="status" className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold text-xs">
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 <span>Mission Completed for Today! Streak preserved.</span>
               </div>
             )}
@@ -166,7 +167,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
           
           <div className="space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-white neo-border-sm flex items-center justify-center font-bold">
-              <Flame className="w-6 h-6 text-orange-600 fill-orange-500 animate-bounce" />
+              <Flame className="w-6 h-6 text-orange-600 fill-orange-500 animate-bounce" aria-hidden="true" />
             </div>
 
             <div className="flex items-baseline gap-2 pt-2">
@@ -202,25 +203,25 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
         
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white">
               {monthLabel} Daily Mission Tracker
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            </h2>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
               Consistency matrix. Green tiles represent days with completed daily challenges.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-bold">
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-[#D8EEDC] neo-border-sm inline-block"></span>
+              <span className="w-3 h-3 rounded bg-[#D8EEDC] neo-border-sm inline-block" aria-hidden="true"></span>
               <span className="text-gray-700 dark:text-gray-300">Conquered</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-[#F4A6C1] neo-border-sm inline-block"></span>
+              <span className="w-3 h-3 rounded bg-[#F4A6C1] neo-border-sm inline-block" aria-hidden="true"></span>
               <span className="text-gray-700 dark:text-gray-300">Today</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-gray-100 dark:bg-gray-800 border inline-block"></span>
+              <span className="w-3 h-3 rounded bg-gray-100 dark:bg-gray-800 border inline-block" aria-hidden="true"></span>
               <span className="text-gray-700 dark:text-gray-300">Remaining</span>
             </span>
           </div>
@@ -231,19 +232,20 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
           {calendarDays.map((d) => (
             <div
               key={d.dayNum}
+              aria-label={`${shortMonth} ${d.dayNum}: ${d.isCompleted ? 'Completed' : d.isToday ? 'Today' : 'Remaining'}`}
               className={`p-2 sm:p-3 rounded-xl neo-border-sm text-center flex flex-col justify-between h-16 sm:h-20 transition-all ${
                 d.isToday
                   ? 'bg-[#F4A6C1] neo-shadow text-[#171717] font-extrabold'
                   : d.isCompleted
                   ? 'bg-[#D8EEDC] text-[#171717] font-bold'
-                  : 'bg-gray-50 dark:bg-[#1a1a1a] text-gray-400'
+                  : 'bg-gray-50 dark:bg-[#1a1a1a] text-gray-600 dark:text-gray-400'
               }`}
             >
               <div className="text-[11px] sm:text-xs text-left">Day {d.dayNum}</div>
               <div className="flex justify-center">
-                {d.isCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-800" />}
+                {d.isCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-800" aria-hidden="true" />}
                 {d.isToday && !d.isCompleted && (
-                  <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" />
+                  <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" aria-hidden="true" />
                 )}
               </div>
               <div className="text-[9px] sm:text-[10px] font-mono">

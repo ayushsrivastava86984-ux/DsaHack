@@ -68,15 +68,16 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
+            aria-label="Back to Dashboard"
             className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white shrink-0"
             title="Back to Dashboard"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#D8EEDC] text-[#171717] neo-border-sm text-[11px] font-extrabold">
-                <BarChart3 className="w-3.5 h-3.5 text-emerald-900" />
+                <BarChart3 className="w-3.5 h-3.5 text-emerald-900" aria-hidden="true" />
                 <span>Personal Skill Map</span>
               </span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFF0B3] text-[#171717]">
@@ -97,7 +98,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           onClick={() => onNavigate('smart_revision')}
           className="px-4 py-2.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-black neo-btn flex items-center gap-1.5 shrink-0 shadow-[2px_2px_0px_0px_#171717]"
         >
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-4 h-4" aria-hidden="true" />
           <span>Open Smart Revision Queue</span>
         </button>
       </div>
@@ -107,7 +108,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
         <div className="p-6 rounded-2xl bg-[#FFF0B3] text-[#171717] neo-border neo-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-black text-sm">
-              <Compass className="w-5 h-5" />
+              <Compass className="w-5 h-5" aria-hidden="true" />
               <span>Your Skill Map Starts Clear — Record Real Activity to Populate Metrics</span>
             </div>
             <p className="text-xs leading-relaxed">
@@ -137,7 +138,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Programming Overall
             </span>
             <span className="px-2 py-0.5 rounded bg-[#FFF0B3] text-[#171717] text-[10px] font-black neo-border-sm">
@@ -148,7 +149,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
             <span className="text-3xl font-black text-[#171717] dark:text-white tabular-nums">
               {skillMap.programmingSummary.solved}
             </span>
-            <span className="text-xs font-mono text-gray-500">
+            <span className="text-xs font-mono text-gray-600 dark:text-gray-400">
               / {skillMap.programmingSummary.total} Solved ({progPct}%)
             </span>
           </div>
@@ -169,7 +170,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
 
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               DSA Academy Overall
             </span>
             <span className="px-2 py-0.5 rounded bg-[#D8EEDC] text-[#171717] text-[10px] font-black neo-border-sm">
@@ -180,7 +181,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
             <span className="text-3xl font-black text-[#171717] dark:text-white tabular-nums">
               {skillMap.dsaSummary.solved}
             </span>
-            <span className="text-xs font-mono text-gray-500">
+            <span className="text-xs font-mono text-gray-600 dark:text-gray-400">
               / {skillMap.dsaSummary.total} Solved ({dsaPct}%)
             </span>
           </div>
@@ -201,37 +202,37 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
 
         <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow space-y-3 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Accuracy &amp; Assessments
             </span>
-            <TrendingUp className="w-4 h-4 text-emerald-700" />
+            <TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
           </div>
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm">
-              <div className="text-[10px] font-bold text-gray-500 uppercase">Submission Acc</div>
+              <div className="text-[10px] font-bold text-gray-600 dark:text-gray-400 uppercase">Submission Acc</div>
               <div className="text-2xl font-black text-[#171717] dark:text-white mt-0.5 font-mono">
                 {skillMap.overallAccuracyPct !== null ? `${skillMap.overallAccuracyPct}%` : '—'}
               </div>
-              <div className="text-[10px] text-gray-500">{skillMap.totalSubmissions} total runs</div>
+              <div className="text-[10px] text-gray-600 dark:text-gray-400">{skillMap.totalSubmissions} total runs</div>
             </div>
             <div className="p-3 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm">
-              <div className="text-[10px] font-bold text-gray-500 uppercase">Quiz Average</div>
+              <div className="text-[10px] font-bold text-gray-600 dark:text-gray-400 uppercase">Quiz Average</div>
               <div className="text-2xl font-black text-[#171717] dark:text-white mt-0.5 font-mono">
                 {skillMap.assessmentAveragePct !== null ? `${skillMap.assessmentAveragePct}%` : '—'}
               </div>
-              <div className="text-[10px] text-gray-500">{skillMap.recentAttempts.length} quizzes</div>
+              <div className="text-[10px] text-gray-600 dark:text-gray-400">{skillMap.recentAttempts.length} quizzes</div>
             </div>
           </div>
           <div className="text-xs font-bold text-[#171717] dark:text-gray-200">
             Recent Accuracy Trend:{' '}
             {skillMap.recentImprovementDeltaPct === null ? (
-              <span className="text-gray-500 font-normal">Needs 4+ submissions</span>
+              <span className="text-gray-600 dark:text-gray-400 font-normal">Needs 4+ submissions</span>
             ) : (
               <span
                 className={
                   skillMap.recentImprovementDeltaPct >= 0
                     ? 'text-emerald-700 dark:text-emerald-400'
-                    : 'text-rose-600'
+                    : 'text-rose-700 dark:text-rose-400'
                 }
               >
                 {skillMap.recentImprovementDeltaPct >= 0 ? '+' : ''}
@@ -246,11 +247,11 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
       <div className="p-5 rounded-2xl bg-[#D8EEDC] text-[#171717] neo-border neo-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-950">
-            <Target className="w-4 h-4" />
+            <Target className="w-4 h-4" aria-hidden="true" />
             <span>Recommended Next Step</span>
           </div>
           <h2 className="text-lg font-black">{skillMap.recommendedNextStep.title}</h2>
-          <p className="text-xs text-emerald-950/90 max-w-2xl">{skillMap.recommendedNextStep.reason}</p>
+          <p className="text-xs text-emerald-950 max-w-2xl">{skillMap.recommendedNextStep.reason}</p>
         </div>
         <button
           type="button"
@@ -258,16 +259,16 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           className="px-5 py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm text-xs font-extrabold neo-btn flex items-center gap-2 shrink-0"
         >
           <span>{skillMap.recommendedNextStep.actionLabel}</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Language-Wise Progress + Difficulty Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
-          <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
             Language-Wise Programming Progress
-          </h3>
+          </h2>
           <div className="space-y-3">
             {skillMap.languageStats.map((ls) => {
               const meta = LANGUAGE_METADATA[ls.language];
@@ -285,7 +286,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
                       >
                         {meta.name}
                       </span>
-                      <span className="font-mono text-gray-500">
+                      <span className="font-mono text-gray-600 dark:text-gray-400">
                         Learn {ls.topicsLearnDone}/{ls.totalTopics} · Mastered {ls.topicsMastered}
                       </span>
                     </div>
@@ -306,9 +307,9 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
         </div>
 
         <div className="lg:col-span-5 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5">
-          <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
             Difficulty Distribution (Programming + DSA)
-          </h3>
+          </h2>
 
           <div className="space-y-4">
             {(['Easy', 'Medium', 'Hard'] as const).map((diff) => {
@@ -338,7 +339,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
             <div className="p-3 rounded-xl bg-[#D8EEDC]/60 dark:bg-emerald-950/30 neo-border-sm space-y-1">
               <div className="flex items-center gap-1 text-xs font-extrabold text-emerald-900 dark:text-emerald-300">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Strong Topics ({skillMap.strongTopics.length})</span>
               </div>
               <p className="text-[11px] text-gray-700 dark:text-gray-300">
@@ -350,7 +351,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
 
             <div className="p-3 rounded-xl bg-[#F4A6C1]/30 dark:bg-rose-950/30 neo-border-sm space-y-1">
               <div className="flex items-center gap-1 text-xs font-extrabold text-rose-900 dark:text-rose-300">
-                <AlertCircle className="w-3.5 h-3.5" />
+                <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Weak Topics ({skillMap.weakTopics.length})</span>
               </div>
               <p className="text-[11px] text-gray-700 dark:text-gray-300">
@@ -366,10 +367,10 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
       {/* Topic-Wise DSA Progress Grid */}
       <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
             DSA Topic-Wise Breakdown
-          </h3>
-          <span className="text-[11px] font-mono text-gray-500">
+          </h2>
+          <span className="text-[11px] font-mono text-gray-600 dark:text-gray-400">
             Mastery Goal: {skillMap.masteryThreshold}%
           </span>
         </div>
@@ -378,13 +379,14 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           {skillMap.dsaTopics.map((dt) => {
             const pct = dt.totalProblems > 0 ? Math.round((dt.solved / dt.totalProblems) * 100) : 0;
             return (
-              <div
+              <button
+                type="button"
                 key={dt.topic}
                 onClick={() => {
                   onSelectTopic?.(dt.topic);
                   onNavigate('dsa_questions');
                 }}
-                className="p-3.5 rounded-xl bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] neo-border-sm hover:bg-[#FFF0B3]/40 cursor-pointer transition-colors space-y-2"
+                className="w-full text-left p-3.5 rounded-xl bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] neo-border-sm hover:bg-[#FFF0B3]/40 cursor-pointer transition-colors space-y-2"
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-extrabold text-[#171717] dark:text-white truncate">
@@ -398,7 +400,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
                         ? 'bg-[#F4A6C1] text-rose-950'
                         : dt.status === 'developing'
                         ? 'bg-[#FFF0B3] text-amber-950'
-                        : 'bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
+                        : 'bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
                     }`}
                   >
                     {dt.status}
@@ -407,11 +409,11 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
                 <div className="w-full h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
                   <div className="h-full bg-[#171717] dark:bg-[#F4A6C1]" style={{ width: `${pct}%` }} />
                 </div>
-                <div className="flex justify-between text-[10px] font-mono text-gray-500">
+                <div className="flex justify-between text-[10px] font-mono text-gray-600 dark:text-gray-400">
                   <span>{dt.solved}/{dt.totalProblems} Solved</span>
                   <span>Quiz: {dt.masterBestScore > 0 ? `${dt.masterBestScore}%` : '—'}</span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -420,15 +422,15 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
       {/* Assessment Attempts Log */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex items-center gap-2">
-          <Award className="w-4 h-4 text-[#F4A6C1]" />
-          <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
+          <Award className="w-4 h-4 text-[#9d2757] dark:text-[#F4A6C1]" aria-hidden="true" />
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
             Recent Topic Mastery Assessments
-          </h3>
+          </h2>
         </div>
 
         {skillMap.recentAttempts.length === 0 ? (
           <div className="p-4 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] neo-border-sm text-xs text-gray-600 dark:text-gray-400 flex items-center gap-2">
-            <BookOpen className="w-4 h-4 shrink-0" />
+            <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>No assessments completed yet. Open Stage 3 (Master) on any Programming or DSA topic to test yourself.</span>
           </div>
         ) : (
@@ -442,7 +444,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="font-mono uppercase text-[10px] text-gray-500">
+                      <span className="font-mono uppercase text-[10px] text-gray-600 dark:text-gray-400">
                         {att.section === 'programming' ? att.language || 'PROG' : 'DSA'}
                       </span>
                       <div className="font-bold text-[#171717] dark:text-white truncate">{att.topic}</div>
@@ -459,7 +461,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
                     <span className="font-mono font-bold">
                       {att.scorePct}% ({att.correctCount}/{att.totalCount})
                     </span>
-                    <span className="text-gray-500">
+                    <span className="text-gray-600 dark:text-gray-400">
                       Weak: {att.weakConcepts.length > 0 ? att.weakConcepts.join(', ') : 'None'}
                     </span>
                   </div>
@@ -470,7 +472,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
             {/* Desktop / Tablet Table (>= md) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 uppercase text-[10px]">
+                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-400 uppercase text-[10px]">
                   <tr>
                     <th className="py-2 pr-3">Track</th>
                     <th className="py-2 pr-3">Topic</th>
@@ -498,7 +500,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
                           {att.passed ? 'Mastered' : 'Revise'}
                         </span>
                       </td>
-                      <td className="py-2.5 text-gray-500">
+                      <td className="py-2.5 text-gray-600 dark:text-gray-400">
                         {att.weakConcepts.length > 0 ? att.weakConcepts.join(', ') : 'None'}
                       </td>
                     </tr>

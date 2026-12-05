@@ -100,8 +100,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       )}
 
       {saveSuccess && (
-        <div className="p-4 rounded-xl bg-[#D8EEDC] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-800" />
+        <div role="status" aria-live="polite" className="p-4 rounded-xl bg-[#D8EEDC] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-800" aria-hidden="true" />
           <span>
             {user.isDemo
               ? 'Demo display name updated for this temporary session only (not saved to a backend account).'
@@ -113,17 +113,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* 1. Personal Information Form */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5 sm:space-y-6">
         <h2 className="text-base font-extrabold text-[#171717] dark:text-white flex items-center gap-2">
-          <User className="w-4 h-4 text-[#F4A6C1]" />
+          <User className="w-4 h-4 text-[#9d2757] dark:text-[#F4A6C1]" aria-hidden="true" />
           <span>Personal Information</span>
         </h2>
 
         <form onSubmit={handleSave} className="space-y-4 text-xs font-bold">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">
+              <label htmlFor="settings-name" className="block text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">
                 Full Name
               </label>
               <input
+                id="settings-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -132,10 +133,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
 
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">
+              <label htmlFor="settings-email" className="block text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">
                 {user.isDemo ? 'Demo Email (Read-only in Demo Mode)' : 'Registered Email'}
               </label>
               <input
+                id="settings-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -159,49 +161,52 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* 2. Theme & Workspace Appearance */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5 sm:space-y-6">
         <h2 className="text-base font-extrabold text-[#171717] dark:text-white flex items-center gap-2">
-          <Moon className="w-4 h-4 text-[#FFF0B3]" />
+          <Moon className="w-4 h-4 text-amber-700 dark:text-[#FFF0B3]" aria-hidden="true" />
           <span>Appearance & Editor Preferences</span>
         </h2>
 
         <div className="space-y-4 text-xs">
           <div>
-            <label className="block font-bold text-gray-700 dark:text-gray-300 mb-2">
+            <span id="settings-theme-label" className="block font-bold text-gray-700 dark:text-gray-300 mb-2">
               Color Theme Mode
-            </label>
-            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3 max-w-sm">
+            </span>
+            <div role="group" aria-labelledby="settings-theme-label" className="grid grid-cols-1 xs:grid-cols-2 gap-3 max-w-sm">
               <button
                 type="button"
+                aria-pressed={theme === 'light'}
                 onClick={() => setTheme('light')}
                 className={`p-3 rounded-xl neo-border-sm text-center font-bold flex items-center justify-center gap-2 ${
                   theme === 'light'
                     ? 'bg-[#FFF4E6] text-[#171717] neo-shadow'
-                    : 'bg-gray-100 text-gray-600'
+                    : 'bg-gray-100 text-gray-700'
                 }`}
               >
-                <Sun className="w-4 h-4 text-amber-500" />
+                <Sun className="w-4 h-4 text-amber-600" aria-hidden="true" />
                 <span>Light (Cream/White)</span>
               </button>
 
               <button
                 type="button"
+                aria-pressed={theme === 'dark'}
                 onClick={() => setTheme('dark')}
                 className={`p-3 rounded-xl neo-border-sm text-center font-bold flex items-center justify-center gap-2 ${
                   theme === 'dark'
                     ? 'bg-[#171717] text-white neo-shadow'
-                    : 'bg-gray-100 text-gray-600'
+                    : 'bg-gray-100 text-gray-700'
                 }`}
               >
-                <Moon className="w-4 h-4 text-purple-400" />
+                <Moon className="w-4 h-4 text-purple-500" aria-hidden="true" />
                 <span>Dark (#171717)</span>
               </button>
             </div>
           </div>
 
           <div className="pt-2">
-            <label className="block font-bold text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor="settings-font-size" className="block font-bold text-gray-700 dark:text-gray-300 mb-2">
               Default Code Editor Font Size
             </label>
             <select
+              id="settings-font-size"
               value={editorFontSize}
               onChange={(e) => handleFontSizeChange(e.target.value)}
               className="p-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white w-full sm:w-auto max-w-full"
@@ -218,7 +223,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* 3. Notification Preferences */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <h2 className="text-base font-extrabold text-[#171717] dark:text-white flex items-center gap-2">
-          <Bell className="w-4 h-4 text-amber-600" />
+          <Bell className="w-4 h-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />
           <span>Notification & Streak Alerts</span>
         </h2>
 
@@ -252,10 +257,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* 4. Session & Logout */}
       <div className="p-4 sm:p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/20 neo-border neo-shadow flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="text-sm font-extrabold text-rose-900 dark:text-rose-300">
+          <h2 className="text-sm font-extrabold text-rose-900 dark:text-rose-300">
             {user.isDemo ? 'Exit Demo Mode' : 'End Active Session'}
-          </h3>
-          <p className="text-xs text-rose-700 dark:text-rose-400 mt-0.5">
+          </h2>
+          <p className="text-xs text-rose-800 dark:text-rose-300 mt-0.5">
             {user.isDemo
               ? 'Clears only your temporary demo session and returns to login without affecting any real Supabase account.'
               : 'Signs out of your authenticated session on this device.'}
@@ -263,10 +268,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
 
         <button
+          type="button"
           onClick={onLogout}
           className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs neo-border-sm neo-btn flex items-center gap-1.5 shrink-0"
         >
-          <LogOut className="w-3.5 h-3.5" />
+          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{user.isDemo ? 'Exit Demo' : 'Sign Out'}</span>
         </button>
       </div>

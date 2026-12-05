@@ -741,7 +741,13 @@ export default function App() {
   return (
     <ThemeProvider>
       <div className="min-h-screen flex flex-col bg-[#FFF4E6] dark:bg-[#171717] text-[#171717] dark:text-[#FFFFFF] transition-colors">
-        
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#FFF0B3] focus:text-[#171717] focus:font-extrabold focus:neo-border-sm"
+        >
+          Skip to main content
+        </a>
+
         {/* Navigation Bar */}
         <Navbar
           currentScreen={currentScreen}
@@ -751,7 +757,7 @@ export default function App() {
         />
 
         {/* Dynamic Main Body Content */}
-        <main className="flex-1 w-full min-w-0 max-w-full overflow-x-hidden">
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full min-w-0 max-w-full overflow-x-hidden focus:outline-none">
           {currentScreen === 'landing' && (
             <LandingPage
               onNavigate={handleNavigate}
@@ -913,9 +919,9 @@ export default function App() {
               />
             ) : (
               <div className="max-w-3xl mx-auto my-12 p-8 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow text-center space-y-4">
-                <h2 className="text-xl font-extrabold text-[#171717] dark:text-white">
+                <h1 className="text-xl font-extrabold text-[#171717] dark:text-white">
                   {isLoadingProblems ? 'Loading question from Supabase...' : 'Select a question to start coding'}
-                </h2>
+                </h1>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   All published Programming and DSA problems are loaded dynamically from your Supabase database.
                 </p>

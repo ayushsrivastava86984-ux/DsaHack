@@ -144,16 +144,17 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
+            aria-label="Back to Dashboard"
             className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white shrink-0"
             title="Back to Dashboard"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F4A6C1] text-[#171717] neo-border-sm text-[11px] font-extrabold">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Smart Revision System</span>
               </span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-emerald-950">
@@ -178,7 +179,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
             }}
             className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm text-xs font-bold flex items-center gap-1.5"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Re-scan Activity</span>
           </button>
 
@@ -196,7 +197,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               Pending Revisions
             </p>
             <p className="text-2xl font-black text-[#171717] dark:text-white mt-0.5">
@@ -204,13 +205,13 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-[#FFF0B3] neo-border-sm flex items-center justify-center text-[#171717]">
-            <Target className="w-5 h-5" />
+            <Target className="w-5 h-5" aria-hidden="true" />
           </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
               High Priority Alerts
             </p>
             <p className="text-2xl font-black text-rose-700 dark:text-[#F4A6C1] mt-0.5">
@@ -218,28 +219,30 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-[#F4A6C1] neo-border-sm flex items-center justify-center text-[#171717]">
-            <AlertTriangle className="w-5 h-5" />
+            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-[#D8EEDC] text-[#171717] neo-border neo-shadow flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-950/75">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-950">
               Resolved &amp; Improved
             </p>
             <p className="text-2xl font-black mt-0.5">{resolvedCount} Completed</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center text-emerald-800">
-            <TrendingUp className="w-5 h-5" />
+            <TrendingUp className="w-5 h-5" aria-hidden="true" />
           </div>
         </div>
       </div>
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+        <div role="tablist" aria-label="Revision queue status" className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
           <button
             type="button"
+            role="tab"
+            aria-selected={statusTab === 'pending'}
             onClick={() => setStatusTab('pending')}
             className={`px-3.5 py-1.5 rounded-xl neo-border-sm transition-colors ${
               statusTab === 'pending'
@@ -251,6 +254,8 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={statusTab === 'resolved'}
             onClick={() => setStatusTab('resolved')}
             className={`px-3.5 py-1.5 rounded-xl neo-border-sm transition-colors ${
               statusTab === 'resolved'
@@ -262,11 +267,12 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+        <div role="group" aria-label="Filter by learning track" className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           {(['all', 'programming', 'dsa'] as const).map((sec) => (
             <button
               key={sec}
               type="button"
+              aria-pressed={sectionFilter === sec}
               onClick={() => setSectionFilter(sec)}
               className={`px-3 py-1.5 rounded-lg neo-border-sm capitalize ${
                 sectionFilter === sec
@@ -284,7 +290,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
       {filteredItems.length === 0 ? (
         <div className="p-8 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-[#D8EEDC] neo-border-sm flex items-center justify-center mx-auto text-emerald-900">
-            <CheckCircle2 className="w-6 h-6" />
+            <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-extrabold text-[#171717] dark:text-white">
             {statusTab === 'pending'
@@ -346,9 +352,9 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                       </span>
                     </div>
 
-                    <h3 className="text-base sm:text-lg font-extrabold text-[#171717] dark:text-white">
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#171717] dark:text-white">
                       {item.problemTitle ? `${item.problemTitle} (${item.topic})` : item.topic}
-                    </h3>
+                    </h2>
                     <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
                       <strong>Why flagged:</strong> {item.reasonDetail}
                     </p>
@@ -378,12 +384,12 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                     >
                       {item.status === 'pending' ? (
                         <>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800" aria-hidden="true" />
                           <span>Mark Resolved</span>
                         </>
                       ) : (
                         <>
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Move Back to Pending</span>
                         </>
                       )}
@@ -398,7 +404,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                     onClick={() => handleOpenTopicTrack(item)}
                     className="px-3 py-1.5 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm flex items-center gap-1.5 hover:opacity-90"
                   >
-                    <BookOpen className="w-3.5 h-3.5" />
+                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Revise Concept</span>
                   </button>
 
@@ -408,7 +414,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                       onClick={() => handleRetryQuestion(item)}
                       className="px-3 py-1.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm flex items-center gap-1.5 hover:opacity-90"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Retry Question</span>
                     </button>
                   )}
@@ -418,7 +424,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                     onClick={() => handleOpenTopicTrack(item)}
                     className="px-3 py-1.5 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm flex items-center gap-1.5 hover:opacity-90"
                   >
-                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Take Short Quiz</span>
                   </button>
 
@@ -427,7 +433,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                     onClick={() => handleSolveSimilar(item)}
                     className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm flex items-center gap-1.5 hover:bg-[#FFF4E6] dark:hover:bg-[#2a2a2a]"
                   >
-                    <Clock className="w-3.5 h-3.5" />
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Solve Similar Problem</span>
                   </button>
                 </div>

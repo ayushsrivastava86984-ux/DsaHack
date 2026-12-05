@@ -351,11 +351,13 @@ export const UniversalCodeEditor = forwardRef<UniversalCodeEditorHandle, Univers
           <Suspense
             fallback={
               <div
+                role="status"
+                aria-live="polite"
                 className={`w-full h-full flex items-center justify-center gap-2 text-xs font-mono ${
                   isDark ? 'bg-[#171717] text-gray-400' : 'bg-white text-gray-600'
                 }`}
               >
-                <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" aria-hidden="true" />
                 <span>Loading VS Code Monaco Editor...</span>
               </div>
             }
@@ -371,11 +373,13 @@ export const UniversalCodeEditor = forwardRef<UniversalCodeEditorHandle, Univers
               onMount={handleMount}
               loading={
                 <div
+                  role="status"
+                  aria-live="polite"
                   className={`w-full h-full flex items-center justify-center gap-2 text-xs font-mono ${
                     isDark ? 'bg-[#171717] text-gray-400' : 'bg-white text-gray-600'
                   }`}
                 >
-                  <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#F4A6C1]" aria-hidden="true" />
                   <span>Initializing Monaco Editor...</span>
                 </div>
               }

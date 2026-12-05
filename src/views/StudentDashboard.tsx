@@ -133,27 +133,30 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           {user.role === 'admin' && onOpenContentStudio && (
             <button
+              type="button"
               onClick={onOpenContentStudio}
               className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] dark:shadow-[1.5px_1.5px_0px_0px_#383838]"
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Content Studio</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => onNavigate('daily_challenge')}
             className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm font-bold text-xs neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] dark:shadow-[1.5px_1.5px_0px_0px_#383838]"
           >
-            <Calendar className="w-3.5 h-3.5 text-amber-800" />
+            <Calendar className="w-3.5 h-3.5 text-amber-800" aria-hidden="true" />
             <span>Today's Mission</span>
           </button>
 
           <button
+            type="button"
             onClick={() => onNavigate('ai_mentor')}
             className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-bold text-xs neo-btn flex items-center gap-1.5 shadow-[1.5px_1.5px_0px_0px_#171717] dark:shadow-[1.5px_1.5px_0px_0px_#383838]"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>AI Mentor</span>
           </button>
         </div>
@@ -168,11 +171,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           className="p-4 rounded-2xl bg-[#FFF0B3] text-[#171717] neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
         >
           <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center shrink-0">
-            <FlaskConical className="w-5 h-5 text-amber-800" />
+            <FlaskConical className="w-5 h-5 text-amber-800" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-black">Visual Code Lab</div>
-            <div className="text-[11px] text-amber-950/80 truncate">Step-by-step memory &amp; trace</div>
+            <div className="text-[11px] text-amber-950 truncate">Step-by-step memory &amp; trace</div>
           </div>
         </button>
 
@@ -182,7 +185,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           className="p-4 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] text-[#171717] dark:text-white neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
         >
           <div className="w-10 h-10 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm flex items-center justify-center shrink-0">
-            <GitCompare className="w-5 h-5" />
+            <GitCompare className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-black">Multi-Lang Playground</div>
@@ -196,11 +199,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           className="p-4 rounded-2xl bg-[#D8EEDC] text-[#171717] neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
         >
           <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center shrink-0">
-            <BarChart3 className="w-5 h-5 text-emerald-800" />
+            <BarChart3 className="w-5 h-5 text-emerald-800" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-black">Personal Skill Map</div>
-            <div className="text-[11px] text-emerald-950/80 truncate">Real accuracy &amp; weak topics</div>
+            <div className="text-[11px] text-emerald-950 truncate">Real accuracy &amp; weak topics</div>
           </div>
         </button>
 
@@ -210,11 +213,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           className="p-4 rounded-2xl bg-[#F4A6C1] text-[#171717] neo-border neo-shadow-sm text-left flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
         >
           <div className="w-10 h-10 rounded-xl bg-white neo-border-sm flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-rose-800" />
+            <Sparkles className="w-5 h-5 text-rose-800" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-black">Smart Revision</div>
-            <div className="text-[11px] text-rose-950/80 truncate">Targeted mistake recovery</div>
+            <div className="text-[11px] text-rose-950 truncate">Targeted mistake recovery</div>
           </div>
         </button>
       </div>
@@ -225,11 +228,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* CARD 1: Coding Streak & Weekly Activity */}
         <div className="p-4 sm:p-6 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+            <span className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
               Habit &amp; Momentum
             </span>
             <div className="w-8 h-8 rounded-lg bg-orange-100 dark:bg-orange-950/40 neo-border-sm flex items-center justify-center">
-              <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" />
+              <Flame className="w-4 h-4 text-orange-700 fill-orange-500 animate-pulse" aria-hidden="true" />
             </div>
           </div>
 
@@ -238,7 +241,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <span className="text-4xl font-extrabold text-[#171717] dark:text-white tabular-nums">
                 {user.streak}
               </span>
-              <span className="text-sm font-bold text-orange-600 dark:text-orange-400">
+              <span className="text-sm font-bold text-orange-700 dark:text-orange-400">
                 Day Streak 🔥
               </span>
             </div>
@@ -249,7 +252,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           {/* Weekly activity bars */}
           <div className="pt-2">
-            <p className="text-[11px] font-bold text-gray-500 mb-2">This Week's Activity</p>
+            <p className="text-[11px] font-bold text-gray-600 dark:text-gray-400 mb-2">This Week's Activity</p>
             <div className="flex items-end justify-between h-16 gap-2 px-1">
               {weeklyActivity.map((w) => (
                 <div key={w.day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
@@ -262,7 +265,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     style={{ height: w.height }}
                     title={`${w.day}: ${w.count} submissions`}
                   ></div>
-                  <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400">{w.day}</span>
+                  <span className="text-[10px] font-bold text-gray-600 dark:text-gray-400">{w.day}</span>
                 </div>
               ))}
             </div>
@@ -272,7 +275,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* CARD 2: Problems Solved Breakdown */}
         <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+            <span className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
               Problem Solving Stats
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-[#171717]">
@@ -285,7 +288,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <span className="text-4xl font-extrabold text-[#171717] dark:text-white tabular-nums">
                 {user.solvedCount}
               </span>
-              <span className="text-sm text-gray-500">/ {activePool.length} Published</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">/ {activePool.length} Published</span>
             </div>
           </div>
 
@@ -311,7 +314,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             {/* Medium */}
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-bold">
-                <span className="text-amber-700 dark:text-amber-400">Medium</span>
+                <span className="text-amber-800 dark:text-amber-400">Medium</span>
                 <span className="tabular-nums text-gray-700 dark:text-gray-300">
                   {user.solvedByDifficulty.medium} / {activePool.filter((p) => p.difficulty === 'Medium').length}
                 </span>
@@ -343,11 +346,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={() => onNavigate('dsa_questions')}
             className="text-xs font-extrabold text-[#171717] dark:text-white flex items-center justify-between hover:underline pt-1"
           >
             <span>Browse Full Problem Bank</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
 
@@ -369,14 +373,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#F4A6C1] neo-border-sm">
                     {dailyProblem.difficulty}
                   </span>
-                  <span className="text-xs font-mono font-bold text-gray-700">
+                  <span className="text-xs font-mono font-bold text-gray-800">
                     {dailyProblem.problemId || `#${dailyProblem.number}`}
                   </span>
                 </div>
 
-                <h3 className="text-xl font-extrabold tracking-tight">
+                <h2 className="text-xl font-extrabold tracking-tight">
                   {dailyProblem.title}
-                </h3>
+                </h2>
 
                 <p className="text-xs text-gray-800 line-clamp-2 leading-relaxed">
                   {dailyProblem.description}
@@ -385,21 +389,23 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
               <div className="pt-2">
                 <button
+                  type="button"
                   onClick={() => {
                     onSelectProblem(dailyProblem);
                     onNavigate('problem_detail');
                   }}
                   className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#171717]"
                 >
-                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <Play className="w-3.5 h-3.5 fill-white" aria-hidden="true" />
                   <span>Start Solving Now</span>
                 </button>
               </div>
             </>
           ) : (
             <div className="space-y-3 py-4">
-              <p className="text-xs text-gray-700">Loading daily mission from Supabase...</p>
+              <p className="text-xs text-gray-800">Loading daily mission from Supabase...</p>
               <button
+                type="button"
                 onClick={() => onNavigate('dsa_questions')}
                 className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn"
               >
@@ -412,10 +418,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* CARD 4: Learning Progress by Topic */}
         <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+            <span className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
               Topic Mastery
             </span>
             <button
+              type="button"
               onClick={() => onNavigate('dsa_topics')}
               className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
             >
@@ -433,7 +440,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <div key={t.name} className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span className="font-bold text-[#171717] dark:text-white">{t.name}</span>
-                    <span className="text-gray-500 dark:text-gray-400 font-mono text-[11px]">
+                    <span className="text-gray-600 dark:text-gray-400 font-mono text-[11px]">
                       {solvedQ}/{totalQ} ({pct}%)
                     </span>
                   </div>
@@ -476,9 +483,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   </span>
                 </div>
 
-                <h3 className="text-lg font-bold">
+                <h2 className="text-lg font-bold">
                   {continueProblem.title}
-                </h3>
+                </h2>
 
                 <p className="text-xs text-gray-800 line-clamp-2">
                   {continueProblem.topic} · Published in Supabase problem library ({totalPoolCount} problems).
@@ -486,6 +493,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={() => {
                   onSelectProblem(continueProblem);
                   onNavigate('problem_detail');
@@ -493,13 +501,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-2"
               >
                 <span>Resume Solving</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </>
           ) : (
             <div className="space-y-3 py-4">
               <p className="text-xs text-gray-800">Select a topic to start coding.</p>
               <button
+                type="button"
                 onClick={() => onNavigate('languages')}
                 className="w-full py-2.5 rounded-xl bg-[#171717] text-white neo-border-sm font-bold text-xs neo-btn"
               >
@@ -512,7 +521,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* CARD 6: Achievement Collection & XP Level */}
         <div className="p-4 sm:p-6 rounded-2xl bg-[#F4A6C1] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717] min-w-0">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-900">
+            <span className="text-xs font-bold uppercase tracking-wider text-rose-950">
               Badges &amp; Progression
             </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white neo-border-sm">
@@ -539,11 +548,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div 
                 key={ach.id} 
                 className={`p-2 rounded-lg bg-white neo-border-sm flex flex-col items-center justify-center text-center ${
-                  ach.unlocked ? '' : 'opacity-60'
+                  ach.unlocked ? '' : 'opacity-65'
                 }`}
                 title={`${ach.title}: ${ach.description}`}
               >
-                <Award className={`w-4 h-4 mb-0.5 ${ach.unlocked ? 'text-amber-600' : 'text-gray-400'}`} />
+                <Award className={`w-4 h-4 mb-0.5 ${ach.unlocked ? 'text-amber-700' : 'text-gray-500'}`} aria-hidden="true" />
                 <span className="text-[9px] font-bold text-gray-800 truncate w-full">
                   {ach.title.split(' ')[0]}
                 </span>
@@ -552,11 +561,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={() => onNavigate('achievements')}
             className="text-xs font-extrabold text-[#171717] flex items-center justify-between hover:underline pt-1"
           >
             <span>View All Collectible Badges</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
 
@@ -569,10 +579,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="lg:col-span-8 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <h3 className="text-lg font-bold text-[#171717] dark:text-white">Recent Submissions</h3>
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+              <h2 className="text-lg font-bold text-[#171717] dark:text-white">Recent Submissions</h2>
             </div>
-            <span className="text-xs font-mono text-gray-500">
+            <span className="text-xs font-mono text-gray-600 dark:text-gray-400">
               {userSubmissions.length} Recorded
             </span>
           </div>
@@ -582,7 +592,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <p className="text-xs font-bold text-gray-700 dark:text-gray-300">
                 No submissions recorded yet.
               </p>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-[11px] text-gray-600 dark:text-gray-400">
                 Open a problem in the Coding Workspace and submit a solution once code execution is enabled.
               </p>
               <button
@@ -624,6 +634,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-gray-600 dark:text-gray-400">
                         <span>{langLabel} · {sub.runtime} · {sub.memory}</span>
                         <button
+                          type="button"
                           onClick={() => {
                             const p =
                               activePool.find(
@@ -652,7 +663,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {/* Desktop / Tablet Table (>= md) */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider">
+                  <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-400 font-bold uppercase tracking-wider">
                     <tr>
                       <th className="py-2.5 pr-3">Problem</th>
                       <th className="py-2.5 pr-3">Status</th>
@@ -685,6 +696,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           <td className="py-3 pr-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.memory}</td>
                           <td className="py-3 text-right">
                             <button
+                              type="button"
                               onClick={() => {
                                 const p =
                                   activePool.find(
@@ -718,7 +730,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* Recommended Problems (4 Cols) */}
         <div className="lg:col-span-4 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-[#171717] dark:text-white">Recommended</h3>
+            <h2 className="text-lg font-bold text-[#171717] dark:text-white">Recommended</h2>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFF0B3] text-[#171717]">
               Interview Picks
             </span>
@@ -726,36 +738,38 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           <div className="space-y-3">
             {dsaPool.length === 0 ? (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-600 dark:text-gray-400">
                 Loading recommended problems from Supabase...
               </p>
             ) : (
               dsaPool.slice(0, 4).map((prob) => (
-                <div 
+                <button
+                  type="button"
                   key={prob.id}
                   onClick={() => {
                     onSelectProblem(prob);
                     onNavigate('problem_detail');
                   }}
-                  className="p-3 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 dark:hover:bg-[#2c2c2c] transition-colors cursor-pointer flex items-center justify-between"
+                  className="w-full text-left p-3 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 dark:hover:bg-[#2c2c2c] transition-colors cursor-pointer flex items-center justify-between"
                 >
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold text-[#171717] dark:text-white">{prob.title}</span>
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-500">
-                      <span className="font-semibold text-amber-700 dark:text-amber-400">{prob.difficulty}</span>
-                      <span>·</span>
+                    <div className="flex items-center gap-2 mt-1 text-[10px] text-gray-600 dark:text-gray-400">
+                      <span className="font-semibold text-amber-800 dark:text-amber-400">{prob.difficulty}</span>
+                      <span aria-hidden="true">·</span>
                       <span>{prob.topic}</span>
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
-                </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+                </button>
               ))
             )}
           </div>
 
           <button
+            type="button"
             onClick={() => onNavigate('notes')}
             className="w-full py-2.5 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn text-center"
           >

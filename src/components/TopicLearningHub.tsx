@@ -174,9 +174,13 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+        <div role="tablist" aria-label="Topic learning stages" className="grid grid-cols-3 gap-1.5 sm:gap-3">
           <button
             type="button"
+            role="tab"
+            id="tab-stage-learn"
+            aria-selected={activeStage === 'learn'}
+            aria-controls="panel-stage-learn"
             onClick={() => onStageChange('learn')}
             className={`p-2 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-1 sm:gap-2 min-w-0 ${
               activeStage === 'learn'
@@ -185,7 +189,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
             }`}
           >
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
               <div className="truncate min-w-0">
                 <div className="text-[11px] sm:text-xs font-extrabold truncate">1. Learn</div>
                 <div className="hidden sm:block text-[10px] opacity-80 truncate">
@@ -193,11 +197,15 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                 </div>
               </div>
             </div>
-            {progress.learnCompleted && <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" />}
+            {progress.learnCompleted && <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" aria-hidden="true" />}
           </button>
 
           <button
             type="button"
+            role="tab"
+            id="tab-stage-practise"
+            aria-selected={activeStage === 'practise'}
+            aria-controls="panel-stage-practise"
             onClick={() => onStageChange('practise')}
             className={`p-2 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-1 sm:gap-2 min-w-0 ${
               activeStage === 'practise'
@@ -206,7 +214,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
             }`}
           >
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <Code2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <Code2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
               <div className="truncate min-w-0">
                 <div className="text-[11px] sm:text-xs font-extrabold truncate">2. Practise</div>
                 <div className="hidden sm:block text-[10px] opacity-80 truncate">
@@ -219,6 +227,10 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
 
           <button
             type="button"
+            role="tab"
+            id="tab-stage-master"
+            aria-selected={activeStage === 'master'}
+            aria-controls="panel-stage-master"
             onClick={() => onStageChange('master')}
             className={`p-2 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-1 sm:gap-2 min-w-0 ${
               activeStage === 'master'
@@ -227,7 +239,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
             }`}
           >
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
               <div className="truncate min-w-0">
                 <div className="text-[11px] sm:text-xs font-extrabold truncate">3. Master</div>
                 <div className="hidden sm:block text-[10px] opacity-80 truncate">
@@ -235,18 +247,18 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                 </div>
               </div>
             </div>
-            {progress.masterPassed && <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" />}
+            {progress.masterPassed && <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
       {/* STAGE 1: LEARN */}
       {activeStage === 'learn' && (
-        <div className="space-y-6">
+        <div id="panel-stage-learn" role="tabpanel" aria-labelledby="tab-stage-learn" className="space-y-6">
           <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200 dark:border-gray-800">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                   Stage 1 · Guided Lesson
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-[#171717] dark:text-white mt-0.5">
@@ -285,7 +297,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 min-w-0 space-y-4">
                 <div className="space-y-2">
-                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                     Simple Explanation
                   </h4>
                   <p className="text-sm text-[#171717] dark:text-gray-200 leading-relaxed">
@@ -294,7 +306,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                     Syntax &amp; Key Rules
                   </h4>
                   <ul className="space-y-2">
@@ -379,11 +391,11 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
             {/* Short Knowledge Checks */}
             <div className="space-y-3 pt-2 border-t border-gray-200 dark:border-gray-800">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
-                  <HelpCircle className="w-4 h-4 text-[#F4A6C1]" />
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-600 dark:text-gray-400 flex items-center gap-1.5">
+                  <HelpCircle className="w-4 h-4 text-[#9d2757] dark:text-[#F4A6C1]" aria-hidden="true" />
                   <span>Quick Knowledge Check</span>
                 </h4>
-                <span className="text-[11px] font-mono text-gray-500">
+                <span className="text-[11px] font-mono text-gray-600 dark:text-gray-400">
                   {progress.completedCheckIds.length}/{lesson.knowledgeChecks.length} Checked
                 </span>
               </div>
@@ -416,6 +428,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                             <button
                               key={oIdx}
                               type="button"
+                              aria-pressed={selectedThis}
                               onClick={() => handleCheckAnswer(kc.id, oIdx, kc.correctIndex)}
                               className={`w-full text-left px-3 py-2 rounded-lg neo-border-sm text-xs transition-colors ${cls}`}
                             >
@@ -426,6 +439,8 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                       </div>
                       {answered && (
                         <div
+                          role="status"
+                          aria-live="polite"
                           className={`p-2.5 rounded-lg text-[11px] font-medium flex items-start gap-1.5 ${
                             isCorrect
                               ? 'bg-[#D8EEDC] text-emerald-950'
@@ -433,9 +448,9 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                           }`}
                         >
                           {isCorrect ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                           ) : (
-                            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                           )}
                           <span>{kc.explanation}</span>
                         </div>
@@ -452,7 +467,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                 onClick={handleCompleteLearn}
                 className="px-4 py-2 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-extrabold flex items-center gap-1.5 neo-btn"
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-800" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-800" aria-hidden="true" />
                 <span>{progress.learnCompleted ? 'Lesson Completed' : 'Save Learn Progress'}</span>
               </button>
 
@@ -465,7 +480,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                 className="px-5 py-2.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-black flex items-center gap-1.5 neo-btn shadow-[2px_2px_0px_0px_#171717]"
               >
                 <span>Proceed to Stage 2: Practise ({topicProblems.length} Problems)</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -473,15 +488,19 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
       )}
 
       {/* STAGE 2: PRACTISE (preserves existing question list & filters cleanly) */}
-      {activeStage === 'practise' && <>{practiseContent}</>}
+      {activeStage === 'practise' && (
+        <div id="panel-stage-practise" role="tabpanel" aria-labelledby="tab-stage-practise">
+          {practiseContent}
+        </div>
+      )}
 
       {/* STAGE 3: MASTER */}
       {activeStage === 'master' && (
-        <div className="space-y-6">
+        <div id="panel-stage-master" role="tabpanel" aria-labelledby="tab-stage-master" className="space-y-6">
           <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200 dark:border-gray-800">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                   Stage 3 · Topic Mastery Assessment
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-[#171717] dark:text-white mt-0.5">
@@ -511,6 +530,8 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
             {/* Latest Assessment Result Card */}
             {latestAttempt && (
               <div
+                role="status"
+                aria-live="polite"
                 className={`p-4 rounded-xl neo-border-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   latestAttempt.passed
                     ? 'bg-[#D8EEDC] text-[#171717]'
@@ -520,9 +541,9 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     {latestAttempt.passed ? (
-                      <Award className="w-5 h-5 text-emerald-800" />
+                      <Award className="w-5 h-5 text-emerald-800" aria-hidden="true" />
                     ) : (
-                      <Target className="w-5 h-5 text-amber-800" />
+                      <Target className="w-5 h-5 text-amber-800" aria-hidden="true" />
                     )}
                     <span className="text-sm font-black">
                       Latest Score: {latestAttempt.scorePct}% ({latestAttempt.correctCount}/{latestAttempt.totalCount} Correct)
@@ -599,6 +620,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                           <button
                             key={oIdx}
                             type="button"
+                            aria-pressed={isSelected}
                             onClick={() =>
                               setQuizAnswers((prev) => ({ ...prev, [q.id]: oIdx }))
                             }
@@ -606,10 +628,10 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                           >
                             <span>{opt}</span>
                             {showResult && oIdx === q.correctIndex && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
                             )}
                             {showResult && isSelected && oIdx !== q.correctIndex && (
-                              <XCircle className="w-4 h-4 text-rose-700 shrink-0" />
+                              <XCircle className="w-4 h-4 text-rose-700 shrink-0" aria-hidden="true" />
                             )}
                           </button>
                         );

@@ -45,13 +45,13 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
       {/* Editorial Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
-          <Trophy className="w-3.5 h-3.5 text-amber-800" />
+          <Trophy className="w-3.5 h-3.5 text-amber-800" aria-hidden="true" />
           <span>Hall of Fame & Ratings</span>
         </div>
 
         <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
           Global & Collegiate <br />
-          <span className="text-[#F4A6C1]">Leaderboards.</span>
+          <span className="text-[#b82964] dark:text-[#F4A6C1]">Leaderboards.</span>
         </h1>
 
         <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
@@ -65,13 +65,13 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
           
           {/* 2nd Place Slot */}
           <div className="flex flex-col items-center min-w-0">
-            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-xs sm:text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-xs sm:text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-600">
               —
             </div>
-            <p className="text-[11px] sm:text-sm font-bold text-center text-gray-500 truncate w-full px-1">
+            <p className="text-[11px] sm:text-sm font-bold text-center text-gray-600 dark:text-gray-400 truncate w-full px-1">
               Awaiting Peer #2
             </p>
-            <p className="text-[10px] text-gray-400 font-mono mb-2">— pts</p>
+            <p className="text-[10px] text-gray-600 dark:text-gray-400 font-mono mb-2">— pts</p>
 
             <div className="w-full h-24 sm:h-36 rounded-t-2xl bg-[#D8EEDC] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow px-1 text-center">
               <span className="text-xl sm:text-4xl font-extrabold">2</span>
@@ -82,7 +82,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
           {/* 1st Place (Current Active Account) */}
           <div className="flex flex-col items-center min-w-0 -mt-4 sm:-mt-6">
             <div className="relative mb-2">
-              <Crown className="w-5 h-5 sm:w-7 sm:h-7 text-amber-500 absolute -top-4 sm:-top-5 left-1/2 -translate-x-1/2" />
+              <Crown className="w-5 h-5 sm:w-7 sm:h-7 text-amber-600 absolute -top-4 sm:-top-5 left-1/2 -translate-x-1/2" aria-hidden="true" />
               <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl neo-border bg-[#F4A6C1] flex items-center justify-center font-extrabold text-sm sm:text-base shadow-[3px_3px_0px_0px_#171717] text-[#171717]">
                 {user.name.slice(0, 2).toUpperCase()}
               </div>
@@ -90,7 +90,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
             <p className="text-xs sm:text-base font-extrabold text-center text-[#171717] dark:text-white truncate w-full px-1">
               {user.name}
             </p>
-            <p className="text-[10px] sm:text-[11px] text-amber-600 font-mono font-bold mb-2">{user.rating} pts</p>
+            <p className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-400 font-mono font-bold mb-2">{user.rating} pts</p>
 
             <div className="w-full h-32 sm:h-48 rounded-t-2xl bg-[#FFF0B3] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow-lg px-1 text-center">
               <span className="text-2xl sm:text-5xl font-extrabold">1</span>
@@ -100,13 +100,13 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
 
           {/* 3rd Place Slot */}
           <div className="flex flex-col items-center min-w-0">
-            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-xs sm:text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-xs sm:text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-600">
               —
             </div>
-            <p className="text-[11px] sm:text-sm font-bold text-center text-gray-500 truncate w-full px-1">
+            <p className="text-[11px] sm:text-sm font-bold text-center text-gray-600 dark:text-gray-400 truncate w-full px-1">
               Awaiting Peer #3
             </p>
-            <p className="text-[10px] text-gray-400 font-mono mb-2">— pts</p>
+            <p className="text-[10px] text-gray-600 dark:text-gray-400 font-mono mb-2">— pts</p>
 
             <div className="w-full h-20 sm:h-32 rounded-t-2xl bg-[#F4A6C1] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow px-1 text-center">
               <span className="text-xl sm:text-4xl font-extrabold">3</span>
@@ -120,7 +120,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
       {/* FILTER BAR: Global · College · Weekly · Monthly */}
       <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
         
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-start sm:justify-center overflow-x-auto max-w-full">
+        <div role="tablist" aria-label="Leaderboard categories" className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-start sm:justify-center overflow-x-auto max-w-full">
           {[
             { id: 'global', label: 'Global Ranking' },
             { id: 'college', label: 'College Teams' },
@@ -128,6 +128,9 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
             { id: 'monthly', label: 'This Month' },
           ].map((tab) => (
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
@@ -142,13 +145,14 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-400" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Search student or college"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search student or college..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-xs text-[#171717] dark:text-white focus:outline-none"
+            className="w-full pl-9 pr-3 py-1.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-xs text-[#171717] dark:text-white"
           />
         </div>
 
@@ -166,6 +170,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
             </p>
             {activeTab === 'college' && !user.college && (
               <button
+                type="button"
                 onClick={() => onNavigate('profile')}
                 className="px-4 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold neo-btn"
               >
@@ -197,7 +202,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
                             You
                           </span>
                         </div>
-                        <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
+                        <p className="text-[10px] text-gray-600 dark:text-gray-400 truncate">
                           {entry.college}
                         </p>
                       </div>
@@ -210,9 +215,9 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-800">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-gray-600 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-800">
                     <span>{entry.solved} Solved</span>
-                    <span className="font-bold text-amber-600">{entry.xp.toLocaleString()} XP</span>
+                    <span className="font-bold text-amber-800 dark:text-amber-400">{entry.xp.toLocaleString()} XP</span>
                   </div>
                 </div>
               ))}
@@ -250,7 +255,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
                           </span>
                           <div>
                             <p className="leading-none">{entry.name}</p>
-                            <p className="text-[10px] text-gray-500 font-normal mt-0.5">@{entry.username}</p>
+                            <p className="text-[10px] text-gray-600 dark:text-gray-400 font-normal mt-0.5">@{entry.username}</p>
                           </div>
                           <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#F4A6C1] text-[#171717]">
                             You
@@ -266,7 +271,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
                         {entry.solved} Solved
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono font-bold text-amber-600 tabular-nums">
+                      <td className="py-3.5 px-4 font-mono font-bold text-amber-800 dark:text-amber-400 tabular-nums">
                         {entry.xp.toLocaleString()} XP
                       </td>
 
