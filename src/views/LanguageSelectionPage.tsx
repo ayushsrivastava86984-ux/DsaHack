@@ -39,16 +39,16 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
   ).length;
 
   return (
-    <div className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+    <div className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 sm:space-y-10">
       {/* Editorial Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
-        <div className="max-w-2xl space-y-3">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
+        <div className="max-w-2xl space-y-3 min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-amber-800" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-800 shrink-0" />
             <span>5 Independent Language Libraries</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+          <h1 className="text-[clamp(1.75rem,4.5vw,3rem)] font-extrabold text-[#171717] dark:text-white tracking-tight leading-tight">
             Learn Programming <br />
             <span className="text-[#F4A6C1]">Language by Language.</span>
           </h1>
@@ -125,7 +125,7 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
       </div>
 
       {/* 5 Language Bento Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {LANGUAGE_ORDER.map((langId) => {
           const meta = LANGUAGE_METADATA[langId];
           // Force fresh topic read keyed by topicsRefreshKey
@@ -143,20 +143,20 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
             <div
               key={langId}
               onClick={() => onSelectLanguage(langId)}
-              className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-5 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
+              className="min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-5 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
             >
-              <div className="space-y-4">
+              <div className="space-y-4 min-w-0">
                 {/* Language Header & Version Badge */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-12 h-12 rounded-xl neo-border-sm flex items-center justify-center font-black text-base text-[#171717] shadow-[2px_2px_0px_0px_#171717]"
+                      className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl neo-border-sm flex items-center justify-center font-black text-base text-[#171717] shadow-[2px_2px_0px_0px_#171717] shrink-0"
                       style={{ backgroundColor: meta.color }}
                     >
                       {meta.shortBadge}
                     </div>
-                    <div>
-                      <h2 className="text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors">
+                    <div className="min-w-0">
+                      <h2 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors truncate">
                         {meta.name}
                       </h2>
                       <p className="text-[11px] font-mono text-gray-500">
@@ -166,7 +166,7 @@ export const LanguageSelectionPage: React.FC<LanguageSelectionPageProps> = ({
                     </div>
                   </div>
 
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 neo-border-sm">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 neo-border-sm shrink-0">
                     {meta.badge}
                   </span>
                 </div>

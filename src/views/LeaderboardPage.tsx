@@ -49,68 +49,68 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
           <span>Hall of Fame & Ratings</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
           Global & Collegiate <br />
           <span className="text-[#F4A6C1]">Leaderboards.</span>
         </h1>
 
-        <p className="text-sm text-gray-700 dark:text-gray-300">
+        <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
           Rankings computed strictly from verified session ratings, solved challenges, and earned XP.
         </p>
       </div>
 
       {/* CURRENT STANDING SPOTLIGHT PODIUM */}
       <div className="max-w-4xl mx-auto pt-4 pb-2">
-        <div className="grid grid-cols-3 gap-3 sm:gap-6 items-end">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-6 items-end">
           
           {/* 2nd Place Slot */}
-          <div className="flex flex-col items-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
+          <div className="flex flex-col items-center min-w-0">
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-xs sm:text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
               —
             </div>
-            <p className="text-xs sm:text-sm font-bold text-center text-gray-500 truncate w-full">
+            <p className="text-[11px] sm:text-sm font-bold text-center text-gray-500 truncate w-full px-1">
               Awaiting Peer #2
             </p>
             <p className="text-[10px] text-gray-400 font-mono mb-2">— pts</p>
 
-            <div className="w-full h-28 sm:h-36 rounded-t-2xl bg-[#D8EEDC] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow">
-              <span className="text-2xl sm:text-4xl font-extrabold">2</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider">Silver</span>
+            <div className="w-full h-24 sm:h-36 rounded-t-2xl bg-[#D8EEDC] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow px-1 text-center">
+              <span className="text-xl sm:text-4xl font-extrabold">2</span>
+              <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">Silver</span>
             </div>
           </div>
 
           {/* 1st Place (Current Active Account) */}
-          <div className="flex flex-col items-center -mt-6">
+          <div className="flex flex-col items-center min-w-0 -mt-4 sm:-mt-6">
             <div className="relative mb-2">
-              <Crown className="w-7 h-7 text-amber-500 absolute -top-5 left-1/2 -translate-x-1/2" />
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl neo-border bg-[#F4A6C1] flex items-center justify-center font-extrabold text-base shadow-[3px_3px_0px_0px_#171717] text-[#171717]">
+              <Crown className="w-5 h-5 sm:w-7 sm:h-7 text-amber-500 absolute -top-4 sm:-top-5 left-1/2 -translate-x-1/2" />
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl neo-border bg-[#F4A6C1] flex items-center justify-center font-extrabold text-sm sm:text-base shadow-[3px_3px_0px_0px_#171717] text-[#171717]">
                 {user.name.slice(0, 2).toUpperCase()}
               </div>
             </div>
-            <p className="text-xs sm:text-base font-extrabold text-center text-[#171717] dark:text-white truncate w-full">
+            <p className="text-xs sm:text-base font-extrabold text-center text-[#171717] dark:text-white truncate w-full px-1">
               {user.name}
             </p>
-            <p className="text-[11px] text-amber-600 font-mono font-bold mb-2">{user.rating} pts</p>
+            <p className="text-[10px] sm:text-[11px] text-amber-600 font-mono font-bold mb-2">{user.rating} pts</p>
 
-            <div className="w-full h-40 sm:h-48 rounded-t-2xl bg-[#FFF0B3] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow-lg">
-              <span className="text-3xl sm:text-5xl font-extrabold">1</span>
-              <span className="text-xs font-bold uppercase tracking-wider">Your Standing</span>
+            <div className="w-full h-32 sm:h-48 rounded-t-2xl bg-[#FFF0B3] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow-lg px-1 text-center">
+              <span className="text-2xl sm:text-5xl font-extrabold">1</span>
+              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider">Your Standing</span>
             </div>
           </div>
 
           {/* 3rd Place Slot */}
-          <div className="flex flex-col items-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
+          <div className="flex flex-col items-center min-w-0">
+            <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl neo-border bg-[#FFF4E6] flex items-center justify-center font-extrabold text-xs sm:text-sm mb-2 shadow-[2px_2px_0px_0px_#171717] text-gray-500">
               —
             </div>
-            <p className="text-xs sm:text-sm font-bold text-center text-gray-500 truncate w-full">
+            <p className="text-[11px] sm:text-sm font-bold text-center text-gray-500 truncate w-full px-1">
               Awaiting Peer #3
             </p>
             <p className="text-[10px] text-gray-400 font-mono mb-2">— pts</p>
 
-            <div className="w-full h-24 sm:h-32 rounded-t-2xl bg-[#F4A6C1] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow">
-              <span className="text-2xl sm:text-4xl font-extrabold">3</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider">Bronze</span>
+            <div className="w-full h-20 sm:h-32 rounded-t-2xl bg-[#F4A6C1] neo-border flex flex-col items-center justify-center text-[#171717] neo-shadow px-1 text-center">
+              <span className="text-xl sm:text-4xl font-extrabold">3</span>
+              <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">Bronze</span>
             </div>
           </div>
 
@@ -118,9 +118,9 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
       </div>
 
       {/* FILTER BAR: Global · College · Weekly · Monthly */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
         
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-center overflow-x-auto">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto justify-start sm:justify-center overflow-x-auto max-w-full">
           {[
             { id: 'global', label: 'Global Ranking' },
             { id: 'college', label: 'College Teams' },

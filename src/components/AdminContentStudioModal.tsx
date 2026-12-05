@@ -277,15 +277,15 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#1e1e1e] rounded-2xl neo-border neo-shadow p-5 sm:p-6 my-6 text-[#171717] dark:text-white space-y-5 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#1e1e1e] rounded-2xl neo-border neo-shadow p-4 sm:p-6 my-4 sm:my-6 text-[#171717] dark:text-white space-y-5 max-h-[90dvh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b-2 border-[#171717] dark:border-[#383838]">
-          <div className="space-y-1">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b-2 border-[#171717] dark:border-[#383838]">
+          <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F4A6C1] text-[#171717] text-[10px] font-mono font-bold neo-border-sm">
               <Layers className="w-3 h-3" />
               <span>Admin Content Studio</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black">
+            <h2 className="text-lg sm:text-2xl font-black">
               Manage Lessons, Assessments, Visual Lab &amp; Playground
             </h2>
             <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -296,7 +296,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-[#2c2c2c]"
+            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-[#2c2c2c] shrink-0"
             aria-label="Close Studio"
           >
             <X className="w-5 h-5 text-gray-500" />
@@ -304,7 +304,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
         </div>
 
         {/* Studio Tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-extrabold">
+        <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-extrabold">
           {[
             { id: 'lessons' as const, label: 'Lessons', icon: BookOpen },
             { id: 'assessments' as const, label: 'Quizzes & Mastery', icon: ClipboardCheck },
@@ -440,7 +440,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
               {lessons.map((l) => (
                 <div
                   key={l.id}
-                  className="p-3 bg-white dark:bg-[#1a1a1a] flex items-center justify-between gap-2 text-xs"
+                  className="p-3 bg-white dark:bg-[#1a1a1a] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-extrabold truncate">{l.title}</div>
@@ -633,10 +633,10 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                 {assessments.map((a) => (
                   <div
                     key={a.id}
-                    className="p-3 bg-white dark:bg-[#1a1a1a] flex items-center justify-between text-xs"
+                    className="p-3 bg-white dark:bg-[#1a1a1a] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <div className="font-extrabold">{a.title}</div>
+                    <div className="min-w-0">
+                      <div className="font-extrabold truncate">{a.title}</div>
                       <div className="text-[11px] text-gray-500">
                         {a.section.toUpperCase()} {a.language ? `(${a.language})` : ''} · {a.topic} ·{' '}
                         {a.questions.length} question(s)
@@ -648,7 +648,7 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
                         setAssessments(deleteAdminAssessment(a.id));
                         flash('Removed custom assessment.');
                       }}
-                      className="p-1.5 rounded bg-rose-100 text-rose-700"
+                      className="p-1.5 rounded bg-rose-100 text-rose-700 shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -729,15 +729,15 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
               {visualPresets.map((p) => (
                 <div
                   key={p.id}
-                  className="p-3 bg-white dark:bg-[#1a1a1a] flex items-center justify-between text-xs"
+                  className="p-3 bg-white dark:bg-[#1a1a1a] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs"
                 >
-                  <div>
-                    <div className="font-extrabold">{p.title}</div>
+                  <div className="min-w-0">
+                    <div className="font-extrabold truncate">{p.title}</div>
                     <div className="text-[11px] text-gray-500">
                       {p.category.toUpperCase()} · {p.language.toUpperCase()}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
@@ -848,13 +848,13 @@ export const AdminContentStudioModal: React.FC<AdminContentStudioModalProps> = (
               {pgConcepts.map((c) => (
                 <div
                   key={c.id}
-                  className="p-3 bg-white dark:bg-[#1a1a1a] flex items-center justify-between text-xs"
+                  className="p-3 bg-white dark:bg-[#1a1a1a] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs"
                 >
-                  <div>
-                    <div className="font-extrabold">{c.title}</div>
-                    <div className="text-[11px] text-gray-500">{c.description}</div>
+                  <div className="min-w-0">
+                    <div className="font-extrabold truncate">{c.title}</div>
+                    <div className="text-[11px] text-gray-500 truncate">{c.description}</div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => {

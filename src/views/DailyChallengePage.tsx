@@ -84,7 +84,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
         <div className="flex-1 p-4 sm:p-6 md:p-8 rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg flex flex-col justify-between space-y-6">
           
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="px-3 py-1 rounded-full bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-extrabold uppercase tracking-wider">
                 Today's Daily Mission
               </span>
@@ -103,7 +103,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
 
             {dailyProblem ? (
               <>
-                <div className="flex items-center gap-2 pt-2">
+                <div className="flex flex-wrap items-center gap-2 pt-2">
                   <span className="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#D8EEDC] text-emerald-950 neo-border-sm">
                     {dailyProblem.difficulty}
                   </span>
@@ -116,7 +116,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
                   </span>
                 </div>
 
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#171717] dark:text-white tracking-tight">
                   {dailyProblem.title}
                 </h1>
 
@@ -162,7 +162,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
         </div>
 
         {/* Streak & Consistency Box (4 Cols) */}
-        <div className="w-full lg:w-80 p-6 rounded-3xl bg-[#D8EEDC] neo-border neo-shadow flex flex-col justify-between space-y-6 text-[#171717]">
+        <div className="w-full lg:w-80 p-4 sm:p-6 rounded-3xl bg-[#D8EEDC] neo-border neo-shadow flex flex-col justify-between space-y-6 text-[#171717]">
           
           <div className="space-y-2">
             <div className="w-12 h-12 rounded-2xl bg-white neo-border-sm flex items-center justify-center font-bold">
@@ -198,11 +198,11 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
       </div>
 
       {/* MONTHLY CALENDAR GRID HEATMAP */}
-      <div className="p-8 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-6">
+      <div className="p-4 sm:p-6 md:p-8 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5 sm:space-y-6">
         
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-xl font-extrabold text-[#171717] dark:text-white">
+            <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white">
               {monthLabel} Daily Mission Tracker
             </h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -210,7 +210,7 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-bold">
             <span className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-[#D8EEDC] neo-border-sm inline-block"></span>
               <span className="text-gray-700 dark:text-gray-300">Conquered</span>
@@ -227,11 +227,11 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
         </div>
 
         {/* Days Grid */}
-        <div className="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-10 gap-2.5">
+        <div className="grid grid-cols-4 xs:grid-cols-5 sm:grid-cols-7 lg:grid-cols-10 gap-1.5 sm:gap-2.5">
           {calendarDays.map((d) => (
             <div
               key={d.dayNum}
-              className={`p-3 rounded-xl neo-border-sm text-center flex flex-col justify-between h-20 transition-all ${
+              className={`p-2 sm:p-3 rounded-xl neo-border-sm text-center flex flex-col justify-between h-16 sm:h-20 transition-all ${
                 d.isToday
                   ? 'bg-[#F4A6C1] neo-shadow text-[#171717] font-extrabold'
                   : d.isCompleted
@@ -239,14 +239,14 @@ export const DailyChallengePage: React.FC<DailyChallengePageProps> = ({
                   : 'bg-gray-50 dark:bg-[#1a1a1a] text-gray-400'
               }`}
             >
-              <div className="text-xs text-left">Day {d.dayNum}</div>
+              <div className="text-[11px] sm:text-xs text-left">Day {d.dayNum}</div>
               <div className="flex justify-center">
                 {d.isCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-800" />}
                 {d.isToday && !d.isCompleted && (
                   <Flame className="w-4 h-4 text-orange-600 fill-orange-500 animate-pulse" />
                 )}
               </div>
-              <div className="text-[10px] font-mono">
+              <div className="text-[9px] sm:text-[10px] font-mono">
                 {d.isCompleted ? '+50 XP' : d.isToday ? 'LIVE' : `${shortMonth} ${d.dayNum}`}
               </div>
             </div>

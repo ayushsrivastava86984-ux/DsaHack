@@ -139,8 +139,8 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
   return (
     <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
@@ -150,7 +150,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F4A6C1] text-[#171717] neo-border-sm text-[11px] font-extrabold">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -262,7 +262,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           {(['all', 'programming', 'dsa'] as const).map((sec) => (
             <button
               key={sec}
@@ -320,10 +320,10 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
             return (
               <div
                 key={item.id}
-                className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4"
+                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4"
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
                       <span className="px-2 py-0.5 rounded bg-[#171717] text-white uppercase">
                         {item.section === 'programming'
@@ -355,7 +355,7 @@ export const SmartRevisionPage: React.FC<SmartRevisionPageProps> = ({
                   </div>
 
                   {/* Pre / Post Accuracy & Status Toggle */}
-                  <div className="flex flex-wrap md:flex-col items-end gap-2 shrink-0">
+                  <div className="flex flex-wrap md:flex-col items-start md:items-end gap-2 shrink-0">
                     {typeof item.preAccuracy === 'number' && (
                       <div className="px-3 py-1.5 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-xs font-mono font-bold">
                         Baseline: {item.preAccuracy}%

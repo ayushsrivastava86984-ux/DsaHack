@@ -93,7 +93,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       {/* TOP AREA: Greeting & Profile Quick Summary */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow">
         
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 min-w-0 w-full md:w-auto">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl neo-border overflow-hidden bg-[#F4A6C1] shrink-0 flex items-center justify-center shadow-[2px_2px_0px_0px_#171717] dark:shadow-[2px_2px_0px_0px_#383838]">
             {user.avatar && user.avatar.startsWith('http') ? (
               <img 
@@ -108,7 +108,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </span>
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
                 Hey {user.name.split(' ')[0]}, ready to code today?
@@ -220,10 +220,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       </div>
 
       {/* BENTO GRID: 6 Core Information Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         
         {/* CARD 1: Coding Streak & Weekly Activity */}
-        <div className="p-6 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4">
+        <div className="p-4 sm:p-6 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
               Habit &amp; Momentum
@@ -270,7 +270,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* CARD 2: Problems Solved Breakdown */}
-        <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4">
+        <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
               Problem Solving Stats
@@ -352,7 +352,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* CARD 3: Today's Daily Challenge */}
-        <div className="p-6 rounded-2xl bg-[#D8EEDC] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717]">
+        <div className="p-4 sm:p-6 rounded-2xl bg-[#D8EEDC] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717] min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
               Daily Mission
@@ -410,7 +410,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* CARD 4: Learning Progress by Topic */}
-        <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4">
+        <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
               Topic Mastery
@@ -454,7 +454,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* CARD 5: Continue Learning (Recent Problem) */}
-        <div className="p-6 rounded-2xl bg-[#FFF0B3] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717]">
+        <div className="p-4 sm:p-6 rounded-2xl bg-[#FFF0B3] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717] min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
               Pick Up Where You Left Off
@@ -510,7 +510,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
 
         {/* CARD 6: Achievement Collection & XP Level */}
-        <div className="p-6 rounded-2xl bg-[#F4A6C1] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717]">
+        <div className="p-4 sm:p-6 rounded-2xl bg-[#F4A6C1] neo-border neo-shadow flex flex-col justify-between space-y-4 text-[#171717] min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-rose-900">
               Badges &amp; Progression
@@ -521,7 +521,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="space-y-2">
-            <div className="flex justify-between items-baseline">
+            <div className="flex flex-wrap justify-between items-baseline gap-1">
               <span className="text-3xl font-extrabold tabular-nums">{user.xp} XP</span>
               <span className="text-xs font-bold text-gray-800">
                 {xpToNext} XP to Level {user.level + 1}
@@ -563,10 +563,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       </div>
 
       {/* RECENT SUBMISSIONS & RECOMMENDED PROBLEMS */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
         {/* Recent Submissions (8 Cols) */}
-        <div className="lg:col-span-8 p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+        <div className="lg:col-span-8 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -594,72 +594,129 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider">
-                  <tr>
-                    <th className="py-2.5">Problem</th>
-                    <th className="py-2.5">Status</th>
-                    <th className="py-2.5">Language</th>
-                    <th className="py-2.5">Runtime</th>
-                    <th className="py-2.5">Memory</th>
-                    <th className="py-2.5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {userSubmissions.slice(0, 5).map((sub, i) => {
-                    const langLabel =
-                      sub.language === 'cpp'
-                        ? 'C++'
-                        : sub.language.charAt(0).toUpperCase() + sub.language.slice(1);
-                    return (
-                      <tr key={sub.id || i} className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors">
-                        <td className="py-3 font-bold text-[#171717] dark:text-white">{sub.problemTitle}</td>
-                        <td className="py-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+            <>
+              {/* Mobile Cards (< md) */}
+              <div className="md:hidden space-y-2.5">
+                {userSubmissions.slice(0, 5).map((sub, i) => {
+                  const langLabel =
+                    sub.language === 'cpp'
+                      ? 'C++'
+                      : sub.language.charAt(0).toUpperCase() + sub.language.slice(1);
+                  return (
+                    <div
+                      key={sub.id || i}
+                      className="p-3 rounded-xl neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-bold text-[#171717] dark:text-white leading-snug">
+                          {sub.problemTitle}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                             sub.status === 'Accepted'
                               ? 'bg-[#D8EEDC] text-emerald-900'
                               : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                          }`}>
-                            {sub.status}
-                          </span>
-                        </td>
-                        <td className="py-3 font-mono text-gray-600 dark:text-gray-400">{langLabel}</td>
-                        <td className="py-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.runtime}</td>
-                        <td className="py-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.memory}</td>
-                        <td className="py-3 text-right">
-                          <button
-                            onClick={() => {
-                              const p =
-                                activePool.find(
-                                  (pr) =>
-                                    pr.id === sub.problemId ||
-                                    pr.problemId === sub.problemId ||
-                                    pr.title === sub.problemTitle
-                                ) || activePool[0];
-                              if (p) {
-                                onSelectProblem(p);
-                                onNavigate('problem_detail');
-                              } else {
-                                onNavigate('dsa_questions');
-                              }
-                            }}
-                            className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
-                          >
-                            Reattempt
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          }`}
+                        >
+                          {sub.status}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-gray-600 dark:text-gray-400">
+                        <span>{langLabel} · {sub.runtime} · {sub.memory}</span>
+                        <button
+                          onClick={() => {
+                            const p =
+                              activePool.find(
+                                (pr) =>
+                                  pr.id === sub.problemId ||
+                                  pr.problemId === sub.problemId ||
+                                  pr.title === sub.problemTitle
+                              ) || activePool[0];
+                            if (p) {
+                              onSelectProblem(p);
+                              onNavigate('problem_detail');
+                            } else {
+                              onNavigate('dsa_questions');
+                            }
+                          }}
+                          className="font-sans text-xs font-bold text-[#171717] dark:text-white underline"
+                        >
+                          Reattempt
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop / Tablet Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider">
+                    <tr>
+                      <th className="py-2.5 pr-3">Problem</th>
+                      <th className="py-2.5 pr-3">Status</th>
+                      <th className="py-2.5 pr-3">Language</th>
+                      <th className="py-2.5 pr-3">Runtime</th>
+                      <th className="py-2.5 pr-3">Memory</th>
+                      <th className="py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    {userSubmissions.slice(0, 5).map((sub, i) => {
+                      const langLabel =
+                        sub.language === 'cpp'
+                          ? 'C++'
+                          : sub.language.charAt(0).toUpperCase() + sub.language.slice(1);
+                      return (
+                        <tr key={sub.id || i} className="hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors">
+                          <td className="py-3 pr-3 font-bold text-[#171717] dark:text-white">{sub.problemTitle}</td>
+                          <td className="py-3 pr-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              sub.status === 'Accepted'
+                                ? 'bg-[#D8EEDC] text-emerald-900'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                            }`}>
+                              {sub.status}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-3 font-mono text-gray-600 dark:text-gray-400">{langLabel}</td>
+                          <td className="py-3 pr-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.runtime}</td>
+                          <td className="py-3 pr-3 font-mono tabular-nums text-gray-600 dark:text-gray-400">{sub.memory}</td>
+                          <td className="py-3 text-right">
+                            <button
+                              onClick={() => {
+                                const p =
+                                  activePool.find(
+                                    (pr) =>
+                                      pr.id === sub.problemId ||
+                                      pr.problemId === sub.problemId ||
+                                      pr.title === sub.problemTitle
+                                  ) || activePool[0];
+                                if (p) {
+                                  onSelectProblem(p);
+                                  onNavigate('problem_detail');
+                                } else {
+                                  onNavigate('dsa_questions');
+                                }
+                              }}
+                              className="text-xs font-bold text-[#171717] dark:text-white hover:underline"
+                            >
+                              Reattempt
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
         {/* Recommended Problems (4 Cols) */}
-        <div className="lg:col-span-4 p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+        <div className="lg:col-span-4 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-bold text-[#171717] dark:text-white">Recommended</h3>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFF0B3] text-[#171717]">

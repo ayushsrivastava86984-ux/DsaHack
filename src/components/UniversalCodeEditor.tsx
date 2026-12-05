@@ -331,7 +331,7 @@ export const UniversalCodeEditor = forwardRef<UniversalCodeEditorHandle, Univers
 
     return (
       <div
-        className={`flex-1 relative w-full h-full min-h-0 overflow-hidden ${
+        className={`flex-1 relative w-full h-full min-h-0 min-w-0 overflow-hidden ${
           isDark ? 'bg-[#171717]' : 'bg-white'
         }`}
       >

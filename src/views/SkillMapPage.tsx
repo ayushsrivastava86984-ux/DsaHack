@@ -63,8 +63,8 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
   return (
     <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
@@ -73,7 +73,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#D8EEDC] text-[#171717] neo-border-sm text-[11px] font-extrabold">
                 <BarChart3 className="w-3.5 h-3.5 text-emerald-900" />
@@ -134,8 +134,8 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
       )}
 
       {/* Top Row: Independent Programming Progress | Independent DSA Progress | Accuracy & Improvement */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
               Programming Overall
@@ -167,7 +167,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
               DSA Academy Overall
@@ -199,14 +199,14 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow space-y-3 min-w-0">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
               Accuracy &amp; Assessments
             </span>
             <TrendingUp className="w-4 h-4 text-emerald-700" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
             <div className="p-3 rounded-xl bg-white dark:bg-[#1a1a1a] neo-border-sm">
               <div className="text-[10px] font-bold text-gray-500 uppercase">Submission Acc</div>
               <div className="text-2xl font-black text-[#171717] dark:text-white mt-0.5 font-mono">
@@ -264,7 +264,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
 
       {/* Language-Wise Progress + Difficulty Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+        <div className="lg:col-span-7 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
             Language-Wise Programming Progress
           </h3>
@@ -305,7 +305,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5">
+        <div className="lg:col-span-5 min-w-0 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5">
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
             Difficulty Distribution (Programming + DSA)
           </h3>
@@ -335,7 +335,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
             <div className="p-3 rounded-xl bg-[#D8EEDC]/60 dark:bg-emerald-950/30 neo-border-sm space-y-1">
               <div className="flex items-center gap-1 text-xs font-extrabold text-emerald-900 dark:text-emerald-300">
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -418,7 +418,7 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
       </div>
 
       {/* Assessment Attempts Log */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex items-center gap-2">
           <Award className="w-4 h-4 text-[#F4A6C1]" />
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-gray-500">
@@ -432,44 +432,81 @@ export const SkillMapPage: React.FC<SkillMapPageProps> = ({
             <span>No assessments completed yet. Open Stage 3 (Master) on any Programming or DSA topic to test yourself.</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 uppercase text-[10px]">
-                <tr>
-                  <th className="py-2">Track</th>
-                  <th className="py-2">Topic</th>
-                  <th className="py-2">Score</th>
-                  <th className="py-2">Result</th>
-                  <th className="py-2">Weak Concepts</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {skillMap.recentAttempts.map((att) => (
-                  <tr key={att.id}>
-                    <td className="py-2.5 font-mono uppercase text-[11px]">
-                      {att.section === 'programming' ? att.language || 'PROG' : 'DSA'}
-                    </td>
-                    <td className="py-2.5 font-bold">{att.topic}</td>
-                    <td className="py-2.5 font-mono font-bold">
-                      {att.scorePct}% ({att.correctCount}/{att.totalCount})
-                    </td>
-                    <td className="py-2.5">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                          att.passed ? 'bg-[#D8EEDC] text-emerald-950' : 'bg-[#FFF0B3] text-amber-950'
-                        }`}
-                      >
-                        {att.passed ? 'Mastered' : 'Revise'}
+          <>
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {skillMap.recentAttempts.map((att) => (
+                <div
+                  key={att.id}
+                  className="p-3 rounded-xl bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] neo-border-sm space-y-1.5 text-xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono uppercase text-[10px] text-gray-500">
+                        {att.section === 'programming' ? att.language || 'PROG' : 'DSA'}
                       </span>
-                    </td>
-                    <td className="py-2.5 text-gray-500">
-                      {att.weakConcepts.length > 0 ? att.weakConcepts.join(', ') : 'None'}
-                    </td>
+                      <div className="font-bold text-[#171717] dark:text-white truncate">{att.topic}</div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${
+                        att.passed ? 'bg-[#D8EEDC] text-emerald-950' : 'bg-[#FFF0B3] text-amber-950'
+                      }`}
+                    >
+                      {att.passed ? 'Mastered' : 'Revise'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono font-bold">
+                      {att.scorePct}% ({att.correctCount}/{att.totalCount})
+                    </span>
+                    <span className="text-gray-500">
+                      Weak: {att.weakConcepts.length > 0 ? att.weakConcepts.join(', ') : 'None'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop / Tablet Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 uppercase text-[10px]">
+                  <tr>
+                    <th className="py-2 pr-3">Track</th>
+                    <th className="py-2 pr-3">Topic</th>
+                    <th className="py-2 pr-3">Score</th>
+                    <th className="py-2 pr-3">Result</th>
+                    <th className="py-2">Weak Concepts</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {skillMap.recentAttempts.map((att) => (
+                    <tr key={att.id}>
+                      <td className="py-2.5 pr-3 font-mono uppercase text-[11px]">
+                        {att.section === 'programming' ? att.language || 'PROG' : 'DSA'}
+                      </td>
+                      <td className="py-2.5 pr-3 font-bold">{att.topic}</td>
+                      <td className="py-2.5 pr-3 font-mono font-bold">
+                        {att.scorePct}% ({att.correctCount}/{att.totalCount})
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                            att.passed ? 'bg-[#D8EEDC] text-emerald-950' : 'bg-[#FFF0B3] text-amber-950'
+                          }`}
+                        >
+                          {att.passed ? 'Mastered' : 'Revise'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-gray-500">
+                        {att.weakConcepts.length > 0 ? att.weakConcepts.join(', ') : 'None'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

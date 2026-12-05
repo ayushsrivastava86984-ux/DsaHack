@@ -203,11 +203,11 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+    <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Top Header Card */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl neo-border overflow-hidden bg-[#D8EEDC] shrink-0 shadow-[2px_2px_0px_0px_#171717]">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl neo-border overflow-hidden bg-[#D8EEDC] shrink-0 shadow-[2px_2px_0px_0px_#171717]">
             <img
               src="/images/dsa_ai_mentor_avatar_1793517788524.jpg"
               alt="DsaHack AI Mentor Mascot"
@@ -216,9 +216,9 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold text-[#171717] dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
                 DsaHack AI Mentor &amp; Mistake Detective
               </h1>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-[#171717]">
@@ -232,7 +232,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
         </div>
 
         {/* Current Working Problem Picker (supports full Programming + DSA pool from Supabase) */}
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex flex-col xs:flex-row xs:items-center gap-2 w-full md:w-auto min-w-0">
           <span className="text-xs font-bold text-gray-500 whitespace-nowrap">Focus Problem:</span>
           <select
             value={activeProblem?.id || ''}
@@ -249,7 +249,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
               }
               setDetectiveResult(null);
             }}
-            className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none w-full md:w-72"
+            className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none w-full min-w-0 md:w-72"
           >
             {availableProblems.length === 0 ? (
               <option value="">Loading problems from Supabase...</option>
@@ -292,9 +292,9 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
       </div>
 
       {/* Main Split Layout: Left Context/Shortcuts | Right Chat Interface */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[600px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column */}
-        <div className="lg:col-span-4 space-y-4">
+        <div className="lg:col-span-4 min-w-0 space-y-4">
           <div className="p-4 rounded-2xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow space-y-3">
             <div className="flex justify-between items-center text-xs font-bold">
               <span className="text-gray-500">Problem In Context</span>
@@ -433,8 +433,8 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
         </div>
 
         {/* Right Column: Chat Stream & Message Input */}
-        <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col h-full overflow-hidden">
-          <div className="p-4 bg-[#FFF4E6] dark:bg-[#1e1e1e] border-b-2 border-[#171717] dark:border-[#383838] flex items-center justify-between text-xs font-bold">
+        <div className="lg:col-span-8 min-w-0 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col h-[500px] sm:h-[600px] lg:h-[680px] overflow-hidden">
+          <div className="p-3 sm:p-4 bg-[#FFF4E6] dark:bg-[#1e1e1e] border-b-2 border-[#171717] dark:border-[#383838] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
             <div className="flex items-center gap-2">
               <Bot className="w-4 h-4 text-[#F4A6C1]" />
               <span className="text-[#171717] dark:text-white">Interactive Session</span>
@@ -444,11 +444,11 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
             </span>
           </div>
 
-          <div className="flex-1 p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
+          <div className="flex-1 p-3 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex gap-3 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`flex gap-2.5 sm:gap-3 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.sender === 'mentor' && (
                   <div
@@ -465,7 +465,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 )}
 
                 <div
-                  className={`max-w-xl p-4 rounded-2xl neo-border-sm leading-relaxed ${
+                  className={`max-w-[92%] sm:max-w-xl min-w-0 overflow-hidden p-3 sm:p-4 rounded-2xl neo-border-sm leading-relaxed ${
                     msg.sender === 'user'
                       ? 'bg-[#F4A6C1] text-[#171717] shadow-[2px_2px_0px_0px_#171717]'
                       : msg.isError
@@ -473,7 +473,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                       : 'bg-[#FFF4E6]/60 dark:bg-[#282828] text-[#171717] dark:text-gray-100'
                   }`}
                 >
-                  <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm whitespace-pre-wrap">
+                  <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm whitespace-pre-wrap break-words overflow-x-auto">
                     {msg.text}
                   </div>
                   <span className="block text-[10px] text-gray-500 dark:text-gray-400 mt-2 text-right font-mono">
@@ -485,7 +485,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
 
             {isLoading && (
               <div className="flex gap-3 justify-start items-center">
-                <div className="w-8 h-8 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[#171717]">
+                <div className="w-8 h-8 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[#171717] shrink-0">
                   <Sparkles className="w-4 h-4 text-emerald-800 animate-spin" />
                 </div>
                 <div className="px-4 py-2.5 rounded-2xl bg-[#FFF4E6] dark:bg-[#282828] text-xs font-bold text-gray-600 dark:text-gray-300">
@@ -495,7 +495,7 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
             )}
           </div>
 
-          <div className="p-4 bg-[#FFF4E6]/30 dark:bg-[#1a1a1a] border-t-2 border-[#171717] dark:border-[#383838]">
+          <div className="p-3 sm:p-4 bg-[#FFF4E6]/30 dark:bg-[#1a1a1a] border-t-2 border-[#171717] dark:border-[#383838]">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -508,13 +508,13 @@ export const AiMentorPage: React.FC<AiMentorPageProps> = ({
                 value={inputPrompt}
                 onChange={(e) => setInputPrompt(e.target.value)}
                 placeholder={`Ask at Help Level ${helpLevel} or paste code/errors...`}
-                className="flex-1 px-4 py-3 rounded-xl neo-border-sm bg-white dark:bg-[#262626] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl neo-border-sm bg-white dark:bg-[#262626] text-xs font-medium text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
               />
 
               <button
                 type="submit"
                 disabled={isLoading || !inputPrompt.trim()}
-                className="px-5 py-3 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-extrabold text-xs neo-btn flex items-center gap-1.5 shadow-[2px_2px_0px_0px_#171717] disabled:opacity-50"
+                className="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-extrabold text-xs neo-btn flex items-center gap-1.5 shrink-0 shadow-[2px_2px_0px_0px_#171717] disabled:opacity-50"
               >
                 <span>Ask</span>
                 <Send className="w-3.5 h-3.5" />

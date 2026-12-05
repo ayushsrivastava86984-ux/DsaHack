@@ -197,11 +197,11 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-gray-800">
+        <div className="flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-gray-800 w-full md:w-auto">
           <button
             onClick={handleRefresh}
             disabled={combinedLoading || isRefreshing}
-            className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50"
+            className="px-3 py-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white flex items-center gap-1.5 hover:bg-gray-50 dark:hover:bg-[#282828] transition-colors shadow-[1.5px_1.5px_0px_0px_#171717] disabled:opacity-50 shrink-0"
             title="Refresh questions from Supabase"
           >
             <RefreshCw
@@ -213,7 +213,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           <select
             value={selectedTopic}
             onChange={(e) => onSelectTopic(e.target.value)}
-            className="px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none"
+            className="flex-1 sm:flex-initial w-full sm:w-auto max-w-full min-w-0 px-3 py-2 rounded-xl neo-border-sm bg-[#FFF4E6] dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white focus:outline-none"
           >
             <option value="All">All DSA Problems</option>
             {dynamicTopics
@@ -230,7 +230,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
       {/* FILTER CONTROLS & SEARCH */}
       <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3 sm:space-y-4">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4">
-          <div className="relative w-full lg:w-80">
+          <div className="relative w-full lg:w-80 min-w-0">
             <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
             <input
               type="text"
@@ -242,7 +242,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-start">
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
                 <button
                   key={diff}
@@ -258,7 +258,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {[
                 { id: 'all', label: 'All' },
                 { id: 'solved', label: 'Solved' },
@@ -403,8 +403,8 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
           </div>
         ) : (
           <>
-            {/* MOBILE CARD VIEW */}
-            <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
+            {/* MOBILE & TABLET CARD VIEW (< lg) */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4 dark:divide-gray-800 divide-gray-100">
               {filteredProblems.map((p) => {
                 const isSolved = solvedIds.includes(p.id);
                 const isBookmarked = bookmarkedIds.includes(p.id);
@@ -412,10 +412,10 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                 return (
                   <div
                     key={p.id}
-                    className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors"
+                    className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors md:rounded-xl md:neo-border-sm md:flex md:flex-col md:justify-between"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {p.problemId && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-gray-700 dark:text-gray-300">
@@ -448,7 +448,7 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
                             onSelectProblem(p);
                             onNavigate('problem_detail');
                           }}
-                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1"
+                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1 break-words"
                         >
                           {p.number}. {p.title}
                         </button>
@@ -496,8 +496,8 @@ export const DsaQuestionListingPage: React.FC<DsaQuestionListingPageProps> = ({
               })}
             </div>
 
-            {/* DESKTOP TABLE VIEW */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* DESKTOP TABLE VIEW (>= lg) */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b-2 border-[#171717] dark:border-[#383838] bg-[#FFF4E6] dark:bg-[#1a1a1a] text-gray-700 dark:text-gray-300 font-extrabold uppercase tracking-wider">
                   <tr>

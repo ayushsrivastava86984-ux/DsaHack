@@ -78,16 +78,16 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
   });
 
   return (
-    <div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10">
+    <div className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-10">
       {/* Editorial Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
-        <div className="max-w-2xl space-y-3">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-6 border-b-2 border-[#171717] dark:border-[#383838]">
+        <div className="max-w-2xl space-y-3 min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-amber-800" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-800 shrink-0" />
             <span>Structured DSA Interview Curriculum</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+          <h1 className="text-[clamp(1.75rem,4.5vw,3rem)] font-extrabold text-[#171717] dark:text-white tracking-tight leading-tight">
             Master the Art of <br />
             <span className="text-[#F4A6C1]">Problem Solving.</span>
           </h1>
@@ -98,7 +98,7 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
         </div>
 
         {/* Search, Topic Filters & Admin Actions */}
-        <div className="flex flex-col items-stretch sm:items-end gap-3">
+        <div className="flex flex-col items-stretch sm:items-end gap-3 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {onOpenManageTopics && (
               <button
@@ -112,7 +112,7 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative">
+            <div className="relative min-w-0">
               <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400" />
               <input
                 type="text"
@@ -123,7 +123,7 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#212121] neo-border-sm text-xs font-bold max-w-full">
               <button
                 onClick={() => setFilterMode('all')}
                 className={`px-3 py-1.5 rounded-lg transition-colors ${
@@ -150,7 +150,7 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
       </div>
 
       {/* Topic Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {filteredTopics.map((topic, idx) => {
           const { totalQuestions, solvedCount, split } = getTopicStats(topic.name);
           const completionPct = totalQuestions > 0 ? Math.round((solvedCount / totalQuestions) * 100) : 0;
@@ -166,17 +166,17 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
               }}
               className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-6 transition-all hover:-translate-y-1 hover:shadow-lg cursor-pointer group"
             >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+              <div className="space-y-4 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-10 h-10 rounded-xl neo-border-sm flex items-center justify-center font-extrabold text-sm text-[#171717] shadow-[1.5px_1.5px_0px_0px_#171717]"
+                      className="w-10 h-10 rounded-xl neo-border-sm flex items-center justify-center font-extrabold text-sm text-[#171717] shadow-[1.5px_1.5px_0px_0px_#171717] shrink-0"
                       style={{ backgroundColor: cardBg }}
                     >
                       {String(idx + 1).padStart(2, '0')}
                     </div>
-                    <div>
-                      <h3 className="text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors">
+                    <div className="min-w-0">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-[#171717] dark:text-white group-hover:text-[#F4A6C1] transition-colors truncate">
                         {topic.name}
                       </h3>
                       <p className="text-[11px] font-mono text-gray-500">
@@ -185,7 +185,7 @@ export const DsaTopicSelectionPage: React.FC<DsaTopicSelectionPageProps> = ({
                     </div>
                   </div>
 
-                  <span className="text-xs font-bold text-gray-400 group-hover:text-[#171717] dark:group-hover:text-white transition-colors">
+                  <span className="text-xs font-bold text-gray-400 group-hover:text-[#171717] dark:group-hover:text-white transition-colors shrink-0">
                     <ArrowRight className="w-4 h-4" />
                   </span>
                 </div>

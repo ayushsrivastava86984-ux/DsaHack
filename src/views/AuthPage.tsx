@@ -487,11 +487,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-stretch">
-      <div className="w-full max-w-7xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 min-h-[640px] border-y-2 lg:border-2 border-[#171717] dark:border-[#383838] lg:rounded-3xl overflow-hidden bg-white dark:bg-[#212121] neo-shadow-lg lg:my-10">
+    <div className="min-h-[calc(100dvh-4rem)] flex items-stretch">
+      <div className="w-full max-w-7xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 lg:min-h-[640px] border-y-2 lg:border-2 border-[#171717] dark:border-[#383838] lg:rounded-3xl overflow-hidden bg-white dark:bg-[#212121] neo-shadow-lg lg:my-10">
         
         {/* LEFT SIDE: DsaHack Branding & Illustration */}
-        <div className="lg:col-span-5 bg-[#FFF4E6] dark:bg-[#1a1a1a] p-4 sm:p-8 lg:p-12 flex flex-col justify-between border-b-2 lg:border-b-0 lg:border-r-2 border-[#171717] dark:border-[#383838] relative overflow-hidden">
+        <div className="lg:col-span-5 min-w-0 bg-[#FFF4E6] dark:bg-[#1a1a1a] p-4 sm:p-8 lg:p-12 flex flex-col justify-between border-b-2 lg:border-b-0 lg:border-r-2 border-[#171717] dark:border-[#383838] relative overflow-hidden">
           
           <div className="space-y-4 relative z-10">
             <button 
@@ -544,13 +544,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         </div>
 
         {/* RIGHT SIDE: Authentication Form */}
-        <div className="lg:col-span-7 p-4 sm:p-8 lg:p-12 flex flex-col justify-center bg-white dark:bg-[#212121]">
+        <div className="lg:col-span-7 min-w-0 p-4 sm:p-8 lg:p-12 flex flex-col justify-center bg-white dark:bg-[#212121]">
           
-          <div className="max-w-md w-full mx-auto space-y-6">
+          <div className="max-w-md w-full mx-auto space-y-5 sm:space-y-6">
             
             {/* Header Switcher */}
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                     mode === 'demo_signup'
@@ -570,7 +570,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </span>
               </div>
 
-              <h2 className="text-3xl font-extrabold text-[#171717] dark:text-white">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white">
                 {mode === 'login' && 'Welcome Back, Coder'}
                 {mode === 'signup' && 'Join DsaHack Today'}
                 {mode === 'demo_signup' && 'Create Demo Account'}
@@ -584,18 +584,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             {existingDemoSession &&
               (mode === 'login' || mode === 'signup' || mode === 'demo_signup') && (
                 <div className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs text-[#171717] space-y-2 shadow-[2px_2px_0px_0px_#171717]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold uppercase text-[10px] px-1.5 py-0.5 rounded bg-white neo-border-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-extrabold uppercase text-[10px] px-1.5 py-0.5 rounded bg-white neo-border-sm shrink-0">
                       Existing Demo Session
                     </span>
-                    <span className="font-mono text-[11px] font-bold truncate">
+                    <span className="font-mono text-[11px] font-bold truncate max-w-full">
                       {existingDemoSession.email}
                     </span>
                   </div>
                   <p className="font-bold">
                     Active demo session found for {existingDemoSession.name}.
                   </p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() =>
@@ -1089,7 +1089,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     placeholder="000000"
                     maxLength={6}
                     required
-                    className="w-full text-center tracking-[0.45em] text-xl py-3.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono font-extrabold text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                    className="w-full text-center tracking-[0.22em] xs:tracking-[0.35em] sm:tracking-[0.45em] text-lg sm:text-xl py-3 sm:py-3.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] font-mono font-extrabold text-[#171717] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
                   />
                 </div>
 

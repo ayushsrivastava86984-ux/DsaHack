@@ -8,13 +8,13 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="w-full bg-[#FFF4E6] dark:bg-[#171717] border-t-2 border-[#171717] dark:border-[#383838] transition-colors py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-5 gap-8">
+    <footer className="w-full bg-[#FFF4E6] dark:bg-[#171717] border-t-2 border-[#171717] dark:border-[#383838] transition-colors py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8">
         
         {/* Brand Column */}
-        <div className="md:col-span-2 space-y-4">
+        <div className="sm:col-span-2 lg:col-span-2 space-y-4 min-w-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl neo-border overflow-hidden bg-black flex items-center justify-center shadow-[2px_2px_0px_0px_#171717] dark:shadow-[2px_2px_0px_0px_#383838]">
+            <div className="w-9 h-9 rounded-xl neo-border overflow-hidden bg-black flex items-center justify-center shadow-[2px_2px_0px_0px_#171717] dark:shadow-[2px_2px_0px_0px_#383838] shrink-0">
               <img
                 src="/logo.png"
                 alt="DsaHack Logo"
@@ -30,7 +30,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             The next-generation competitive programming and Data Structures & Algorithms learning playground. Master logic, conquer tech interviews, and build algorithmic intuition.
           </p>
 
-          <div className="flex items-center gap-2 text-xs font-bold text-[#171717] dark:text-gray-400">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#171717] dark:text-gray-400">
             <span className="px-2.5 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm">
               Code. Compete. Conquer.
             </span>

@@ -79,7 +79,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* Editorial Header */}
       <div className="space-y-2 border-b-2 border-[#171717] dark:border-[#383838] pb-6">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-3xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white tracking-tight">
             Account & Platform Settings
           </h1>
           {user.isDemo && (
@@ -111,7 +111,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       )}
 
       {/* 1. Personal Information Form */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-6">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5 sm:space-y-6">
         <h2 className="text-base font-extrabold text-[#171717] dark:text-white flex items-center gap-2">
           <User className="w-4 h-4 text-[#F4A6C1]" />
           <span>Personal Information</span>
@@ -157,7 +157,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </div>
 
       {/* 2. Theme & Workspace Appearance */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-6">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-5 sm:space-y-6">
         <h2 className="text-base font-extrabold text-[#171717] dark:text-white flex items-center gap-2">
           <Moon className="w-4 h-4 text-[#FFF0B3]" />
           <span>Appearance & Editor Preferences</span>
@@ -168,7 +168,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <label className="block font-bold text-gray-700 dark:text-gray-300 mb-2">
               Color Theme Mode
             </label>
-            <div className="grid grid-cols-2 gap-3 max-w-sm">
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3 max-w-sm">
               <button
                 type="button"
                 onClick={() => setTheme('light')}
@@ -204,7 +204,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <select
               value={editorFontSize}
               onChange={(e) => handleFontSizeChange(e.target.value)}
-              className="p-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white"
+              className="p-2 rounded-xl neo-border-sm bg-white dark:bg-[#1a1a1a] text-xs font-bold text-[#171717] dark:text-white w-full sm:w-auto max-w-full"
             >
               <option value="12px">12px - Compact</option>
               <option value="13px">13px - Balanced Default</option>
@@ -216,7 +216,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </div>
 
       {/* 3. Notification Preferences */}
-      <div className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <h2 className="text-base font-extrabold text-[#171717] dark:text-white flex items-center gap-2">
           <Bell className="w-4 h-4 text-amber-600" />
           <span>Notification & Streak Alerts</span>
@@ -250,8 +250,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </div>
 
       {/* 4. Session & Logout */}
-      <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/20 neo-border neo-shadow flex items-center justify-between gap-4">
-        <div>
+      <div className="p-4 sm:p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/20 neo-border neo-shadow flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <h3 className="text-sm font-extrabold text-rose-900 dark:text-rose-300">
             {user.isDemo ? 'Exit Demo Mode' : 'End Active Session'}
           </h3>

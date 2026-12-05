@@ -104,18 +104,18 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
     const isBusy = runningLang === lang || runningLang === 'all';
 
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden flex flex-col">
+      <div className="rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow overflow-hidden flex flex-col min-w-0">
         {/* Pane Header */}
         <div className="p-3 sm:p-4 bg-[#FFF4E6] dark:bg-[#1a1a1a] border-b-2 border-[#171717] dark:border-[#383838] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-white dark:bg-[#242424] neo-border-sm">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-white dark:bg-[#242424] neo-border-sm shrink-0">
               {roleLabel}
             </span>
             <select
               value={lang}
               onChange={(e) => onSelectLang(e.target.value as Language)}
               aria-label={`${roleLabel} language`}
-              className="px-2.5 py-1 rounded-lg neo-border-sm bg-white dark:bg-[#242424] text-xs font-extrabold text-[#171717] dark:text-white"
+              className="px-2.5 py-1 rounded-lg neo-border-sm bg-white dark:bg-[#242424] text-xs font-extrabold text-[#171717] dark:text-white max-w-full min-w-0"
             >
               {LANGUAGES.map((l) => (
                 <option key={l} value={l}>
@@ -129,7 +129,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
             type="button"
             disabled={isBusy}
             onClick={() => handleRunSingle(lang)}
-            className="px-3 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-extrabold flex items-center gap-1.5 neo-btn disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-extrabold flex items-center gap-1.5 neo-btn disabled:opacity-50 shrink-0"
           >
             {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
             <span>Run {meta.name}</span>
@@ -182,7 +182,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
               <span>{exec.errorMessage}</span>
             </div>
           ) : (
-            <pre className="whitespace-pre-wrap text-emerald-300 text-[11px]">
+            <pre className="whitespace-pre-wrap break-words overflow-x-auto text-emerald-300 text-[11px]">
               {exec.compileOutput || exec.stderr || exec.stdout || '(empty output)'}
             </pre>
           )}
@@ -194,8 +194,8 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
   return (
     <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onNavigate('languages')}
@@ -205,7 +205,7 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
             <ArrowLeft className="w-5 h-5" />
           </button>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F4A6C1] text-[#171717] neo-border-sm text-[11px] font-extrabold">
                 <GitCompare className="w-3.5 h-3.5" />
@@ -281,15 +281,15 @@ export const MultiLanguagePlaygroundPage: React.FC<MultiLanguagePlaygroundPagePr
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-800 text-xs">
-          <p className="text-gray-600 dark:text-gray-300">{activeConcept.description}</p>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-bold text-gray-500">Custom stdin:</span>
+          <p className="text-gray-600 dark:text-gray-300 min-w-0">{activeConcept.description}</p>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
+            <span className="font-bold text-gray-500 whitespace-nowrap">Custom stdin:</span>
             <input
               type="text"
               value={customInput}
               onChange={(e) => setCustomInput(e.target.value)}
               placeholder="(optional stdin)"
-              className="px-2.5 py-1 rounded-lg neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] font-mono text-xs w-44"
+              className="px-2.5 py-1 rounded-lg neo-border-sm bg-[#FFF4E6]/40 dark:bg-[#1a1a1a] font-mono text-xs w-full sm:w-44 min-w-0"
             />
           </div>
         </div>

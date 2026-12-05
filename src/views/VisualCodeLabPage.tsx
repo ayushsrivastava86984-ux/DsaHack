@@ -103,8 +103,8 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
   return (
     <div className="py-6 sm:py-8 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
@@ -114,7 +114,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-[11px] font-extrabold">
                 <FlaskConical className="w-3.5 h-3.5 text-amber-800" />
@@ -154,7 +154,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
       </div>
 
       {/* 9 Category Selector Pills */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {VISUAL_CATEGORIES.map((cat) => {
           const active = cat.id === selectedCategory;
           return (
@@ -162,7 +162,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`p-3 rounded-xl neo-border-sm text-left transition-all ${
+              className={`p-3 rounded-xl neo-border-sm text-left transition-all min-w-0 ${
                 active
                   ? 'neo-shadow bg-[#F4A6C1] text-[#171717] font-extrabold'
                   : 'bg-white dark:bg-[#212121] text-[#171717] dark:text-white hover:bg-[#FFF4E6] dark:hover:bg-[#2a2a2a]'
@@ -322,7 +322,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
       {currentStep && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT: Highlighted Source Code + Current Step Narrative */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 min-w-0 space-y-4">
             <div className="rounded-2xl bg-[#171717] text-gray-100 neo-border neo-shadow overflow-hidden">
               <div className="px-4 py-2.5 bg-[#212121] border-b border-[#333333] flex items-center justify-between text-xs font-bold">
                 <span className="text-[#F4A6C1]">{activePreset.title}</span>
@@ -391,22 +391,22 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
           </div>
 
           {/* RIGHT: Live Visual Memory, Variables, Call Stack & Stdout */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 min-w-0 space-y-4">
             {/* Array Visualizer */}
             {currentStep.arrayState && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
-                <div className="flex items-center justify-between">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
                     Array State: <span className="font-mono text-[#171717] dark:text-white">{currentStep.arrayState.name}</span>
                   </h3>
-                  <div className="flex items-center gap-2 text-[10px] font-bold">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] font-bold">
                     <span className="px-2 py-0.5 rounded bg-[#FFF0B3] text-[#171717]">Active/Compare</span>
                     <span className="px-2 py-0.5 rounded bg-[#F4A6C1] text-[#171717]">Swapped</span>
                     <span className="px-2 py-0.5 rounded bg-[#D8EEDC] text-[#171717]">Sorted/Found</span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-end gap-2.5 pt-2">
+                <div className="flex flex-wrap items-end gap-2 sm:gap-2.5 pt-2">
                   {currentStep.arrayState.values.map((val, idx) => {
                     const isSwapped = currentStep.arrayState?.swappedIndices?.includes(idx);
                     const isCompared = currentStep.arrayState?.compareIndices?.includes(idx);
@@ -423,12 +423,12 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
                       .map(([pName]) => pName);
 
                     return (
-                      <div key={idx} className="flex flex-col items-center gap-1 min-w-[52px]">
+                      <div key={idx} className="flex flex-col items-center gap-1 min-w-[44px] sm:min-w-[52px]">
                         <div className="h-4 text-[10px] font-mono font-black text-rose-600 dark:text-[#F4A6C1]">
                           {pointersForCell.join(',')}
                         </div>
                         <div
-                          className={`w-13 h-13 rounded-xl neo-border-sm flex items-center justify-center font-mono text-base font-black transition-all shadow-[2px_2px_0px_0px_#171717] ${cellBg}`}
+                          className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl neo-border-sm flex items-center justify-center font-mono text-sm sm:text-base font-black transition-all shadow-[2px_2px_0px_0px_#171717] ${cellBg}`}
                         >
                           {val}
                         </div>
@@ -442,7 +442,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
 
             {/* Stack LIFO Visualizer */}
             {currentStep.stackState && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
                   Stack Container (LIFO — Top on Top)
                 </h3>
@@ -475,7 +475,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
 
             {/* Queue FIFO Visualizer */}
             {currentStep.queueState && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
                   Queue Container (FIFO — Front → Back)
                 </h3>
@@ -508,7 +508,7 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
 
             {/* Recursion Call Stack */}
             {currentStep.callStack.length > 0 && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-3">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4 text-[#F4A6C1]" />
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
@@ -519,9 +519,9 @@ export const VisualCodeLabPage: React.FC<VisualCodeLabPageProps> = ({
                   {currentStep.callStack.map((frame, fIdx) => (
                     <div
                       key={fIdx}
-                      className="p-3 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm flex items-center justify-between font-mono text-xs font-bold"
+                      className="p-3 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border-sm flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold"
                     >
-                      <span>
+                      <span className="break-all">
                         #{frame.depth} · {frame.fnName}
                       </span>
                       {frame.returnVal && (

@@ -66,28 +66,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     <div className="w-full">
       
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden py-16 lg:py-24 px-4 sm:px-6 lg:px-8 border-b-2 border-[#171717] dark:border-[#383838]">
+      <section className="relative overflow-hidden py-10 sm:py-16 lg:py-24 px-3 sm:px-6 lg:px-8 border-b-2 border-[#171717] dark:border-[#383838]">
         <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] pointer-events-none bg-[radial-gradient(#171717_1px,transparent_1px)] [background-size:24px_24px]"></div>
 
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Left Column: Editorial Headline & Actions */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 min-w-0 space-y-5 sm:space-y-6">
             
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold neo-shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-[#171717]" />
-              <span>Next-Gen Algorithm & Programming Playground</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFF0B3] text-[#171717] neo-border-sm text-[11px] sm:text-xs font-bold neo-shadow-sm max-w-full">
+              <Sparkles className="w-3.5 h-3.5 text-[#171717] shrink-0" />
+              <span className="truncate sm:whitespace-normal">Next-Gen Algorithm &amp; Programming Playground</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#171717] dark:text-white leading-[1.08] text-balance">
+            <h1 className="text-[clamp(1.85rem,5vw,3.75rem)] font-extrabold tracking-tight text-[#171717] dark:text-white leading-[1.08] text-balance">
               Think in Code. <br className="hidden sm:inline" />
               <span className="relative inline-block mt-1">
                 <span className="relative z-10">Grow Through</span>
-                <span className="absolute bottom-1 left-0 right-0 h-4 bg-[#F4A6C1] -rotate-1 -z-0 rounded"></span>
+                <span className="absolute bottom-1 left-0 right-0 h-3 sm:h-4 bg-[#F4A6C1] -rotate-1 -z-0 rounded"></span>
               </span> Practice.
             </h1>
 
-            <p className="text-base sm:text-xl text-gray-700 dark:text-gray-300 max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-xl text-gray-700 dark:text-gray-300 max-w-2xl leading-relaxed">
               Learn programming, master DSA and build the problem-solving skills to become interview-ready. Code in 5 languages, get progressive AI mentoring without spoilers, and track streaks.
             </p>
 
@@ -95,7 +95,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="pt-2 flex flex-col xs:flex-row items-stretch xs:items-center gap-3 w-full sm:w-auto">
               <button
                 onClick={() => onNavigate('signup')}
-                className="w-full xs:w-auto justify-center px-6 py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm sm:text-base neo-btn neo-shadow flex items-center gap-2"
+                className="w-full xs:w-auto justify-center px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm sm:text-base neo-btn neo-shadow flex items-center gap-2"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Get Started (Sign Up Free)</span>
@@ -140,18 +140,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Right Column: Visual Composition with Hero 3D Render & Interactive Mini Card */}
-          <div className="lg:col-span-5 relative">
+          <div className="lg:col-span-5 min-w-0 relative">
             <div className="relative rounded-2xl neo-border neo-shadow-lg overflow-hidden bg-white dark:bg-[#212121]">
-              <div className="bg-[#171717] dark:bg-[#2a2a2a] px-4 py-2.5 flex items-center justify-between border-b-2 border-[#171717] dark:border-[#383838]">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-[#F4A6C1] neo-border-sm"></span>
-                  <span className="w-3 h-3 rounded-full bg-[#FFF0B3] neo-border-sm"></span>
-                  <span className="w-3 h-3 rounded-full bg-[#D8EEDC] neo-border-sm"></span>
+              <div className="bg-[#171717] dark:bg-[#2a2a2a] px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 border-b-2 border-[#171717] dark:border-[#383838]">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#F4A6C1] neo-border-sm"></span>
+                  <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#FFF0B3] neo-border-sm"></span>
+                  <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#D8EEDC] neo-border-sm"></span>
                 </div>
-                <span className="text-xs font-mono font-bold text-white tracking-wide">
+                <span className="text-[11px] sm:text-xs font-mono font-bold text-white tracking-wide truncate">
                   DsaHack Interactive Engine
                 </span>
-                <span className="text-[10px] font-mono text-[#D8EEDC] font-semibold">
+                <span className="text-[10px] font-mono text-[#D8EEDC] font-semibold shrink-0">
                   ● Ready
                 </span>
               </div>
@@ -166,19 +166,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               {/* Bottom Interactive Strip */}
-              <div className="p-4 bg-white dark:bg-[#212121] border-t-2 border-[#171717] dark:border-[#383838] flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[#171717]">
+              <div className="p-3 sm:p-4 bg-white dark:bg-[#212121] border-t-2 border-[#171717] dark:border-[#383838] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#D8EEDC] neo-border-sm flex items-center justify-center font-bold text-[#171717] shrink-0">
                     <Flame className="w-4 h-4 text-orange-600 fill-orange-500" />
                   </div>
-                  <div>
-                    <p className="text-xs font-bold text-[#171717] dark:text-white">Daily Coding Mission</p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#171717] dark:text-white truncate">Daily Coding Mission</p>
                     <p className="text-[11px] text-gray-500 dark:text-gray-400">Build your streak · +50 XP per solve</p>
                   </div>
                 </div>
                 <button
                   onClick={() => onNavigate('daily_challenge')}
-                  className="px-3 py-1.5 rounded-md bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717] hover:bg-[#ffe58f] transition-colors"
+                  className="px-3 py-1.5 rounded-md bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717] hover:bg-[#ffe58f] transition-colors shrink-0"
                 >
                   Solve Today
                 </button>
@@ -186,7 +186,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Floating Contest Ribbon */}
-            <div className="hidden sm:flex absolute -bottom-5 -left-6 bg-[#D8EEDC] neo-border rounded-xl p-3 neo-shadow items-center gap-3 text-[#171717] animate-bounce [animation-duration:3s]">
+            <div className="hidden sm:flex absolute -bottom-4 left-3 xl:-left-6 bg-[#D8EEDC] neo-border rounded-xl p-3 neo-shadow items-center gap-3 text-[#171717] animate-bounce [animation-duration:3s]">
               <Trophy className="w-6 h-6 text-amber-700 fill-amber-400" />
               <div>
                 <p className="text-xs font-extrabold leading-none">Competitive Arena</p>
@@ -199,13 +199,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* 2. COMPREHENSIVE FEATURES GRID - SHOWCASING ALL WEBSITE CAPABILITIES */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-14">
+      <section className="py-12 sm:py-20 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-10 sm:space-y-14">
         
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <div className="inline-block px-3 py-1 rounded-md bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-bold uppercase tracking-wider">
             Platform Capabilities & Features
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#171717] dark:text-white">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#171717] dark:text-white">
             Everything You Need To Crack Tech Interviews
           </h2>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
@@ -214,7 +214,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* 9 Feature Cards - Bento Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           
           {/* Feature 1: 5 Language-Wise Programming Tracks */}
           <div 
@@ -727,31 +727,31 @@ for i, num in enumerate(nums):
       </section>
 
       {/* 6. CALL TO ACTION */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg p-8 sm:p-14 text-center space-y-6 relative overflow-hidden">
+      <section className="py-12 sm:py-20 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg p-5 sm:p-10 lg:p-14 text-center space-y-5 sm:space-y-6 relative overflow-hidden">
           <div className="inline-block px-3 py-1 rounded-full bg-[#F4A6C1] neo-border-sm text-xs font-extrabold text-[#171717]">
             Free Student Access
           </div>
 
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-[#171717] dark:text-white max-w-2xl mx-auto tracking-tight">
+          <h2 className="text-[clamp(1.6rem,4.5vw,3rem)] font-extrabold text-[#171717] dark:text-white max-w-2xl mx-auto tracking-tight leading-tight">
             Ready to Code, Compete and Conquer?
           </h2>
 
-          <p className="text-base sm:text-lg text-gray-700 dark:text-gray-300 max-w-xl mx-auto">
+          <p className="text-sm sm:text-lg text-gray-700 dark:text-gray-300 max-w-xl mx-auto">
             Join thousands of competitive programmers building real logic every day.
           </p>
 
-          <div className="pt-4 flex flex-wrap justify-center gap-4">
+          <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row flex-wrap justify-center gap-3 sm:gap-4">
             <button
               onClick={() => onNavigate('signup')}
-              className="px-8 py-4 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-base neo-btn neo-shadow flex items-center gap-2"
+              className="w-full sm:w-auto justify-center px-5 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border font-extrabold text-sm sm:text-base neo-btn neo-shadow flex items-center gap-2"
             >
-              <UserPlus className="w-5 h-5" />
+              <UserPlus className="w-5 h-5 shrink-0" />
               <span>Create Free Student Account</span>
             </button>
             <button
               onClick={() => onNavigate('dsa_questions')}
-              className="px-8 py-4 rounded-xl bg-white dark:bg-[#2a2a2a] text-[#171717] dark:text-white neo-border font-bold text-base neo-btn neo-shadow"
+              className="w-full sm:w-auto justify-center px-5 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-white dark:bg-[#2a2a2a] text-[#171717] dark:text-white neo-border font-bold text-sm sm:text-base neo-btn neo-shadow"
             >
               Explore & Solve DSA Problems
             </button>

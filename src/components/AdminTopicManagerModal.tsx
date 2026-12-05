@@ -196,15 +196,15 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-[#1e1e1e] rounded-2xl neo-border neo-shadow p-5 sm:p-6 my-6 text-[#171717] dark:text-white space-y-5 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-3xl bg-white dark:bg-[#1e1e1e] rounded-2xl neo-border neo-shadow p-4 sm:p-6 my-4 sm:my-6 text-[#171717] dark:text-white space-y-5 max-h-[90dvh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 border-b-2 border-[#171717] dark:border-[#383838]">
-          <div className="space-y-1">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b-2 border-[#171717] dark:border-[#383838]">
+          <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#FFF0B3] text-[#171717] text-[10px] font-mono font-bold neo-border-sm">
               <FolderCog className="w-3 h-3 text-amber-800" />
               <span>Admin Topic &amp; Syllabus Manager</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black">
+            <h2 className="text-lg sm:text-2xl font-black">
               Manage Programming &amp; DSA Topics
             </h2>
             <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -214,7 +214,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-[#2c2c2c] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-[#2c2c2c] transition-colors shrink-0"
             aria-label="Close"
           >
             <X className="w-5 h-5 text-gray-500" />
@@ -223,7 +223,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
 
         {/* Section Switcher: Programming vs DSA */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#252525] neo-border-sm text-xs font-extrabold">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#252525] neo-border-sm text-xs font-extrabold max-w-full">
             <button
               type="button"
               onClick={() => setMode('programming')}
@@ -260,7 +260,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
 
         {showSql && (
           <div className="p-3.5 rounded-xl bg-[#171717] text-gray-200 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-[#FFF0B3]">
                 Supabase Schema (public.problems &amp; programming_topics)
               </span>
@@ -388,7 +388,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                     className="p-3 bg-white dark:bg-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     {isEditing ? (
-                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div className="flex-1 w-full min-w-0 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <input
                           type="text"
                           value={editName}
@@ -505,7 +505,7 @@ export const AdminTopicManagerModal: React.FC<AdminTopicManagerModalProps> = ({
                     className="p-3 bg-white dark:bg-[#1a1a1a] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     {isEditing ? (
-                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div className="flex-1 w-full min-w-0 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <input
                           type="text"
                           value={editName}

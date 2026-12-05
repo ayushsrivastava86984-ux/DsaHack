@@ -60,9 +60,9 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
     <div className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-10">
       
       {/* Editorial Header */}
-      <div className="p-4 sm:p-8 md:p-12 rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8">
+      <div className="p-5 sm:p-8 md:p-12 rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6 sm:gap-8">
         
-        <div className="space-y-4 max-w-2xl">
+        <div className="space-y-4 max-w-2xl min-w-0 w-full">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-bold">
             <Award className="w-3.5 h-3.5 text-amber-800" />
             <span>Gamification & Trophy Room</span>
@@ -95,7 +95,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
         </div>
 
         {/* Big Trophy Tile */}
-        <div className="w-full md:w-64 p-6 rounded-2xl bg-[#D8EEDC] neo-border neo-shadow text-[#171717] text-center space-y-3">
+        <div className="w-full md:w-64 p-5 sm:p-6 rounded-2xl bg-[#D8EEDC] neo-border neo-shadow text-[#171717] text-center space-y-3 shrink-0">
           <div className="w-16 h-16 rounded-2xl bg-white neo-border-sm flex items-center justify-center mx-auto">
             <Trophy className="w-8 h-8 text-amber-600 fill-amber-400" />
           </div>
@@ -132,7 +132,7 @@ export const AchievementsPage: React.FC<AchievementsPageProps> = ({
           return (
             <div
               key={badge.id}
-              className={`p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 transition-all hover:-translate-y-1 ${
+              className={`p-4 sm:p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 transition-all hover:-translate-y-1 ${
                 badge.unlocked
                   ? 'bg-white dark:bg-[#212121]'
                   : 'bg-gray-50/70 dark:bg-[#1a1a1a]/60 opacity-70'

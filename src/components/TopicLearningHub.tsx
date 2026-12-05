@@ -174,41 +174,41 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
           <button
             type="button"
             onClick={() => onStageChange('learn')}
-            className={`p-2.5 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-2 ${
+            className={`p-2 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-1 sm:gap-2 min-w-0 ${
               activeStage === 'learn'
                 ? 'bg-[#FFF0B3] text-[#171717] neo-shadow-sm font-extrabold'
                 : 'bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 hover:bg-[#FFF0B3]/40'
             }`}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <div className="truncate">
-                <div className="text-xs font-extrabold truncate">1. Learn</div>
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <div className="truncate min-w-0">
+                <div className="text-[11px] sm:text-xs font-extrabold truncate">1. Learn</div>
                 <div className="hidden sm:block text-[10px] opacity-80 truncate">
                   Concept &amp; Examples
                 </div>
               </div>
             </div>
-            {progress.learnCompleted && <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />}
+            {progress.learnCompleted && <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" />}
           </button>
 
           <button
             type="button"
             onClick={() => onStageChange('practise')}
-            className={`p-2.5 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-2 ${
+            className={`p-2 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-1 sm:gap-2 min-w-0 ${
               activeStage === 'practise'
                 ? 'bg-[#F4A6C1] text-[#171717] neo-shadow-sm font-extrabold'
                 : 'bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 hover:bg-[#F4A6C1]/30'
             }`}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <Code2 className="w-4 h-4 shrink-0" />
-              <div className="truncate">
-                <div className="text-xs font-extrabold truncate">2. Practise</div>
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <Code2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <div className="truncate min-w-0">
+                <div className="text-[11px] sm:text-xs font-extrabold truncate">2. Practise</div>
                 <div className="hidden sm:block text-[10px] opacity-80 truncate">
                   {topicProblems.length} Coding Problems
                 </div>
@@ -220,22 +220,22 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
           <button
             type="button"
             onClick={() => onStageChange('master')}
-            className={`p-2.5 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-2 ${
+            className={`p-2 sm:p-3 rounded-xl neo-border-sm text-left transition-all flex items-center justify-between gap-1 sm:gap-2 min-w-0 ${
               activeStage === 'master'
                 ? 'bg-[#D8EEDC] text-[#171717] neo-shadow-sm font-extrabold'
                 : 'bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 hover:bg-[#D8EEDC]/40'
             }`}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <Award className="w-4 h-4 shrink-0" />
-              <div className="truncate">
-                <div className="text-xs font-extrabold truncate">3. Master</div>
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <div className="truncate min-w-0">
+                <div className="text-[11px] sm:text-xs font-extrabold truncate">3. Master</div>
                 <div className="hidden sm:block text-[10px] opacity-80 truncate">
                   Quiz &amp; Readiness
                 </div>
               </div>
             </div>
-            {progress.masterPassed && <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />}
+            {progress.masterPassed && <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" />}
           </button>
         </div>
       </div>
@@ -283,7 +283,7 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
 
             {/* Concept Explanation & Real-World Analogy */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-7 space-y-4">
+              <div className="lg:col-span-7 min-w-0 space-y-4">
                 <div className="space-y-2">
                   <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-500">
                     Simple Explanation
@@ -349,10 +349,10 @@ export const TopicLearningHub: React.FC<TopicLearningHubProps> = ({
                   <span className="font-mono text-[10px] text-gray-400">Worked Example</span>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-12">
-                  <pre className="lg:col-span-7 p-4 font-mono text-xs leading-relaxed overflow-x-auto border-b lg:border-b-0 lg:border-r border-[#2f2f2f]">
+                  <pre className="lg:col-span-7 min-w-0 p-3 sm:p-4 font-mono text-xs leading-relaxed overflow-x-auto border-b lg:border-b-0 lg:border-r border-[#2f2f2f]">
                     {ex.code}
                   </pre>
-                  <div className="lg:col-span-5 p-4 bg-[#1d1d1d] space-y-3 text-xs">
+                  <div className="lg:col-span-5 min-w-0 p-3 sm:p-4 bg-[#1d1d1d] space-y-3 text-xs">
                     <div>
                       <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
                         Expected Output

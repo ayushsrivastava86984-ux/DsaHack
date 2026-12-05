@@ -113,8 +113,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       {/* PROFILE HEADER CARD */}
       <div className="p-4 sm:p-6 md:p-8 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
         
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 min-w-0 w-full md:w-auto">
+          <div className="relative shrink-0">
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl neo-border overflow-hidden bg-[#F4A6C1] shadow-[3px_3px_0px_0px_#171717] flex items-center justify-center">
               {user.avatar ? (
                 <img 
@@ -134,7 +134,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
             </span>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-white">
                 {user.name}
@@ -221,7 +221,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       </div>
 
       {/* ACTIVITY HEATMAP (GitHub-style 48 Weeks Grid) */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#F4A6C1]" />
@@ -270,10 +270,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       </div>
 
       {/* BADGES & SAVED PROBLEMS SPLIT */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         
         {/* Unlocked Badges (6 Cols) */}
-        <div className="lg:col-span-6 p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+        <div className="lg:col-span-6 min-w-0 p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
               Unlocked Badges ({unlockedAchievements.length})
@@ -317,7 +317,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         </div>
 
         {/* Bookmarked Problems (6 Cols) */}
-        <div className="lg:col-span-6 p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
+        <div className="lg:col-span-6 min-w-0 p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
               Bookmarked Problems ({bookmarkedProblems.length})
@@ -343,10 +343,10 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
                     onSelectProblem(prob);
                     onNavigate('problem_detail');
                   }}
-                  className="p-3 rounded-xl neo-border-sm bg-gray-50 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 cursor-pointer flex items-center justify-between text-xs transition-colors"
+                  className="p-3 rounded-xl neo-border-sm bg-gray-50 dark:bg-[#1a1a1a] hover:bg-[#F4A6C1]/20 cursor-pointer flex items-center justify-between gap-2 text-xs transition-colors"
                 >
-                  <div>
-                    <span className="font-bold text-[#171717] dark:text-white">
+                  <div className="min-w-0">
+                    <span className="font-bold text-[#171717] dark:text-white break-words">
                       {prob.problemId || `#${prob.number}`}. {prob.title}
                     </span>
                     <div className="flex items-center gap-2 text-[10px] text-gray-500 mt-0.5">
@@ -366,8 +366,8 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
 
       {/* EDIT PROFILE MODAL */}
       {isEditing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#212121] neo-border rounded-2xl neo-shadow-lg p-6 max-w-md w-full space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-[#212121] neo-border rounded-2xl neo-shadow-lg p-4 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-4">
             <h3 className="text-xl font-extrabold text-[#171717] dark:text-white">
               Edit Student Profile
             </h3>

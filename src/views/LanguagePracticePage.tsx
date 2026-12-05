@@ -225,7 +225,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
       {/* Header & Language Switcher */}
       <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
             <button
               onClick={() => onNavigate('languages')}
               className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 text-[#171717] dark:text-white transition-colors shrink-0"
@@ -235,15 +235,15 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             </button>
 
             <div
-              className="w-11 h-11 rounded-xl neo-border-sm flex items-center justify-center font-black text-sm text-[#171717] shrink-0 shadow-[2px_2px_0px_0px_#171717]"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl neo-border-sm flex items-center justify-center font-black text-sm text-[#171717] shrink-0 shadow-[2px_2px_0px_0px_#171717]"
               style={{ backgroundColor: meta.color }}
             >
               {meta.shortBadge}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
+                <h1 className="text-lg sm:text-2xl font-extrabold text-[#171717] dark:text-white">
                   {meta.name} Programming Track
                 </h1>
                 <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-gray-200 neo-border-sm">
@@ -307,17 +307,17 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
             })}
           </div>
 
-          <div className="flex items-center gap-3 min-w-[220px]">
+          <div className="flex items-center gap-3 w-full md:w-auto md:min-w-[220px]">
             <span className="text-xs font-bold text-gray-500 whitespace-nowrap">
               {meta.name} Progress:
             </span>
-            <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+            <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden min-w-[60px]">
               <div
                 className="h-full bg-[#F4A6C1] rounded-full transition-all"
                 style={{ width: `${overallPct}%` }}
               ></div>
             </div>
-            <span className="text-xs font-mono font-bold text-[#171717] dark:text-white tabular-nums">
+            <span className="text-xs font-mono font-bold text-[#171717] dark:text-white tabular-nums shrink-0">
               {overallSolved}/{languageProblems.length}
             </span>
           </div>
@@ -459,7 +459,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 justify-between sm:justify-end">
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => (
                 <button
                   key={diff}
@@ -475,7 +475,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold max-w-full">
               {[
                 { id: 'all', label: 'All' },
                 { id: 'solved', label: 'Solved' },
@@ -597,8 +597,8 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
           </div>
         ) : (
           <>
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
+            {/* Mobile & Tablet Card View (< lg) */}
+            <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-4 md:p-4 divide-gray-100 dark:divide-gray-800">
               {filteredProblems.map((p) => {
                 const isSolved = solvedIds.includes(p.id);
                 const isBookmarked = bookmarkedIds.includes(p.id);
@@ -607,10 +607,10 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                 return (
                   <div
                     key={p.id}
-                    className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors"
+                    className="p-4 space-y-3 hover:bg-gray-50 dark:hover:bg-[#262626] transition-colors md:rounded-xl md:neo-border-sm md:flex md:flex-col md:justify-between"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
+                      <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {p.problemId && (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FFF4E6] dark:bg-[#1a1a1a] neo-border-sm text-gray-700 dark:text-gray-300">
@@ -646,7 +646,7 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
                             onSelectProblem(p);
                             onNavigate('problem_detail');
                           }}
-                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1"
+                          className="text-left font-extrabold text-sm text-[#171717] dark:text-white hover:text-[#e05688] transition-colors block pt-1 break-words"
                         >
                           {p.title}
                         </button>
@@ -693,8 +693,8 @@ export const LanguagePracticePage: React.FC<LanguagePracticePageProps> = ({
               })}
             </div>
 
-            {/* Desktop Question Table */}
-            <div className="hidden md:block overflow-x-auto">
+            {/* Desktop Question Table (>= lg) */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-gray-200 dark:border-gray-800 text-gray-500 font-bold uppercase tracking-wider bg-gray-50/50 dark:bg-transparent">
                   <tr>

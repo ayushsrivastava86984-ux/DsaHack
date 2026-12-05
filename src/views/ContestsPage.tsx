@@ -114,9 +114,9 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
     <div className="py-6 sm:py-12 px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6 sm:space-y-10">
       
       {/* Editorial Contest Arena Hero */}
-      <div className="p-4 sm:p-8 md:p-12 rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8">
+      <div className="p-5 sm:p-8 md:p-12 rounded-3xl bg-[#FFF4E6] dark:bg-[#212121] neo-border neo-shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6 sm:gap-8">
         
-        <div className="space-y-4 max-w-2xl">
+        <div className="space-y-4 max-w-2xl min-w-0 w-full">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#F4A6C1] text-[#171717] neo-border-sm text-xs font-bold">
             <Trophy className="w-3.5 h-3.5 text-amber-900" />
             <span>Competitive Programming Arena</span>
@@ -141,7 +141,7 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
         </div>
 
         {/* Contest Spotlight Banner */}
-        <div className="p-6 rounded-2xl bg-[#FFF0B3] neo-border neo-shadow w-full md:w-80 text-[#171717] space-y-4">
+        <div className="p-4 sm:p-6 rounded-2xl bg-[#FFF0B3] neo-border neo-shadow w-full md:w-80 shrink-0 text-[#171717] space-y-4">
           <div className="flex items-center justify-between">
             <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-[#171717] text-white">
               PRACTICE ROOM
@@ -175,7 +175,7 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
       {/* TABS: All · Upcoming · Past */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b-2 border-[#171717] dark:border-[#383838] pb-4">
         
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(['all', 'upcoming', 'past'] as const).map((tab) => (
             <button
               key={tab}
@@ -209,7 +209,7 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
           return (
             <div
               key={cnt.id}
-              className="p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-6"
+              className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col justify-between space-y-5 sm:space-y-6 min-w-0"
             >
               <div className="space-y-4">
                 
@@ -231,27 +231,27 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
                 </div>
 
                 <div>
-                  <h3 className="text-2xl font-extrabold text-[#171717] dark:text-white">
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-[#171717] dark:text-white">
                     {cnt.title}
                   </h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5" />
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
                     <span>{cnt.scheduleLabel}</span>
                   </p>
                 </div>
 
                 {/* Contest Metadata Strip */}
-                <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] neo-border-sm text-center text-xs">
-                  <div>
-                    <p className="text-[10px] text-gray-500 font-bold uppercase">Duration</p>
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-2.5 sm:p-3 rounded-xl bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] neo-border-sm text-center text-[11px] sm:text-xs">
+                  <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase">Duration</p>
                     <p className="font-extrabold text-[#171717] dark:text-white mt-0.5">{cnt.duration}</p>
                   </div>
-                  <div>
-                    <p className="text-[10px] text-gray-500 font-bold uppercase">Problems</p>
+                  <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase">Problems</p>
                     <p className="font-extrabold text-[#171717] dark:text-white mt-0.5">{cnt.problemsCount} Questions</p>
                   </div>
-                  <div>
-                    <p className="text-[10px] text-gray-500 font-bold uppercase">Bonus XP</p>
+                  <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase">Bonus XP</p>
                     <p className="font-extrabold text-amber-600 mt-0.5">+{cnt.prizeXp} XP</p>
                   </div>
                 </div>
@@ -259,7 +259,7 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
               </div>
 
               {/* Bottom Actions */}
-              <div className="pt-2 flex items-center justify-between gap-3">
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-gray-500">
                   {isRegistered ? 'Saved to your contest schedule' : 'Open to all registered learners'}
                 </span>

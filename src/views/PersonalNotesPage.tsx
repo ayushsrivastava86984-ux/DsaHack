@@ -142,7 +142,7 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
       </div>
 
       {/* TABS & SEARCH */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
         
         <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-[#1a1a1a] text-xs font-bold w-full sm:w-auto overflow-x-auto max-w-full">
           {[
@@ -194,7 +194,7 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
             filteredNotes.map((note) => (
               <div
                 key={note.id}
-                className={`p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 ${
+                className={`p-4 sm:p-6 rounded-2xl neo-border neo-shadow flex flex-col justify-between space-y-4 min-w-0 ${
                   note.isGotcha
                     ? 'bg-[#FFF0B3]/40 dark:bg-[#28261e]'
                     : 'bg-white dark:bg-[#212121]'
@@ -289,13 +289,13 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
             (activeTab === 'saved' ? savedProblemsList : revisionProblemsList).map((prob) => (
               <div
                 key={prob.id}
-                className="p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex items-center justify-between"
+                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#212121] neo-border neo-shadow flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
               >
-                <div>
-                  <span className="text-sm font-bold text-[#171717] dark:text-white">
+                <div className="min-w-0">
+                  <span className="text-sm font-bold text-[#171717] dark:text-white break-words">
                     {prob.problemId || `#${prob.number}`}. {prob.title}
                   </span>
-                  <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-1">
                     <span className="font-semibold text-amber-600">{prob.difficulty}</span>
                     <span>·</span>
                     <span>{prob.topic}</span>
@@ -309,7 +309,7 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
                     onSelectProblem(prob);
                     onNavigate('problem_detail');
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#D8EEDC] text-[#171717] neo-border-sm font-bold text-xs neo-btn shrink-0"
                 >
                   Launch
                 </button>
@@ -321,8 +321,8 @@ export const PersonalNotesPage: React.FC<PersonalNotesPageProps> = ({
 
       {/* ADD NOTE MODAL */}
       {isAddingNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#212121] neo-border rounded-2xl neo-shadow-lg p-6 max-w-md w-full space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-[#212121] neo-border rounded-2xl neo-shadow-lg p-4 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto space-y-4">
             <h3 className="text-xl font-extrabold text-[#171717] dark:text-white">
               Record Algorithm Gotcha / Note
             </h3>

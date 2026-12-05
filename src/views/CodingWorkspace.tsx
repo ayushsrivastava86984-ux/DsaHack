@@ -444,11 +444,11 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
       className={
         isFullscreenEditor
           ? 'fixed inset-0 z-50 flex flex-col bg-white dark:bg-[#171717] overflow-hidden'
-          : 'flex flex-col h-[calc(100vh-4rem)] bg-white dark:bg-[#171717] overflow-hidden'
+          : 'flex flex-col h-[calc(100dvh-4rem)] min-h-[480px] bg-white dark:bg-[#171717] overflow-hidden'
       }
     >
       {/* Top Workspace Header Bar */}
-      <div className="h-14 px-3 sm:px-4 bg-[#FFF4E6] dark:bg-[#1e1e1e] border-b-2 border-[#171717] dark:border-[#383838] flex items-center justify-between shrink-0 gap-2">
+      <div className="h-14 px-2 sm:px-4 bg-[#FFF4E6] dark:bg-[#1e1e1e] border-b-2 border-[#171717] dark:border-[#383838] flex items-center justify-between shrink-0 gap-2">
         {/* Left: Problem Quick Title & Difficulty */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -909,12 +909,12 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           }`}
         >
           {/* VS Code Style Editor Toolbar */}
-          <div className="px-3 py-1.5 bg-[#212121] border-b border-[#333333] flex flex-wrap items-center justify-between shrink-0 text-xs gap-2">
+          <div className="px-2 sm:px-3 py-1.5 bg-[#212121] border-b border-[#333333] flex flex-wrap items-center justify-between shrink-0 text-xs gap-1.5 sm:gap-2">
             {/* Left: Language Selector + Mode & Draft Status */}
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-full">
               <Code2 className="w-4 h-4 text-[#F4A6C1] shrink-0" />
               {isLanguageLocked ? (
-                <span className="px-2.5 py-1 rounded bg-[#171717] text-[#F4A6C1] border border-[#404040] text-xs font-extrabold">
+                <span className="px-2 sm:px-2.5 py-1 rounded bg-[#171717] text-[#F4A6C1] border border-[#404040] text-xs font-extrabold truncate">
                   {LANGUAGE_OPTIONS.find((opt) => opt.id === selectedLanguage)?.label ||
                     selectedLanguage.toUpperCase()}
                 </span>
@@ -923,7 +923,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                   aria-label="Select programming language"
                   value={selectedLanguage}
                   onChange={(e) => handleLanguageSelect(e.target.value as Language)}
-                  className="bg-[#171717] text-white border border-[#404040] rounded px-2 py-1 text-xs font-bold focus:outline-none focus:border-[#F4A6C1]"
+                  className="bg-[#171717] text-white border border-[#404040] rounded px-2 py-1 text-xs font-bold focus:outline-none focus:border-[#F4A6C1] max-w-[155px] xs:max-w-none"
                 >
                   {LANGUAGE_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -950,7 +950,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             </div>
 
             {/* Right: VS Code Controls + Reset + Run + Submit */}
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 shrink-0 max-w-full">
               {/* Theme Switcher */}
               <button
                 type="button"
@@ -1017,7 +1017,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => editorHandleRef.current?.openFind()}
-                className="hidden sm:inline-flex p-1.5 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors"
+                className="inline-flex p-1.5 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors"
                 title="Find & Replace (Ctrl/Cmd + F)"
                 aria-label="Find and Replace"
               >
@@ -1028,7 +1028,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => editorHandleRef.current?.formatCode()}
-                className="hidden sm:inline-flex p-1.5 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors"
+                className="inline-flex p-1.5 rounded bg-[#171717] border border-[#383838] hover:border-[#F4A6C1] text-gray-300 hover:text-white transition-colors"
                 title="Format Code"
                 aria-label="Format Code"
               >
@@ -1116,8 +1116,8 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
           {/* BOTTOM VS CODE CONSOLE PANEL: 5 Dedicated Tabs */}
           <div
             style={isDesktopViewport ? { height: `${consoleHeightPx}px` } : undefined}
-            className={`bg-[#1e1e1e] border-t border-[#383838] flex flex-col shrink-0 ${
-              mobileView === 'console' ? 'flex-1 h-auto min-h-0' : 'h-64 lg:h-auto'
+            className={`bg-[#1e1e1e] border-t border-[#383838] flex-col shrink-0 min-w-0 ${
+              mobileView === 'console' ? 'flex flex-1 h-auto min-h-0' : 'hidden lg:flex lg:h-auto'
             }`}
           >
             {/* 5 Console Tabs + Case Selector */}
@@ -1305,9 +1305,9 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                       </div>
 
                       {executionResult.errorMessage && (
-                        <div className="p-3 rounded-lg bg-[#141414] border border-rose-500/40 text-rose-300 flex items-start gap-2 whitespace-pre-wrap">
+                        <div className="p-3 rounded-lg bg-[#141414] border border-rose-500/40 text-rose-300 flex items-start gap-2 whitespace-pre-wrap break-words">
                           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                          <span>{executionResult.errorMessage}</span>
+                          <span className="min-w-0 break-words">{executionResult.errorMessage}</span>
                         </div>
                       )}
 
@@ -1316,7 +1316,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           <div className="text-[10px] font-bold uppercase tracking-wider text-rose-400 mb-1">
                             Compilation Error
                           </div>
-                          <pre className="p-3 rounded-lg bg-[#141414] text-rose-300 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                          <pre className="p-3 rounded-lg bg-[#141414] text-rose-300 border border-[#2d2d2d] whitespace-pre-wrap break-words overflow-x-auto leading-relaxed text-xs">
                             {executionResult.compileOutput}
                           </pre>
                         </div>
@@ -1327,7 +1327,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">
                             Runtime Error / Stderr
                           </div>
-                          <pre className="p-3 rounded-lg bg-[#141414] text-amber-300 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                          <pre className="p-3 rounded-lg bg-[#141414] text-amber-300 border border-[#2d2d2d] whitespace-pre-wrap break-words overflow-x-auto leading-relaxed text-xs">
                             {executionResult.stderr}
                           </pre>
                         </div>
@@ -1338,7 +1338,7 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                           <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
                             Program Output (stdout)
                           </div>
-                          <pre className="p-3 rounded-lg bg-[#141414] text-emerald-400 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                          <pre className="p-3 rounded-lg bg-[#141414] text-emerald-400 border border-[#2d2d2d] whitespace-pre-wrap break-words overflow-x-auto leading-relaxed text-xs">
                             {executionResult.stdout ||
                               executionResult.results?.[0]?.actualOutput ||
                               '(empty output)'}
@@ -1402,20 +1402,20 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                       </div>
 
                       {executionResult.errorMessage && (
-                        <div className="p-3 rounded-lg bg-[#141414] border border-rose-500/40 text-rose-300 flex items-start gap-2 whitespace-pre-wrap">
+                        <div className="p-3 rounded-lg bg-[#141414] border border-rose-500/40 text-rose-300 flex items-start gap-2 whitespace-pre-wrap break-words">
                           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                          <span>{executionResult.errorMessage}</span>
+                          <span className="min-w-0 break-words">{executionResult.errorMessage}</span>
                         </div>
                       )}
 
                       {executionResult.compileOutput && (
-                        <pre className="p-3 rounded-lg bg-[#141414] text-rose-300 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                        <pre className="p-3 rounded-lg bg-[#141414] text-rose-300 border border-[#2d2d2d] whitespace-pre-wrap break-words overflow-x-auto leading-relaxed text-xs">
                           {executionResult.compileOutput}
                         </pre>
                       )}
 
                       {executionResult.stderr && (
-                        <pre className="p-3 rounded-lg bg-[#141414] text-amber-300 border border-[#2d2d2d] whitespace-pre-wrap leading-relaxed text-xs">
+                        <pre className="p-3 rounded-lg bg-[#141414] text-amber-300 border border-[#2d2d2d] whitespace-pre-wrap break-words overflow-x-auto leading-relaxed text-xs">
                           {executionResult.stderr}
                         </pre>
                       )}
@@ -1449,15 +1449,15 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                                     {r.status}
                                   </span>
                                 </div>
-                                <div className="text-[11px] text-gray-400">
-                                  Input: <span className="text-gray-300">{r.input || '(empty)'}</span>
+                                <div className="text-[11px] text-gray-400 break-words">
+                                  Input: <span className="text-gray-300 break-words">{r.input || '(empty)'}</span>
                                 </div>
-                                <div className="text-[11px] text-gray-400">
-                                  Output: <span className="text-gray-200">{r.actualOutput || '(empty)'}</span>
+                                <div className="text-[11px] text-gray-400 break-words">
+                                  Output: <span className="text-gray-200 break-words">{r.actualOutput || '(empty)'}</span>
                                 </div>
                                 {r.expectedOutput !== undefined && (
-                                  <div className="text-[11px] text-gray-400">
-                                    Expected: <span className="text-emerald-400">{r.expectedOutput || '(empty)'}</span>
+                                  <div className="text-[11px] text-gray-400 break-words">
+                                    Expected: <span className="text-emerald-400 break-words">{r.expectedOutput || '(empty)'}</span>
                                   </div>
                                 )}
                               </div>
