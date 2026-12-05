@@ -284,7 +284,9 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({ user, onNaviga
         )}
 
         <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-[#FFF4E6]/30 dark:bg-[#1a1a1a] text-[11px] text-gray-600 dark:text-gray-400 text-center">
-          Global peer rankings appear here once shared public user profiles are enabled on the backend. Your own verified stats update automatically after every submission.
+          {user.isDemo
+            ? 'DEMO MODE: Standings shown here reflect your temporary browser demo session only and are not submitted to global backend rankings.'
+            : 'Global peer rankings appear here once shared public user profiles are enabled on the backend. Your own verified stats update automatically after every submission.'}
         </div>
       </div>
 

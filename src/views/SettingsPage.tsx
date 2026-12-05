@@ -46,9 +46,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onUpdateUser({ name, email });
+    if (user.isDemo) {
+      onUpdateUser({ name });
+    } else {
+      onUpdateUser({ name, email });
+    }
     setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 2000);
+    setTimeout(() => setSaveSuccess(false), 3000);
   };
 
   const handleFontSizeChange = (value: string) => {
@@ -74,18 +78,35 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       
       {/* Editorial Header */}
       <div className="space-y-2 border-b-2 border-[#171717] dark:border-[#383838] pb-6">
-        <h1 className="text-3xl font-extrabold text-[#171717] dark:text-white tracking-tight">
-          Account & Platform Settings
-        </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-3xl font-extrabold text-[#171717] dark:text-white tracking-tight">
+            Account & Platform Settings
+          </h1>
+          {user.isDemo && (
+            <span className="px-2.5 py-0.5 rounded-md bg-[#FFF0B3] text-[#171717] neo-border-sm text-xs font-black uppercase">
+              DEMO MODE
+            </span>
+          )}
+        </div>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           Manage your developer credentials, editor appearance, notifications, and security.
         </p>
       </div>
 
+      {user.isDemo && (
+        <div className="p-4 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717]">
+          🎓 Demo Mode Active: Changes made here apply to your temporary browser demo session only. Create and verify a real student account to save account settings and email updates to Supabase.
+        </div>
+      )}
+
       {saveSuccess && (
         <div className="p-4 rounded-xl bg-[#D8EEDC] neo-border-sm text-xs font-bold text-[#171717] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-800" />
-          <span>Settings saved successfully!</span>
+          <span>
+            {user.isDemo
+              ? 'Demo display name updated for this temporary session only (not saved to a backend account).'
+              : 'Settings saved successfully!'}
+          </span>
         </div>
       )}
 
@@ -112,13 +133,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
             <div>
               <label className="block text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">
-                Registered Email
+                {user.isDemo ? 'Demo Email (Read-only in Demo Mode)' : 'Registered Email'}
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full p-2.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-mono"
+                disabled={Boolean(user.isDemo)}
+                className="w-full p-2.5 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-mono disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
           </div>
@@ -128,7 +150,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-[#F4A6C1] text-[#171717] neo-border-sm font-extrabold text-xs neo-btn"
             >
-              Update Information
+              {user.isDemo ? 'Update Demo Name' : 'Update Information'}
             </button>
           </div>
         </form>
@@ -228,22 +250,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </div>
 
       {/* 4. Session & Logout */}
-      <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/20 neo-border neo-shadow flex items-center justify-between">
+      <div className="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/20 neo-border neo-shadow flex items-center justify-between gap-4">
         <div>
           <h3 className="text-sm font-extrabold text-rose-900 dark:text-rose-300">
-            End Active Session
+            {user.isDemo ? 'Exit Demo Mode' : 'End Active Session'}
           </h3>
           <p className="text-xs text-rose-700 dark:text-rose-400 mt-0.5">
-            Signs out of your authenticated session on this device.
+            {user.isDemo
+              ? 'Clears only your temporary demo session and returns to login without affecting any real Supabase account.'
+              : 'Signs out of your authenticated session on this device.'}
           </p>
         </div>
 
         <button
           onClick={onLogout}
-          className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs neo-border-sm neo-btn flex items-center gap-1.5"
+          className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs neo-border-sm neo-btn flex items-center gap-1.5 shrink-0"
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
+          <span>{user.isDemo ? 'Exit Demo' : 'Sign Out'}</span>
         </button>
       </div>
 

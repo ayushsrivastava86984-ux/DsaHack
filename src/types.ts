@@ -110,6 +110,7 @@ export interface UserProfile {
   username: string;
   email: string;
   role: 'student' | 'admin';
+  isDemo?: boolean;
   avatar: string;
   bio: string;
   college?: string;

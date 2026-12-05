@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ScreenId } from '../types';
 import {
   getUserContestRegistrations,
+  isDemoUserId,
   saveUserContestRegistrations,
 } from '../utils/userData';
 import { 
@@ -81,8 +82,12 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
     getUserContestRegistrations(userId)
   );
 
+  const isDemo = isDemoUserId(userId);
+  const [demoNotice, setDemoNotice] = useState<string | null>(null);
+
   useEffect(() => {
     setRegisteredIds(getUserContestRegistrations(userId));
+    setDemoNotice(null);
   }, [userId]);
 
   const toggleRegister = (contestId: string) => {
@@ -92,6 +97,11 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
     setRegisteredIds(next);
     if (userId) {
       saveUserContestRegistrations(userId, next);
+    }
+    if (isDemo) {
+      setDemoNotice(
+        'Demo Mode: Contest registration is saved temporarily in your browser only. Sign in with a verified student account for official contest registration.'
+      );
     }
   };
 
@@ -155,6 +165,12 @@ export const ContestsPage: React.FC<ContestsPageProps> = ({ userId = '', onNavig
         </div>
 
       </div>
+
+      {demoNotice && (
+        <div className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs font-bold text-[#171717]">
+          🎓 {demoNotice}
+        </div>
+      )}
 
       {/* TABS: All · Upcoming · Past */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b-2 border-[#171717] dark:border-[#383838] pb-4">

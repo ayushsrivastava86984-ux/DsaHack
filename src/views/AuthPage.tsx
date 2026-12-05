@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Problem, ScreenId, UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
-import { buildUserProfileFromSupabase, ensureStudentProfile } from '../utils/userData';
+import {
+  buildDemoUserProfile,
+  buildUserProfileFromSupabase,
+  clearDemoSession,
+  createDemoSession,
+  DemoSessionPayload,
+  ensureStudentProfile,
+  readDemoSession,
+} from '../utils/userData';
 import { getAllUserSubmissions } from '../services/submissionsService';
 import {
   ArrowRight,
@@ -34,15 +42,22 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   redirectNotice,
   problems = [],
 }) => {
-  const [mode, setMode] = useState<'login' | 'signup' | 'forgot_password' | 'reset_password' | 'verify_email'>(
-    initialMode
-  );
+  const [mode, setMode] = useState<
+    'login' | 'signup' | 'forgot_password' | 'reset_password' | 'verify_email' | 'demo_signup'
+  >(initialMode);
 
   // Synchronize mode whenever initialMode prop changes
   useEffect(() => {
     setMode(initialMode);
     setErrorMessage(null);
     setStatusMessage(null);
+    const { session, expired } = readDemoSession();
+    setExistingDemoSession(session);
+    if (expired) {
+      setErrorMessage(
+        'Your temporary demo session has expired. Click "Continue as Demo User" or create a new demo account.'
+      );
+    }
   }, [initialMode]);
 
   // Form states
@@ -56,6 +71,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [isResending, setIsResending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [existingDemoSession, setExistingDemoSession] = useState<DemoSessionPayload | null>(() => {
+    const { session } = readDemoSession();
+    return session;
+  });
 
   // Countdown timer for Resend OTP button
   useEffect(() => {
@@ -66,10 +85,115 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     return () => window.clearInterval(timer);
   }, [mode, resendCooldown]);
 
-  const switchMode = (nextMode: 'login' | 'signup' | 'forgot_password' | 'verify_email') => {
+  const switchMode = (
+    nextMode: 'login' | 'signup' | 'forgot_password' | 'verify_email' | 'demo_signup'
+  ) => {
     setErrorMessage(null);
     setStatusMessage(null);
+    const { session, expired } = readDemoSession();
+    setExistingDemoSession(session);
+    if (expired) {
+      setErrorMessage(
+        'Your temporary demo session has expired. Start a new demo session or sign in with your account.'
+      );
+    }
     setMode(nextMode);
+  };
+
+  const launchDemoProfile = (demo: DemoSessionPayload, message: string) => {
+    setExistingDemoSession(demo);
+    const demoProfile = buildDemoUserProfile(
+      demo,
+      problems,
+      getAllUserSubmissions(demo.id)
+    );
+    setPassword('');
+    setConfirmPassword('');
+    setStatusMessage(message);
+    onLoginSuccess(demoProfile);
+  };
+
+  const handleContinueAsDemoUser = () => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const { session: currentDemo } = readDemoSession();
+      const demo = currentDemo || createDemoSession();
+      launchDemoProfile(
+        demo,
+        currentDemo
+          ? `Resumed Demo Mode as ${demo.name}. Entering dashboard...`
+          : 'Demo Mode activated! Entering DsaHack dashboard...'
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to start demo session right now.'
+      );
+    }
+  };
+
+  const handleClearExistingDemo = () => {
+    clearDemoSession();
+    setExistingDemoSession(null);
+    setErrorMessage(null);
+    setStatusMessage('Temporary demo session cleared.');
+  };
+
+  const handleDemoSignupSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail || !password || !confirmPassword) {
+      setErrorMessage('All demo account fields are required.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match. Please verify.');
+      return;
+    }
+
+    try {
+      const { session: currentDemo, expired } = readDemoSession();
+      if (expired) {
+        setExistingDemoSession(null);
+      }
+      if (currentDemo && currentDemo.email.toLowerCase() === trimmedEmail.toLowerCase()) {
+        setExistingDemoSession(currentDemo);
+        setErrorMessage(
+          `A demo session for ${trimmedEmail} is already active. Resume it below or clear your current demo session first.`
+        );
+        return;
+      }
+
+      const createdDemo = createDemoSession({
+        fullName: trimmedName,
+        email: trimmedEmail,
+      });
+
+      launchDemoProfile(
+        createdDemo,
+        `Demo account created for ${createdDemo.name}! Entering Demo Mode (no OTP or Supabase account created)...`
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unexpected error creating demo session.'
+      );
+    }
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -427,12 +551,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             {/* Header Switcher */}
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#D8EEDC] text-[#171717]">
-                  Student Portal
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    mode === 'demo_signup'
+                      ? 'bg-[#FFF0B3] text-[#171717] neo-border-sm'
+                      : 'bg-[#D8EEDC] text-[#171717]'
+                  }`}
+                >
+                  {mode === 'demo_signup' ? 'Demo Mode · No OTP' : 'Student Portal'}
                 </span>
                 <span className="text-xs text-gray-500">
                   {mode === 'login' && 'Sign in to continue your streak'}
                   {mode === 'signup' && 'Create your student account'}
+                  {mode === 'demo_signup' && 'Temporary showcase account'}
                   {mode === 'forgot_password' && 'Password recovery'}
                   {mode === 'reset_password' && 'Create a new password'}
                   {mode === 'verify_email' && 'Verify your student email'}
@@ -442,11 +573,51 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               <h2 className="text-3xl font-extrabold text-[#171717] dark:text-white">
                 {mode === 'login' && 'Welcome Back, Coder'}
                 {mode === 'signup' && 'Join DsaHack Today'}
+                {mode === 'demo_signup' && 'Create Demo Account'}
                 {mode === 'forgot_password' && 'Forgot Password'}
                 {mode === 'reset_password' && 'Reset Your Password'}
                 {mode === 'verify_email' && 'Check Your Email'}
               </h2>
             </div>
+
+            {/* Active Demo Session Quick Resume Banner */}
+            {existingDemoSession &&
+              (mode === 'login' || mode === 'signup' || mode === 'demo_signup') && (
+                <div className="p-3.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-xs text-[#171717] space-y-2 shadow-[2px_2px_0px_0px_#171717]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold uppercase text-[10px] px-1.5 py-0.5 rounded bg-white neo-border-sm">
+                      Existing Demo Session
+                    </span>
+                    <span className="font-mono text-[11px] font-bold truncate">
+                      {existingDemoSession.email}
+                    </span>
+                  </div>
+                  <p className="font-bold">
+                    Active demo session found for {existingDemoSession.name}.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchDemoProfile(
+                          existingDemoSession,
+                          `Resumed Demo Mode as ${existingDemoSession.name}.`
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-lg bg-[#171717] text-white text-[11px] font-extrabold neo-btn"
+                    >
+                      Resume Demo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearExistingDemo}
+                      className="px-3 py-1.5 rounded-lg bg-white text-[#171717] neo-border-sm text-[11px] font-bold"
+                    >
+                      Clear Demo
+                    </button>
+                  </div>
+                </div>
+              )}
 
             {/* Prompt Notice for First-Time / Unauthenticated Access */}
             {redirectNotice && (
@@ -534,6 +705,34 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </>
                   )}
                 </button>
+
+                {/* OR Divider + Innovation Carnival Demo Mode Access */}
+                <div className="relative flex items-center py-2">
+                  <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
+                  <span className="shrink mx-3 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    OR
+                  </span>
+                  <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={handleContinueAsDemoUser}
+                    className="w-full py-3.5 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2"
+                  >
+                    <span>🎓 Continue as Demo User</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchMode('demo_signup')}
+                    className="w-full py-2.5 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-1.5"
+                  >
+                    <span>Create Demo Account</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </form>
             )}
 
@@ -632,6 +831,138 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </>
                   )}
                 </button>
+
+                {/* OR Divider + Quick Demo Access */}
+                <div className="relative flex items-center py-2">
+                  <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
+                  <span className="shrink mx-3 text-[11px] font-extrabold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    OR
+                  </span>
+                  <div className="grow border-t-2 border-gray-200 dark:border-gray-700"></div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={handleContinueAsDemoUser}
+                    className="w-full py-3.5 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2"
+                  >
+                    <span>🎓 Continue as Demo User</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchMode('demo_signup')}
+                    className="w-full py-2.5 rounded-xl bg-[#FFF4E6] dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm font-bold text-xs neo-btn flex items-center justify-center gap-1.5"
+                  >
+                    <span>Create Demo Account (No OTP)</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* 2B. DEMO SIGNUP FORM (Local Temporary Showcase Session, No Supabase / No OTP) */}
+            {mode === 'demo_signup' && (
+              <form onSubmit={handleDemoSignupSubmit} noValidate className="space-y-4">
+                <div className="p-3 rounded-xl bg-[#FFF0B3] neo-border-sm text-[11px] font-bold text-[#171717]">
+                  🎓 <strong>Innovation Carnival Demo Mode:</strong> Creates a temporary in-browser demo session immediately with zero OTP and without writing to Supabase.
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Alex Demo"
+                      required
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="judge@carnival.demo"
+                      required
+                      className="w-full pl-10 pr-4 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Min 6 chars"
+                        required
+                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="w-4 h-4 absolute left-3.5 top-3.5 text-gray-400" />
+                      <input
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Repeat password"
+                        required
+                        className="w-full pl-10 pr-3 py-3 rounded-xl neo-border-sm bg-[#FFF4E6]/50 dark:bg-[#1a1a1a] text-sm text-[#171717] dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#F4A6C1]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-[#FFF0B3] text-[#171717] neo-border font-extrabold text-sm neo-btn neo-shadow flex items-center justify-center gap-2 mt-2"
+                >
+                  <span>Create Demo Account &amp; Enter Dashboard</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleContinueAsDemoUser}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#D8EEDC] text-[#171717] neo-border-sm text-xs font-extrabold neo-btn"
+                  >
+                    🎓 Instant Demo User
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('signup')}
+                    className="w-full py-2.5 px-3 rounded-xl bg-white dark:bg-[#1a1a1a] text-[#171717] dark:text-white neo-border-sm text-xs font-bold"
+                  >
+                    Use Real OTP Signup
+                  </button>
+                </div>
               </form>
             )}
 

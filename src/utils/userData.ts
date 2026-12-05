@@ -355,10 +355,216 @@ export function buildUserProfileFromSupabase(
     username,
     email,
     role,
+    isDemo: false,
     avatar,
     bio,
     college,
     joinedDate,
+    streak,
+    maxStreak: Math.max(maxStreak, streak),
+    xp,
+    level,
+    rating,
+    solvedCount: solvedProblemIds.length,
+    solvedByDifficulty: { easy, medium, hard },
+    totalSubmissions,
+    accuracy,
+    solvedProblemIds,
+    bookmarkedProblemIds,
+    wrongAnswerIds,
+  };
+}
+
+// ==================== DEMO MODE SESSION (SEPARATE FROM SUPABASE AUTH) ====================
+
+const DEMO_SESSION_STORAGE_KEY = 'dsahack_demo_session_v1';
+const DEMO_SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2-hour temporary carnival demo session
+
+export interface DemoSessionPayload {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  bio: string;
+  college?: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export function isDemoUserId(userId?: string | null): boolean {
+  return Boolean(userId && userId.startsWith('demo-'));
+}
+
+export function readDemoSession(): { session: DemoSessionPayload | null; expired: boolean } {
+  if (typeof window === 'undefined') return { session: null, expired: false };
+  try {
+    const raw = sessionStorage.getItem(DEMO_SESSION_STORAGE_KEY);
+    if (!raw) return { session: null, expired: false };
+    const parsed = JSON.parse(raw) as Partial<DemoSessionPayload>;
+    if (!parsed || typeof parsed.id !== 'string' || !parsed.id.startsWith('demo-')) {
+      sessionStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
+      return { session: null, expired: false };
+    }
+    if (typeof parsed.expiresAt !== 'number' || Date.now() > parsed.expiresAt) {
+      sessionStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
+      return { session: null, expired: true };
+    }
+    return {
+      session: {
+        id: parsed.id,
+        name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Demo Coder',
+        username:
+          typeof parsed.username === 'string' && parsed.username.trim()
+            ? parsed.username.trim()
+            : 'demo_coder',
+        email:
+          typeof parsed.email === 'string' && parsed.email.trim()
+            ? parsed.email.trim()
+            : 'demo@dsahack.dev',
+        bio:
+          typeof parsed.bio === 'string' && parsed.bio.trim()
+            ? parsed.bio.trim()
+            : 'Exploring DsaHack in temporary Demo Mode for Innovation Carnival.',
+        college: typeof parsed.college === 'string' ? parsed.college.trim() : '',
+        createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : Date.now(),
+        expiresAt: parsed.expiresAt,
+      },
+      expired: false,
+    };
+  } catch {
+    try {
+      sessionStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    return { session: null, expired: false };
+  }
+}
+
+export function isDemoSessionActive(): boolean {
+  return Boolean(readDemoSession().session);
+}
+
+export function createDemoSession(input?: { fullName?: string; email?: string }): DemoSessionPayload {
+  const now = Date.now();
+  const rawName = input?.fullName?.trim();
+  const rawEmail = input?.email?.trim().toLowerCase();
+
+  const isCustom = Boolean(rawName && rawEmail);
+  const emailHandle = (rawEmail ? rawEmail.split('@')[0] : 'demo_coder')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '') || 'demo_coder';
+
+  const idSlug = isCustom
+    ? rawEmail!.replace(/[^a-z0-9]/g, '').slice(0, 24) || 'custom'
+    : 'carnival-guest';
+
+  const payload: DemoSessionPayload = {
+    id: `demo-${idSlug}`,
+    name: rawName || 'Demo Student',
+    username: isCustom ? `${emailHandle}_demo` : 'demo_student',
+    email: rawEmail || 'demo@dsahack.dev',
+    bio: 'Exploring DSA patterns, programming tracks, and AI Mentor in Demo Mode.',
+    college: 'Innovation Carnival Showcase',
+    createdAt: now,
+    expiresAt: now + DEMO_SESSION_TTL_MS,
+  };
+
+  try {
+    sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore sessionStorage write errors
+  }
+
+  return payload;
+}
+
+export function updateDemoSessionProfile(
+  updates: Partial<Pick<DemoSessionPayload, 'name' | 'username' | 'bio' | 'college'>>
+): DemoSessionPayload | null {
+  const { session } = readDemoSession();
+  if (!session) return null;
+
+  const updated: DemoSessionPayload = {
+    ...session,
+    ...(typeof updates.name === 'string' && updates.name.trim() ? { name: updates.name.trim() } : {}),
+    ...(typeof updates.username === 'string' && updates.username.trim()
+      ? { username: updates.username.trim() }
+      : {}),
+    ...(typeof updates.bio === 'string' ? { bio: updates.bio.trim() } : {}),
+    ...(typeof updates.college === 'string' ? { college: updates.college.trim() } : {}),
+  };
+
+  try {
+    sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore
+  }
+  return updated;
+}
+
+export function clearDemoSession(): void {
+  try {
+    sessionStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function buildDemoUserProfile(
+  demo: DemoSessionPayload,
+  problems: Problem[],
+  submissions: ExtendedSubmission[]
+): UserProfile {
+  const acceptedFromSubs = submissions
+    .filter((s) => s.status === 'Accepted')
+    .map((s) => s.problemId);
+  const storedSolved = getUserSolvedIds(demo.id);
+  const solvedProblemIds = Array.from(new Set([...storedSolved, ...acceptedFromSubs]));
+  const bookmarkedProblemIds = getUserBookmarkedIds(demo.id);
+  const dailyDates = getUserDailyDates(demo.id);
+
+  const wrongAnswerIds = Array.from(
+    new Set(
+      submissions
+        .filter((s) => s.status !== 'Accepted' && !solvedProblemIds.includes(s.problemId))
+        .map((s) => s.problemId)
+    )
+  );
+
+  const problemById = new Map(problems.map((p) => [p.id, p]));
+  let easy = 0;
+  let medium = 0;
+  let hard = 0;
+  solvedProblemIds.forEach((id) => {
+    const p = problemById.get(id);
+    if (!p) return;
+    if (p.difficulty === 'Easy') easy += 1;
+    else if (p.difficulty === 'Medium') medium += 1;
+    else if (p.difficulty === 'Hard') hard += 1;
+  });
+
+  const totalSubmissions = submissions.length;
+  const acceptedSubmissions = submissions.filter((s) => s.status === 'Accepted').length;
+  const accuracy =
+    totalSubmissions > 0 ? Math.round((acceptedSubmissions / totalSubmissions) * 1000) / 10 : 0;
+
+  const xp = solvedProblemIds.length * 50 + dailyDates.length * 25;
+  const level = Math.floor(xp / 250) + 1;
+  const rating = 1200 + solvedProblemIds.length * 15;
+  const { streak, maxStreak } = computeStreakMetrics(submissions, dailyDates);
+
+  return {
+    id: demo.id,
+    name: demo.name,
+    username: demo.username,
+    email: demo.email,
+    role: 'student',
+    isDemo: true,
+    avatar: '',
+    bio: demo.bio,
+    college: demo.college || '',
+    joinedDate: 'Demo Session',
     streak,
     maxStreak: Math.max(maxStreak, streak),
     xp,

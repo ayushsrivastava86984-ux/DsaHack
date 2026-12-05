@@ -195,6 +195,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* User Controls or Login/Signup */}
           {user ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {user.isDemo && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('dashboard')}
+                  className="px-2 py-1 rounded-lg bg-[#FFF0B3] text-[#171717] neo-border-sm text-[10px] font-black uppercase tracking-wider shadow-[1.5px_1.5px_0px_0px_#171717] shrink-0"
+                  title="Demo Mode Active — Temporary Presentation Session"
+                >
+                  DEMO MODE
+                </button>
+              )}
+
               <button
                 onClick={() => onNavigate('dashboard')}
                 className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-lg bg-[#D8EEDC] text-[#171717] neo-border-sm neo-btn text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#171717]"
@@ -209,7 +220,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => onNavigate('profile')}
                 className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg neo-border-sm overflow-hidden bg-[#F4A6C1] flex items-center justify-center text-xs font-bold hover:opacity-90 transition-opacity shadow-[1.5px_1.5px_0px_0px_#171717] shrink-0"
-                title="View Profile"
+                title={user.isDemo ? `${user.name} (Demo Profile)` : 'View Profile'}
               >
                 {user.avatar && user.avatar.startsWith('http') ? (
                   <img 
@@ -226,7 +237,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={onLogout}
                 className="hidden sm:flex p-1.5 sm:p-2 rounded-lg text-gray-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
-                title="Log Out"
+                title={user.isDemo ? 'Exit Demo Mode' : 'Log Out'}
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -279,8 +290,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                 </div>
                 <div>
-                  <div className="text-sm font-extrabold text-[#171717] dark:text-white leading-tight">
-                    {user.name}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-extrabold text-[#171717] dark:text-white leading-tight">
+                      {user.name}
+                    </span>
+                    {user.isDemo && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#FFF0B3] text-[#171717] neo-border-sm text-[9px] font-black uppercase">
+                        DEMO MODE
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">
                     @{user.username}
@@ -360,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="py-2 rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 neo-border-sm text-xs font-bold text-center flex items-center justify-center gap-1"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Log Out</span>
+                  <span>{user.isDemo ? 'Exit Demo' : 'Log Out'}</span>
                 </button>
               </div>
             )}

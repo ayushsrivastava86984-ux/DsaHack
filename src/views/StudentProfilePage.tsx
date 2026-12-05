@@ -143,6 +143,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#FFF0B3] text-[#171717]">
                 {user.role === 'admin' ? 'Admin' : 'Student'}
               </span>
+              {user.isDemo && (
+                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#F4A6C1] text-[#171717] neo-border-sm">
+                  DEMO MODE
+                </span>
+              )}
             </div>
 
             <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 max-w-lg leading-relaxed">
@@ -202,7 +207,9 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         <div className="p-5 rounded-2xl bg-[#FFF0B3] neo-border neo-shadow text-[#171717]">
           <p className="text-[11px] font-bold text-amber-900 uppercase">Total XP Points</p>
           <p className="text-3xl font-extrabold tabular-nums mt-1">{user.xp.toLocaleString()}</p>
-          <p className="text-[11px] text-gray-700 mt-1">Level {user.level} · Verified XP</p>
+          <p className="text-[11px] text-gray-700 mt-1">
+            Level {user.level} · {user.isDemo ? 'Demo Session XP' : 'Verified XP'}
+          </p>
         </div>
 
         <div className="p-5 rounded-2xl bg-[#F4A6C1] neo-border neo-shadow text-[#171717]">
@@ -364,6 +371,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
             <h3 className="text-xl font-extrabold text-[#171717] dark:text-white">
               Edit Student Profile
             </h3>
+
+            {user.isDemo && (
+              <div className="p-2.5 rounded-xl bg-[#FFF0B3] neo-border-sm text-[11px] font-bold text-[#171717]">
+                Demo Mode: Edits update this temporary browser session only and are not saved to a real Supabase account.
+              </div>
+            )}
 
             <form onSubmit={handleSaveProfile} className="space-y-3 text-xs font-bold">
               <div>

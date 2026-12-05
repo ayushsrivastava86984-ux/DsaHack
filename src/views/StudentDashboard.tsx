@@ -116,9 +116,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D8EEDC] text-[#171717]">
                 Level {user.level} Coder
               </span>
+              {user.isDemo && (
+                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#FFF0B3] text-[#171717] neo-border-sm">
+                  DEMO MODE
+                </span>
+              )}
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              {user.college ? `${user.college} · ` : ''}Target: Master DSA Patterns &amp; System Algorithms
+              {user.isDemo
+                ? 'Temporary Carnival Demo Session · Full access to DSA, Programming, Code Editor & AI Mentor (progress is local only).'
+                : `${user.college ? `${user.college} · ` : ''}Target: Master DSA Patterns & System Algorithms`}
             </p>
           </div>
         </div>

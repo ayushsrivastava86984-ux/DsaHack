@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { getDefaultAssessmentForTopic, getDefaultLessons, resolveLessonForTopic } from '../data/learningData';
 import { supabase } from '../lib/supabase';
+import { isDemoSessionActive } from '../utils/userData';
 
 const PROGRESS_STORAGE_KEY = 'dsahack_topic_progress_v1';
 const ATTEMPTS_STORAGE_KEY = 'dsahack_assessment_attempts_v1';
@@ -353,6 +354,7 @@ export async function submitTopicAssessmentAttempt(params: {
 }
 
 async function syncProgressToSupabase(progress: TopicLearningProgress): Promise<void> {
+  if (isDemoSessionActive()) return;
   try {
     const { data } = await supabase.auth.getSession();
     const authUid = data?.session?.user?.id;
@@ -378,6 +380,7 @@ async function syncProgressToSupabase(progress: TopicLearningProgress): Promise<
 }
 
 async function syncAssessmentAttemptToSupabase(attempt: AssessmentAttempt): Promise<void> {
+  if (isDemoSessionActive()) return;
   try {
     const { data } = await supabase.auth.getSession();
     const authUid = data?.session?.user?.id;

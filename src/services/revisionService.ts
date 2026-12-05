@@ -10,6 +10,7 @@ import { getAllUserTopicProgress, getMasteryThreshold } from './learningProgress
 import { computeStudentSkillMap } from './skillAnalyticsService';
 import { matchesTopic } from './problemsService';
 import { supabase } from '../lib/supabase';
+import { isDemoSessionActive } from '../utils/userData';
 
 const REVISION_STORAGE_KEY = 'dsahack_revision_queue_v1';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -339,6 +340,7 @@ export function findSimilarProblemForRevision(
 }
 
 async function syncRevisionItemToSupabase(item: SmartRevisionItem): Promise<void> {
+  if (isDemoSessionActive()) return;
   try {
     const { data } = await supabase.auth.getSession();
     const authUid = data?.session?.user?.id;

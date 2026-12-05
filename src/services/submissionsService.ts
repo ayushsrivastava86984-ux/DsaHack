@@ -1,5 +1,6 @@
 import { Language, Submission } from '../types';
 import { supabase } from '../lib/supabase';
+import { isDemoSessionActive, isDemoUserId } from '../utils/userData';
 
 const STORAGE_KEY = 'dsahack_submissions_v1';
 
@@ -98,27 +99,29 @@ export async function recordSubmission(params: {
   const existing = readLocalSubmissions();
   writeLocalSubmissions([entry, ...existing]);
 
-  // Also attempt best-effort Supabase sync if user has an active Supabase session
-  try {
-    const { data: sessionData } = await supabase.auth.getSession();
-    const authUid = sessionData?.session?.user?.id;
-    if (authUid) {
-      await supabase.from('submissions').insert([
-        {
-          user_id: authUid,
-          problem_id: params.problemId,
-          language: params.language,
-          code: params.code,
-          status: params.status,
-          runtime_ms: params.runtimeMs ?? 0,
-          memory_kb: params.memoryKb ?? 0,
-          passed_count: params.passedCount ?? 0,
-          total_count: params.totalCount ?? 0,
-        },
-      ]);
+  // Also attempt best-effort Supabase sync ONLY for real authenticated sessions (never Demo Mode)
+  if (!isDemoUserId(params.userId) && !isDemoSessionActive()) {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const authUid = sessionData?.session?.user?.id;
+      if (authUid) {
+        await supabase.from('submissions').insert([
+          {
+            user_id: authUid,
+            problem_id: params.problemId,
+            language: params.language,
+            code: params.code,
+            status: params.status,
+            runtime_ms: params.runtimeMs ?? 0,
+            memory_kb: params.memoryKb ?? 0,
+            passed_count: params.passedCount ?? 0,
+            total_count: params.totalCount ?? 0,
+          },
+        ]);
+      }
+    } catch {
+      // Graceful fallback: local persistence already saved
     }
-  } catch {
-    // Graceful fallback: local persistence already saved
   }
 
   return entry;

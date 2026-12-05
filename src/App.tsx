@@ -10,15 +10,20 @@ import {
 import { syncLanguageTopicsFromSupabase } from './services/topicsService';
 import { supabase } from './lib/supabase';
 import {
+  buildDemoUserProfile,
   buildUserProfileFromSupabase,
+  clearDemoSession,
+  DemoSessionPayload,
   ensureStudentProfile,
   getTodayIsoDate,
   getUserBookmarkedIds,
   getUserDailyDates,
+  readDemoSession,
   recordUserDailyDate,
   saveUserBookmarkedIds,
   saveUserSolvedIds,
   StudentProfileRecord,
+  updateDemoSessionProfile,
 } from './utils/userData';
 
 // Views
@@ -90,7 +95,12 @@ export default function App() {
   const [isLoadingProblems, setIsLoadingProblems] = useState<boolean>(true);
   const [problemsError, setProblemsError] = useState<string | null>(null);
 
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [authMode, setAuthMode] = useState<'none' | 'real' | 'demo'>('none');
+  const [realUser, setRealUser] = useState<UserProfile | null>(null);
+  const [demoUser, setDemoUser] = useState<UserProfile | null>(null);
+  const user: UserProfile | null =
+    authMode === 'demo' ? demoUser : authMode === 'real' ? realUser : null;
+
   const [selectedLanguage, setSelectedLanguage] = useState<Language>('python');
   const [selectedTopic, setSelectedTopic] = useState<TopicName | 'All'>('All');
   const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
@@ -111,19 +121,64 @@ export default function App() {
     }
   }, []);
 
+  const authModeRef = React.useRef<'none' | 'real' | 'demo'>('none');
   const activeAuthUserIdRef = React.useRef<string | null>(null);
   const profileCacheRef = React.useRef<{ userId: string; record: StudentProfileRecord | null } | null>(null);
 
-  const syncUserState = useCallback(
-    (authUser: Parameters<typeof buildUserProfileFromSupabase>[0] | null, problemList: Problem[]) => {
+  const applyActiveUserCollections = useCallback((profile: UserProfile | null) => {
+    if (!profile) {
+      setBookmarkedIds([]);
+      setSolvedIds([]);
+      setDailySolvedDates([]);
+      setRecentSubmissions([]);
+      return;
+    }
+    setBookmarkedIds(getUserBookmarkedIds(profile.id));
+    setSolvedIds(profile.solvedProblemIds);
+    setDailySolvedDates(getUserDailyDates(profile.id));
+    setRecentSubmissions(getAllUserSubmissions(profile.id));
+  }, []);
+
+  const syncDemoState = useCallback(
+    (demoSession: DemoSessionPayload | null, problemList: Problem[], activate: boolean) => {
+      if (!demoSession) {
+        setDemoUser(null);
+        if (authModeRef.current === 'demo') {
+          authModeRef.current = 'none';
+          setAuthMode('none');
+          applyActiveUserCollections(null);
+        }
+        return;
+      }
+
+      const subs = getAllUserSubmissions(demoSession.id);
+      const profile = buildDemoUserProfile(demoSession, problemList, subs);
+      setDemoUser(profile);
+
+      if (activate || authModeRef.current === 'demo') {
+        authModeRef.current = 'demo';
+        setAuthMode('demo');
+        applyActiveUserCollections(profile);
+      }
+    },
+    [applyActiveUserCollections]
+  );
+
+  const syncRealUserState = useCallback(
+    (
+      authUser: Parameters<typeof buildUserProfileFromSupabase>[0] | null,
+      problemList: Problem[],
+      forceActivateReal: boolean = false
+    ) => {
       if (!authUser) {
         activeAuthUserIdRef.current = null;
         profileCacheRef.current = null;
-        setUser(null);
-        setBookmarkedIds([]);
-        setSolvedIds([]);
-        setDailySolvedDates([]);
-        setRecentSubmissions([]);
+        setRealUser(null);
+        if (authModeRef.current === 'real') {
+          authModeRef.current = 'none';
+          setAuthMode('none');
+          applyActiveUserCollections(null);
+        }
         return;
       }
 
@@ -132,12 +187,15 @@ export default function App() {
       const cachedRecord =
         profileCacheRef.current?.userId === authUser.id ? profileCacheRef.current.record : null;
       const profile = buildUserProfileFromSupabase(authUser, problemList, subs, cachedRecord);
+      setRealUser(profile);
 
-      setUser(profile);
-      setBookmarkedIds(getUserBookmarkedIds(authUser.id));
-      setSolvedIds(profile.solvedProblemIds);
-      setDailySolvedDates(getUserDailyDates(authUser.id));
-      setRecentSubmissions(subs);
+      // Preserve active Demo Mode if user entered Demo Mode while a real session sits untouched
+      const shouldActivate = forceActivateReal || authModeRef.current !== 'demo';
+      if (shouldActivate) {
+        authModeRef.current = 'real';
+        setAuthMode('real');
+        applyActiveUserCollections(profile);
+      }
 
       if (profileCacheRef.current?.userId !== authUser.id) {
         ensureStudentProfile(authUser).then((record) => {
@@ -145,27 +203,56 @@ export default function App() {
           profileCacheRef.current = { userId: authUser.id, record };
           if (record) {
             const hydratedProfile = buildUserProfileFromSupabase(authUser, problemList, subs, record);
-            setUser(hydratedProfile);
-            setSolvedIds(hydratedProfile.solvedProblemIds);
+            setRealUser(hydratedProfile);
+            if (authModeRef.current === 'real') {
+              setSolvedIds(hydratedProfile.solvedProblemIds);
+            }
           }
         });
       }
     },
-    []
+    [applyActiveUserCollections]
   );
 
-  // Hydrate Supabase Auth session & listen to auth changes
+  // Hydrate separate Demo session (sessionStorage) & Real Supabase session on load + auth events
   useEffect(() => {
     let active = true;
+
+    const { session: existingDemo, expired: demoExpired } = readDemoSession();
+    if (existingDemo) {
+      syncDemoState(existingDemo, problems, true);
+      try {
+        const saved = sessionStorage.getItem(ACTIVE_SCREEN_KEY) as ScreenId | null;
+        if (saved && RESTORABLE_AUTH_SCREENS.includes(saved)) {
+          setCurrentScreen((curr) =>
+            curr === 'landing' || curr === 'login' || curr === 'signup' ? saved : curr
+          );
+        } else {
+          setCurrentScreen((curr) => (curr === 'login' || curr === 'signup' ? 'dashboard' : curr));
+        }
+      } catch {
+        // ignore
+      }
+    } else if (demoExpired) {
+      setRedirectNotice(
+        'Your temporary demo session has expired. Click "Continue as Demo User" or sign in.'
+      );
+      setCurrentScreen('login');
+    }
+
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       const sessionUser = data.session?.user ?? null;
-      syncUserState(sessionUser, problems);
-      if (sessionUser) {
+      const hasDemo = Boolean(readDemoSession().session);
+      syncRealUserState(sessionUser, problems, false);
+
+      if (sessionUser && !hasDemo && !demoExpired) {
         try {
           const saved = sessionStorage.getItem(ACTIVE_SCREEN_KEY) as ScreenId | null;
           if (saved && RESTORABLE_AUTH_SCREENS.includes(saved)) {
-            setCurrentScreen((curr) => (curr === 'landing' || curr === 'login' || curr === 'signup' ? saved : curr));
+            setCurrentScreen((curr) =>
+              curr === 'landing' || curr === 'login' || curr === 'signup' ? saved : curr
+            );
           } else {
             setCurrentScreen((curr) => (curr === 'login' || curr === 'signup' ? 'dashboard' : curr));
           }
@@ -178,17 +265,26 @@ export default function App() {
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'PASSWORD_RECOVERY') {
+        clearDemoSession();
+        setDemoUser(null);
+        authModeRef.current = session?.user ? 'real' : 'none';
+        setAuthMode(session?.user ? 'real' : 'none');
         setIsPasswordRecoveryMode(true);
         setCurrentScreen('forgot_password');
       }
-      syncUserState(session?.user ?? null, problems);
+      if (event === 'SIGNED_OUT' && authModeRef.current === 'demo') {
+        // Do not tear down an active demo session if external Supabase state changes
+        setRealUser(null);
+        return;
+      }
+      syncRealUserState(session?.user ?? null, problems, false);
     });
 
     return () => {
       active = false;
       subscription.subscription.unsubscribe();
     };
-  }, [problems, syncUserState]);
+  }, [problems, syncDemoState, syncRealUserState]);
 
   // Persist current safe top-level screen while signed in so browser refresh restores position
   useEffect(() => {
@@ -282,10 +378,29 @@ export default function App() {
     'smart_revision',
   ];
 
-  // Centralized navigation handler with auth guarding
+  const verifyActiveDemoFresh = (): boolean => {
+    if (authModeRef.current !== 'demo') return true;
+    const { session, expired } = readDemoSession();
+    if (session && !expired) return true;
+    setDemoUser(null);
+    authModeRef.current = 'none';
+    setAuthMode('none');
+    applyActiveUserCollections(null);
+    setRedirectNotice(
+      'Your temporary demo session has expired. Click "Continue as Demo User" or sign in.'
+    );
+    setCurrentScreen('login');
+    return false;
+  };
+
+  // Centralized navigation handler with auth guarding (permits both verified real & active demo users)
   const handleNavigate = (screen: ScreenId) => {
     if (screen !== 'forgot_password') {
       setIsPasswordRecoveryMode(false);
+    }
+
+    if (authModeRef.current === 'demo' && PROTECTED_SCREENS.includes(screen)) {
+      if (!verifyActiveDemoFresh()) return;
     }
 
     if (!user && PROTECTED_SCREENS.includes(screen)) {
@@ -336,6 +451,8 @@ export default function App() {
 
   // Language preference selection -> opens that language's dedicated topic-wise Programming library
   const handleSelectLanguage = (lang: Language | string) => {
+    if (authModeRef.current === 'demo' && !verifyActiveDemoFresh()) return;
+
     const raw = lang.toLowerCase().trim();
     const normalizedLang = (raw === 'c++' ? 'cpp' : raw) as Language;
     setSelectedLanguage(normalizedLang);
@@ -363,6 +480,8 @@ export default function App() {
 
   // DSA Topic selection with auth guard
   const handleSelectTopic = (topic: TopicName | 'All' | string) => {
+    if (authModeRef.current === 'demo' && !verifyActiveDemoFresh()) return;
+
     setSelectedTopic(topic as TopicName | 'All');
 
     if (!user) {
@@ -380,6 +499,8 @@ export default function App() {
 
   // Problem selection with auth guard - supports object, DB uuid (id), or problem_id
   const handleSelectProblem = (problemOrId: Problem | string) => {
+    if (authModeRef.current === 'demo' && !verifyActiveDemoFresh()) return;
+
     let problem: Problem | undefined;
     const lookupKey = typeof problemOrId === 'string' ? problemOrId : problemOrId.id || problemOrId.problemId;
 
@@ -438,14 +559,25 @@ export default function App() {
     setCurrentScreen('problem_detail');
   };
 
-  // Login / Signup success handler with state restoration
+  // Login / Signup success handler with strict Real vs Demo state separation
   const handleLoginSuccess = (loggedInUser: UserProfile) => {
     setIsPasswordRecoveryMode(false);
-    setUser(loggedInUser);
-    setBookmarkedIds(getUserBookmarkedIds(loggedInUser.id));
-    setSolvedIds(loggedInUser.solvedProblemIds);
-    setDailySolvedDates(getUserDailyDates(loggedInUser.id));
-    setRecentSubmissions(getAllUserSubmissions(loggedInUser.id));
+
+    if (loggedInUser.isDemo) {
+      // Demo Mode never creates, modifies, or overwrites any real Supabase session
+      authModeRef.current = 'demo';
+      setAuthMode('demo');
+      setDemoUser(loggedInUser);
+      applyActiveUserCollections(loggedInUser);
+    } else {
+      // Real verified Supabase session takes priority over any temporary demo session
+      clearDemoSession();
+      setDemoUser(null);
+      authModeRef.current = 'real';
+      setAuthMode('real');
+      setRealUser(loggedInUser);
+      applyActiveUserCollections(loggedInUser);
+    }
 
     // If visitor was redirected while trying to access a specific feature, route them there
     if (pendingDestination) {
@@ -462,20 +594,39 @@ export default function App() {
     }
   };
 
-  // Real Supabase Logout handler
+  // Separated Logout: Demo Logout clears ONLY demo session and returns to login without touching Supabase
   const handleLogout = async () => {
+    const exitingDemo = authModeRef.current === 'demo' || Boolean(user?.isDemo);
+
+    if (exitingDemo) {
+      clearDemoSession();
+      setDemoUser(null);
+      authModeRef.current = 'none';
+      setAuthMode('none');
+      applyActiveUserCollections(null);
+      setPendingDestination(null);
+      setRedirectNotice('You have exited Demo Mode.');
+      setIsPasswordRecoveryMode(false);
+      try {
+        sessionStorage.removeItem(ACTIVE_SCREEN_KEY);
+      } catch {
+        // ignore
+      }
+      setCurrentScreen('login');
+      return;
+    }
+
     try {
       await supabase.auth.signOut();
     } catch (e) {
       console.warn('Supabase signOut warning:', e);
     }
-    setUser(null);
+    setRealUser(null);
+    authModeRef.current = 'none';
+    setAuthMode('none');
     activeAuthUserIdRef.current = null;
     profileCacheRef.current = null;
-    setBookmarkedIds([]);
-    setSolvedIds([]);
-    setDailySolvedDates([]);
-    setRecentSubmissions([]);
+    applyActiveUserCollections(null);
     setPendingDestination(null);
     setRedirectNotice(null);
     setIsPasswordRecoveryMode(false);
@@ -510,9 +661,17 @@ export default function App() {
       setDailySolvedDates(nextDates);
     }
 
+    if (user.isDemo) {
+      const { session } = readDemoSession();
+      if (session) {
+        syncDemoState(session, problems, true);
+      }
+      return;
+    }
+
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
-        syncUserState(data.user, problems);
+        syncRealUserState(data.user, problems);
       }
     });
   };
@@ -521,8 +680,26 @@ export default function App() {
     if (!user) return;
     const safeUpdate: Partial<UserProfile> = { ...updated };
     delete safeUpdate.role; // Never allow client profile forms to escalate role
+    delete safeUpdate.isDemo; // Never allow switching demo/real flag via form
 
-    setUser((prev) => (prev ? { ...prev, ...safeUpdate } : prev));
+    if (user.isDemo) {
+      // Demo mode never writes to Supabase Auth or public.profiles; email stays fixed to demo session
+      delete safeUpdate.email;
+      const updatedDemo = updateDemoSessionProfile({
+        name: safeUpdate.name,
+        username: safeUpdate.username,
+        bio: safeUpdate.bio,
+        college: safeUpdate.college,
+      });
+      if (updatedDemo) {
+        syncDemoState(updatedDemo, problems, true);
+      } else {
+        setDemoUser((prev) => (prev ? { ...prev, ...safeUpdate } : prev));
+      }
+      return;
+    }
+
+    setRealUser((prev) => (prev ? { ...prev, ...safeUpdate } : prev));
 
     try {
       const metadataPayload: Record<string, string> = {};
